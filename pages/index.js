@@ -120,7 +120,7 @@ Show All Stories
 
 <div style={{height:6,background:'var(--raised)',borderRadius:3,overflow:'hidden',display:'flex'}}>
 <div style={{
-width: ${(mood.bull + mood.bear) ? Math.round((mood.bull / (mood.bull + mood.bear)) * 100) : 50}%,
+width: ((mood.bull + mood.bear) ? Math.round((mood.bull / (mood.bull + mood.bear)) * 100) : 50) + '%',
 background: 'var(--green)',
 }}/>
 <div style={{flex:1,background:'var(--red)'}}/>
@@ -142,7 +142,7 @@ fontFamily: 'var(--font-mono)',
 fontWeight: 700,
 padding: '4px 8px',
 borderRadius: 3,
-border: 1px solid ${active ? 'var(--blue)' : 'var(--border2)'},
+border: '1px solid ' + (active ? 'var(--blue)' : 'var(--border2)'),
 background: active ? 'var(--blue)' : 'var(--raised)',
 color: active ? '#05080c' : 'var(--bright)',
 }}
@@ -159,7 +159,7 @@ ${tk} ({cnt})
 {[['CRITICAL','var(--red)'],['MAJOR','var(--yellow)'],['MINOR','var(--muted)']].map(([s,col]) => (
 <div
 key={s}
-className={aside-row ${sev === s ? 'active' : ''}}
+className={'aside-row ' + (sev === s ? 'active' : '')}
 onClick={() => setSev(prev => prev === s ? 'ALL' : s)}
 >
 <span style={{fontSize:'var(--fs-label)',fontWeight:700,letterSpacing:'0.1em',textTransform:'uppercase',color:col}}>{s}
@@ -178,7 +178,7 @@ const c = catsData.categories.find(x => x.id===id);
 return c ? (
 <div
 key={id}
-className={aside-row ${cat === id ? 'active' : ''}}
+className={'aside-row ' + (cat === id ? 'active' : '')}
 onClick={() => setCat(prev => prev === id ? 'ALL' : id)}
 >
 <span style={{fontSize:'var(--fs-xs)',color:'var(--body)',fontWeight:500}}>{c.icon} {c.label}

@@ -14,7 +14,7 @@ padding: '2px 7px',
 borderRadius: 3,
 color: isBull ? 'var(--green)' : 'var(--red)',
 background: isBull ? 'rgba(63,185,80,0.12)' : 'rgba(248,81,73,0.12)',
-border: 1px solid ${isBull ? 'var(--green)' : 'var(--red)'},
+border: '1px solid ' + (isBull ? 'var(--green)' : 'var(--red)'),
 }}>
 {isBull ? '▲ BULLISH' : '▼ BEARISH'}
 
@@ -29,7 +29,7 @@ return (
 key={t}
 type="button"
 onClick={(e) => { e.preventDefault(); if (onTickerClick) onTickerClick(t); }}
-title={Filter feed by $${t}}
+title={'Filter feed by $' + t}
 style={{
 fontSize: 'var(--fs-label)',
 fontFamily: 'var(--font-mono)',
@@ -53,7 +53,7 @@ const { title, desc, link, pub, source, category, severity, impact, tickers, sen
 const cat = catMap[category];
 const ago = pub ? formatDistanceToNow(new Date(pub), {addSuffix:true}) : '';
 if (hero) return (
-<div className={hero-card ${severity}}>
+<div className={'hero-card ' + severity}>
 <div className="hero-eye" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
 {severity==='CRITICAL'?'⚡ Breaking':'★ Top Story'} · {cat?.icon} {cat?.label}
 
@@ -65,7 +65,7 @@ if (hero) return (
 
 
 <span style={{display:'flex',alignItems:'center',gap:8}}>
-<span className={badge badge-${severity}}>{severity}
+<span className={'badge badge-' + severity}>{severity}
 <span style={{color:'var(--muted)'}}>{source} · {ago}
 
 
@@ -73,7 +73,7 @@ Full story →
 
 
 {impact && (
-<div className={impact-box ${severity}} style={{marginTop:12}}>
+<div className={'impact-box ' + severity} style={{marginTop:12}}>
 💡 Retail Investor Impact
 {impact}
 
@@ -83,7 +83,7 @@ Full story →
 return (
 
 
-<span className={badge badge-${severity}}>{severity}
+<span className={'badge badge-' + severity}>{severity}
 
 {cat && {cat.icon} {cat.label}}
 <span style={{marginLeft:'auto'}} className="acard-meta">{source} · {ago}
@@ -101,7 +101,7 @@ return (
 {open?'▲':'▼'} Retail Impact
 
 {open && (
-<div className={impact-box ${severity}}>
+<div className={'impact-box ' + severity}>
 💡 What this means for you
 {impact}
 
