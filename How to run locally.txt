@@ -1,0 +1,9 @@
+
+Quick Daily Workflow Moving Forward
+
+Now that your local environment is synced with both GitHub and Vercel, here is all you need whenever you want to work on the project:
+• Start coding locally: Run npm run dev in C:\Users\hp\Documents\bazaarpulse and open http://localhost:3000.
+• Save & deploy changes: When you finish making updates, push them to GitHub and Vercel will automatically rebuild and update your live site:powershell
+git add .
+git commit -m "Describe your update"
+git push
