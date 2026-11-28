@@ -23,27 +23,27 @@
   --orange:    #f0883e;
   --purple:    #bc8cff;
   --topbar-h:  48px;
-  --ticker-h:  32px;
-  --nav-h:     40px;
-  --shell-top: 120px;
+  --ticker-h:  36px;
+  --nav-h:     44px;
+  --shell-top: 128px;
   --font-mono:    'IBM Plex Mono', monospace;
   --font-sans:    'IBM Plex Sans', system-ui, sans-serif;
   --font-display: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
 
   /* Crisp, readable font scale */
-  --fs-xs:    0.74rem;
-  --fs-sm:    0.82rem;
-  --fs-base:  0.88rem;
-  --fs-md:    0.96rem;
-  --fs-lg:    1.08rem;
-  --fs-xl:    1.25rem;
+  --fs-xs:    0.84rem;
+  --fs-sm:    0.92rem;
+  --fs-base:  0.98rem;
+  --fs-md:    1.08rem;
+  --fs-lg:    1.2rem;
+  --fs-xl:    1.38rem;
   --fs-2xl:   1.48rem;
-  --fs-label: 0.68rem;
-  --fs-meta:  0.72rem;
+  --fs-label: 0.78rem;
+  --fs-meta:  0.82rem;
 }
 
 *,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
-html { font-size:15px; -webkit-font-smoothing:antialiased }
+html { font-size:16px; -webkit-font-smoothing:antialiased }
 body { font-family:var(--font-mono); background:var(--bg); color:var(--body); line-height:1.65 }
 a { color:inherit; text-decoration:none }
 button { cursor:pointer; font-family:inherit }
