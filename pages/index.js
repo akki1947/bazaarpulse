@@ -166,8 +166,8 @@ export default function NewsPage() {
             <div className="w-head">🧠 AI Sentiment Pulse</div>
             <div className="w-body">
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: 8 }}>
-                <span style={{ color: 'var(--green)' }}>▲ BULLISH: {mood.bull}</span>
-                <span style={{ color: 'var(--red)' }}>▼ BEARISH: {mood.bear}</span>
+                <span style={{ color: 'var(--green)' }}>▲ BULL: {mood.bull}</span>
+                <span style={{ color: 'var(--red)' }}>▼ BEAR: {mood.bear}</span>
               </div>
               <div style={{ height: 6, background: 'var(--raised)', borderRadius: 3, overflow: 'hidden', display: 'flex' }}>
                 <div style={{ width: bullPct + '%', background: 'var(--green)' }} />
