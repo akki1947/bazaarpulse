@@ -100,19 +100,20 @@
       "priority": 2
     },
     {
-      "id": "reuters-india",
-      "name": "Reuters India",
-      "url": "https://feeds.reuters.com/reuters/INbusinessNews",
+      "id": "gnews-india-biz",
+      "name": "Google News India Business",
+      "url": "https://google.com",
       "lang": "en",
       "priority": 1
     },
     {
-      "id": "reuters-mkts",
-      "name": "Reuters Markets",
-      "url": "https://feeds.reuters.com/reuters/businessNews",
+      "id": "gnews-rbi-sebi",
+      "name": "RBI & SEBI Tracker",
+      "url": "https://google.com",
       "lang": "en",
-      "priority": 2
+      "priority": 1
     },
+
     {
       "id": "rbi-press",
       "name": "RBI Press Releases",
