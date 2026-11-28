@@ -1,4 +1,4 @@
-﻿let memCache = { data: null, ts: 0 };
+let memCache = { data: null, ts: 0 };
 const MEM_TTL = 5 * 60 * 1000;
 
 async function fetchForexFree() {
