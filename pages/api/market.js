@@ -57,7 +57,7 @@ async function fetchYahooFree(item) {
   });
   if (!res.ok) throw new Error('Yahoo ' + res.status);
   const json = await res.json();
-  const meta = json?.chart?.result?.[0]?.meta;
+  const meta = json?.chart?.result?.at(0)?.meta;
   if (!meta?.regularMarketPrice) throw new Error('No Yahoo price');
   const price = meta.regularMarketPrice;
   const prev = meta.chartPreviousClose || meta.previousClose || price;
