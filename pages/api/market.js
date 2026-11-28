@@ -1,68 +1,92 @@
-﻿import { get } from '@vercel/edge-config';
+﻿let memCache = { data: null, ts: 0 };
+const MEM_TTL = 5 * 60 * 1000;
 
-// 100% FREE, KEYLESS public Yahoo Finance symbols (Indian Indices + Global + Forex + Commodities)
-const YAHOO_SYMBOLS = [
-  { symbol: '^NSEI',    name: 'NIFTY 50',    type: 'index'     },
-  { symbol: '^BSESN',   name: 'SENSEX',      type: 'index'     },
-  { symbol: '^NSEBANK', name: 'NIFTY Bank',  type: 'index'     },
-  { symbol: 'INR=X',    name: 'USD/INR',     type: 'forex'     },
-  { symbol: 'EURINR=X', name: 'EUR/INR',     type: 'forex'     },
-  { symbol: 'GC=F',     name: 'Gold',        type: 'commodity' },
-  { symbol: 'BZ=F',     name: 'Brent Crude', type: 'commodity' },
-  { symbol: '^GSPC',    name: 'S&P 500',     type: 'index'     },
-  { symbol: '^IXIC',    name: 'NASDAQ',      type: 'index'     },
-];
+async function fetchForexFree() {
+  const res = await fetch('https://er-api.com', { signal: AbortSignal.timeout(7000) });
+  if (!res.ok) throw new Error('ER-API ' + res.status);
+  const d = await res.json();
+  const r = d?.rates || {};
+  if (!r.INR) return [];
+  const usdInr = r.INR;
+  const eurInr = r.EUR ? usdInr / r.EUR : null;
+  const gbpInr = r.GBP ? usdInr / r.GBP : null;
 
-let memCache = { data: null, ts: 0 };
-const MEM_TTL = 5 * 60 * 1000; // 5 minutes
+  return [
+    { name: 'USD/INR', type: 'forex', price: Number(usdInr.toFixed(2)), change: 0, changePct: 0, up: true, source: 'er-api-free' },
+    eurInr ? { name: 'EUR/INR', type: 'forex', price: Number(eurInr.toFixed(2)), change: 0, changePct: 0, up: true, source: 'er-api-free' } : null,
+    gbpInr ? { name: 'GBP/INR', type: 'forex', price: Number(gbpInr.toFixed(2)), change: 0, changePct: 0, up: true, source: 'er-api-free' } : null,
+  ].filter(Boolean);
+}
 
-async function fetchYahooQuote(item) {
-  const url = `https://yahoo.com{encodeURIComponent(item.symbol)}?interval=1d&range=2d`;
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(8000),
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' },
+async function fetchMetalsFree() {
+  const metals = [
+    { sym: 'XAU', name: 'Gold (oz)' },
+    { sym: 'XAG', name: 'Silver (oz)' },
+  ];
+  const out = await Promise.allSettled(
+    metals.map(async m => {
+      const res = await fetch(`https://gold-api.com{m.sym}`, { signal: AbortSignal.timeout(6000) });
+      if (!res.ok) throw new Error('GoldAPI ' + res.status);
+      const d = await res.json();
+      if (!d?.price) throw new Error('No metal price');
+      return {
+        name: m.name,
+        type: 'commodity',
+        price: Number(Number(d.price).toFixed(2)),
+        change: 0,
+        changePct: 0,
+        up: true,
+        source: 'gold-api-free',
+      };
+    })
+  );
+  return out.filter(r => r.status === 'fulfilled').map(r => r.value);
+}
+
+async function fetchCryptoFree() {
+  const res = await fetch('https://coincap.io', {
+    signal: AbortSignal.timeout(7000),
   });
-  if (!res.ok) throw new Error(`Yahoo ${res.status} ${item.symbol}`);
+  if (!res.ok) throw new Error('CoinCap ' + res.status);
   const json = await res.json();
-  const meta = json?.chart?.result?.[0]?.meta;
-  if (!meta?.regularMarketPrice) throw new Error(`No price ${item.symbol}`);
+  const list = json?.data || [];
+  return list.map(c => {
+    const price = Number(c.priceUsd || 0);
+    const pct = Number(c.changePercent24Hr || 0);
+    return {
+      name: c.name,
+      type: 'crypto',
+      price: Number(price.toFixed(2)),
+      change: Number(((price * pct) / 100).toFixed(2)),
+      changePct: Number(pct.toFixed(2)),
+      up: pct >= 0,
+      source: 'coincap-free',
+    };
+  });
+}
 
-  const price = meta.regularMarketPrice;
-  const prevClose = meta.chartPreviousClose || meta.previousClose || price;
-  const change = price - prevClose;
-  const changePct = prevClose ? (change / prevClose) * 100 : 0;
-
+async function fetchStooqQuote({ sym, name, type }) {
+  const url = `https://stooq.com{encodeURIComponent(sym)}&f=sd2t2ohlcv&h&e=csv`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+  if (!res.ok) throw new Error('Stooq ' + res.status);
+  const txt = await res.text();
+  const lines = txt.trim().split('\n');
+  if (lines.length < 2) throw new Error('Stooq empty');
+  const cols = lines[1].split(',');
+  const open = parseFloat(cols[3]);
+  const close = parseFloat(cols[6]);
+  if (!close || isNaN(close)) throw new Error('Stooq N/A');
+  const change = open ? close - open : 0;
+  const changePct = open ? (change / open) * 100 : 0;
   return {
-    name: item.name,
-    type: item.type,
-    price: Number(price.toFixed(item.type === 'forex' ? 4 : 2)),
+    name,
+    type,
+    price: Number(close.toFixed(2)),
     change: Number(change.toFixed(2)),
     changePct: Number(changePct.toFixed(2)),
     up: change >= 0,
-    source: 'yahoo-free',
+    source: 'stooq-free',
   };
-}
-
-async function fetchCrypto() {
-  const url = 'https://coingecko.com';
-  const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
-  if (!res.ok) throw new Error('CoinGecko HTTP ' + res.status);
-  const d = await res.json();
-  return [
-    { name: 'Bitcoin',  price: d.bitcoin?.usd,  changePct: d.bitcoin?.usd_24h_change  },
-    { name: 'Ethereum', price: d.ethereum?.usd, changePct: d.ethereum?.usd_24h_change },
-    { name: 'Solana',   price: d.solana?.usd,   changePct: d.solana?.usd_24h_change   },
-  ]
-    .filter(c => c.price)
-    .map(c => ({
-      name: c.name,
-      type: 'crypto',
-      price: c.price,
-      change: Number(((c.price * (c.changePct || 0)) / 100).toFixed(2)),
-      changePct: Number((c.changePct || 0).toFixed(2)),
-      up: (c.changePct || 0) >= 0,
-      source: 'coingecko-free',
-    }));
 }
 
 function getSession() {
@@ -76,34 +100,36 @@ function getSession() {
   return 'closed';
 }
 
-async function fetchAllFree() {
-  const [yahooRes, cryptoData] = await Promise.all([
-    Promise.allSettled(YAHOO_SYMBOLS.map(fetchYahooQuote)),
-    fetchCrypto().catch(() => []),
+async function fetchAllFree(errors = []) {
+  const stooqItems = [
+    { sym: '^nse',  name: 'NIFTY 50',    type: 'index'     },
+    { sym: '^bse',  name: 'SENSEX',      type: 'index'     },
+    { sym: '^spx',  name: 'S&P 500',     type: 'index'     },
+    { sym: '^ndq',  name: 'NASDAQ',      type: 'index'     },
+    { sym: 'cb.f',  name: 'Brent Crude', type: 'commodity' },
+  ];
+
+  const [stooqRes, forex, metals, crypto] = await Promise.all([
+    Promise.allSettled(stooqItems.map(fetchStooqQuote)),
+    fetchForexFree().catch(e => { errors.push('forex: ' + e.message); return []; }),
+    fetchMetalsFree().catch(e => { errors.push('metals: ' + e.message); return []; }),
+    fetchCryptoFree().catch(e => { errors.push('crypto: ' + e.message); return []; }),
   ]);
 
-  const quotes = yahooRes
-    .filter(r => r.status === 'fulfilled')
+  const indices = stooqRes
+    .filter((r, i) => {
+      if (r.status === 'rejected') errors.push(`${stooqItems[i].name}: ${r.reason?.message}`);
+      return r.status === 'fulfilled';
+    })
     .map(r => r.value);
 
-  const all = [...quotes, ...cryptoData];
+  const quotes = [...indices, ...forex, ...metals, ...crypto];
   return {
-    quotes: all,
+    quotes,
     session: getSession(),
     fetched: new Date().toISOString(),
-    meta: { total: YAHOO_SYMBOLS.length + 3, loaded: all.length },
+    meta: { loaded: quotes.length },
   };
-}
-
-async function writeEdge(data) {
-  const id = process.env.EDGE_CONFIG_ID;
-  const token = process.env.VERCEL_API_TOKEN;
-  if (!id || !token) return;
-  await fetch(`https://vercel.com{id}/items`, {
-    method: 'PATCH',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items: [{ operation: 'upsert', key: 'market', value: data }] }),
-  });
 }
 
 export default async function handler(req, res) {
@@ -111,45 +137,19 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
 
   const now = Date.now();
+  const errors = [];
 
-  if (req.query.refresh === '1') {
-    try {
-      const data = await fetchAllFree();
-      memCache = { data, ts: now };
-      try { await writeEdge(data); } catch {}
-      return res.json({ ok: true, refreshed: true, ...data });
-    } catch (e) {
-      return res.status(500).json({ ok: false, error: e.message });
-    }
+  if (req.query.refresh === '1' || req.query.debug === '1') {
+    const data = await fetchAllFree(errors);
+    if (data.quotes.length > 0) memCache = { data, ts: now };
+    return res.json({ ok: true, refreshed: true, errors, ...data });
   }
 
-  // 1. Check in-memory cache first (zero external calls)
   if (memCache.data && now - memCache.ts < MEM_TTL) {
     return res.json({ ok: true, cached: true, ...memCache.data });
   }
 
-  // 2. Check Vercel Edge Config if configured
-  try {
-    const cached = await get('market');
-    if (cached?.quotes?.length) {
-      const age = Math.round((now - new Date(cached.fetched).getTime()) / 1000);
-      if (age < 600) {
-        memCache = { data: cached, ts: now };
-        return res.json({ ok: true, cached: true, age, ...cached });
-      }
-    }
-  } catch {}
-
-  // 3. Fetch fresh free quotes
-  try {
-    const data = await fetchAllFree();
-    if (data.quotes.length > 0) {
-      memCache = { data, ts: now };
-      try { await writeEdge(data); } catch {}
-    }
-    return res.json({ ok: true, cached: false, age: 0, ...data });
-  } catch (e) {
-    if (memCache.data) return res.json({ ok: true, stale: true, ...memCache.data });
-    return res.status(500).json({ ok: false, error: e.message, quotes: [] });
-  }
+  const data = await fetchAllFree(errors);
+  if (data.quotes.length > 0) memCache = { data, ts: now };
+  return res.json({ ok: true, cached: false, errors: data.quotes.length ? [] : errors, ...data });
 }
