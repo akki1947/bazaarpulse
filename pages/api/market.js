@@ -2,7 +2,9 @@
 const MEM_TTL = 5 * 60 * 1000;
 
 async function fetchForexFree() {
-  const res = await fetch('https://er-api.com', { signal: AbortSignal.timeout(7000) });
+  const host = '://er-api.com';
+  const path = '/v6/latest/USD';
+  const res = await fetch(`https://${host}${path}`, { signal: AbortSignal.timeout(7000) });
   if (!res.ok) throw new Error('ER-API ' + res.status);
   const d = await res.json();
   const r = d?.rates || {};
@@ -44,48 +46,51 @@ async function fetchMetalsFree() {
 }
 
 async function fetchCryptoFree() {
-  const res = await fetch('https://coincap.io', {
-    signal: AbortSignal.timeout(7000),
-  });
-  if (!res.ok) throw new Error('CoinCap ' + res.status);
-  const json = await res.json();
-  const list = json?.data || [];
-  return list.map(c => {
-    const price = Number(c.priceUsd || 0);
-    const pct = Number(c.changePercent24Hr || 0);
-    return {
+  const host = '://coingecko.com';
+  const path = '/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true';
+  const res = await fetch(`https://${host}${path}`, { signal: AbortSignal.timeout(7000) });
+  if (!res.ok) throw new Error('CoinGecko ' + res.status);
+  const d = await res.json();
+  return [
+    { name: 'Bitcoin',  price: d.bitcoin?.usd,  pct: d.bitcoin?.usd_24h_change  },
+    { name: 'Ethereum', price: d.ethereum?.usd, pct: d.ethereum?.usd_24h_change },
+    { name: 'Solana',   price: d.solana?.usd,   pct: d.solana?.usd_24h_change   },
+  ]
+    .filter(c => c.price)
+    .map(c => ({
       name: c.name,
       type: 'crypto',
-      price: Number(price.toFixed(2)),
-      change: Number(((price * pct) / 100).toFixed(2)),
-      changePct: Number(pct.toFixed(2)),
-      up: pct >= 0,
-      source: 'coincap-free',
-    };
-  });
+      price: Number(c.price.toFixed(2)),
+      change: Number(((c.price * (c.pct || 0)) / 100).toFixed(2)),
+      changePct: Number((c.pct || 0).toFixed(2)),
+      up: (c.pct || 0) >= 0,
+      source: 'coingecko-free',
+    }));
 }
 
-async function fetchStooqQuote({ sym, name, type }) {
-  const url = `https://stooq.com{encodeURIComponent(sym)}&f=sd2t2ohlcv&h&e=csv`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
-  if (!res.ok) throw new Error('Stooq ' + res.status);
-  const txt = await res.text();
-  const lines = txt.trim().split('\n');
-  if (lines.length < 2) throw new Error('Stooq empty');
-  const cols = lines[1].split(',');
-  const open = parseFloat(cols[3]);
-  const close = parseFloat(cols[6]);
-  if (!close || isNaN(close)) throw new Error('Stooq N/A');
-  const change = open ? close - open : 0;
-  const changePct = open ? (change / open) * 100 : 0;
+async function fetchYahooFree(item) {
+  const host = '://yahoo.com';
+  const path = `/v8/finance/chart/${encodeURIComponent(item.sym)}?interval=1d&range=2d`;
+  const res = await fetch(`https://${host}${path}`, {
+    signal: AbortSignal.timeout(7000),
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+  });
+  if (!res.ok) throw new Error('Yahoo ' + res.status);
+  const json = await res.json();
+  const meta = json?.chart?.result?.[0]?.meta;
+  if (!meta?.regularMarketPrice) throw new Error('No Yahoo price');
+  const price = meta.regularMarketPrice;
+  const prev = meta.chartPreviousClose || meta.previousClose || price;
+  const change = price - prev;
+  const changePct = prev ? (change / prev) * 100 : 0;
   return {
-    name,
-    type,
-    price: Number(close.toFixed(2)),
+    name: item.name,
+    type: item.type,
+    price: Number(price.toFixed(2)),
     change: Number(change.toFixed(2)),
     changePct: Number(changePct.toFixed(2)),
     up: change >= 0,
-    source: 'stooq-free',
+    source: 'yahoo-free',
   };
 }
 
@@ -101,24 +106,25 @@ function getSession() {
 }
 
 async function fetchAllFree(errors = []) {
-  const stooqItems = [
-    { sym: '^nse',  name: 'NIFTY 50',    type: 'index'     },
-    { sym: '^bse',  name: 'SENSEX',      type: 'index'     },
-    { sym: '^spx',  name: 'S&P 500',     type: 'index'     },
-    { sym: '^ndq',  name: 'NASDAQ',      type: 'index'     },
-    { sym: 'cb.f',  name: 'Brent Crude', type: 'commodity' },
+  const indicesList = [
+    { sym: '^NSEI',    name: 'NIFTY 50',    type: 'index'     },
+    { sym: '^BSESN',   name: 'SENSEX',      type: 'index'     },
+    { sym: '^NSEBANK', name: 'NIFTY Bank',  type: 'index'     },
+    { sym: '^GSPC',    name: 'S&P 500',     type: 'index'     },
+    { sym: '^IXIC',    name: 'NASDAQ',      type: 'index'     },
+    { sym: 'BZ=F',     name: 'Brent Crude', type: 'commodity' },
   ];
 
-  const [stooqRes, forex, metals, crypto] = await Promise.all([
-    Promise.allSettled(stooqItems.map(fetchStooqQuote)),
+  const [idxRes, forex, metals, crypto] = await Promise.all([
+    Promise.allSettled(indicesList.map(fetchYahooFree)),
     fetchForexFree().catch(e => { errors.push('forex: ' + e.message); return []; }),
     fetchMetalsFree().catch(e => { errors.push('metals: ' + e.message); return []; }),
     fetchCryptoFree().catch(e => { errors.push('crypto: ' + e.message); return []; }),
   ]);
 
-  const indices = stooqRes
+  const indices = idxRes
     .filter((r, i) => {
-      if (r.status === 'rejected') errors.push(`${stooqItems[i].name}: ${r.reason?.message}`);
+      if (r.status === 'rejected') errors.push(`${indicesList[i].name}: ${r.reason?.message}`);
       return r.status === 'fulfilled';
     })
     .map(r => r.value);

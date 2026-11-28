@@ -1,4 +1,4 @@
-{
+﻿{
   "version": "3.0",
   "sources": [
     {
@@ -58,13 +58,6 @@
       "priority": 1
     },
     {
-      "id": "bs-finance",
-      "name": "Business Standard Finance",
-      "url": "https://business-standard.com",
-      "lang": "en",
-      "priority": 2
-    },
-    {
       "id": "gnews-moneycontrol",
       "name": "Moneycontrol Markets",
       "url": "https://google.com",
@@ -91,20 +84,6 @@
       "url": "https://financialexpress.com",
       "lang": "en",
       "priority": 2
-    },
-    {
-      "id": "fe-economy",
-      "name": "Financial Express Economy",
-      "url": "https://financialexpress.com",
-      "lang": "en",
-      "priority": 2
-    },
-    {
-      "id": "sebi-press",
-      "name": "SEBI Press Releases",
-      "url": "https://sebi.gov.in",
-      "lang": "en",
-      "priority": 1
     },
     {
       "id": "gnews-mf",
