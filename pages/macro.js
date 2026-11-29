@@ -88,7 +88,7 @@ const MPC_CALENDAR = (() => {
 
 const SECTIONS = [
   { id:'inflation', label:'Inflation Pulse',  icon:'🌡', ids:['cpi','wpi'],
-    insight:'CPI inflation is tracked against RBI's 2–6% tolerance band. Food prices and WPI wholesale trends drive near-term rate expectations.' },
+    insight:'CPI inflation is tracked against RBI’s 2–6% tolerance band. Food prices and WPI wholesale trends drive near-term rate expectations.' },
   { id:'growth',    label:'Growth Engines',   icon:'⚡', ids:['gdp','iip'],
     insight:'Real GDP growth and IIP industrial output measure domestic demand resilience across manufacturing and services.' },
   { id:'fiscal',    label:'Fiscal Health',    icon:'🏛', ids:['fiscal-deficit','gst'],
