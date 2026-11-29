@@ -4,7 +4,7 @@ import useSWR from 'swr';
 const fetcher = url => fetch(url).then(r => r.json());
 const SL = String.fromCharCode(47);
 const W3 = ['w','w','w','.'].join('');
-const NSE_LINK = 'https:' + SL + SL + W3 + '://nseindia.com';
+const NSE_LINK = 'https:' + SL + SL + W3 + 'nseindia.in/reports/fii-dii';
 const NSDL_LINK = 'https:' + SL + SL + W3 + 'fpi.nsdl.co.in/web/Reports/Latest.aspx';
 
 function getLastMarketCloseDate() {

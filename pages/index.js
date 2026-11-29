@@ -78,6 +78,7 @@ export default function NewsPage() {
     <Layout title="News Feed" desc="Live India financial news, categorised by sector, sentiment and stock tickers">
       <div className="shell">
         <div className="shell-main">
+          {React.createElement(IndiaPopWidget)}
           <div className="slbl">
             <span className="slbl-dot" />
             Live Intelligence Feed
@@ -166,7 +167,6 @@ export default function NewsPage() {
 
         <div className="shell-aside">
           {React.createElement(FiiDiiCard)}
-          {React.createElement(IndiaPopWidget)}
           <div className="widget">
             <div className="w-head">🧠 AI Sentiment Pulse</div>
             <div className="w-body">
