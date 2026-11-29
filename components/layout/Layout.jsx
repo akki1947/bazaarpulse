@@ -46,6 +46,8 @@ export default function Layout({ children, title='BazaarPulse', desc='India-cent
         <meta name="description" content={desc}/>
         <meta property="og:title" content={`${title} — BazaarPulse`}/>
         <meta property="og:description" content={desc}/>
+              <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#05080c" />
       </Head>
       <Topbar isDark={isDark} onThemeToggle={toggleTheme} lang={lang} onLangToggle={toggleLang} articles={articles}/>
       <TickerStrip/>

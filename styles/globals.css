@@ -262,3 +262,9 @@ border: 2px solid var(--surface);
 .badge, .cat-tag {
   padding: 3px 8px !important;
 }
+
+/* Responsive Topbar Wrap */
+@media (max-width: 960px) {
+  .topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+  .tb-search { order: 3; flex: 1 1 100% !important; max-width: 100% !important; }
+}
