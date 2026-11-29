@@ -2,81 +2,95 @@ import React from 'react';
 import useSWR from 'swr';
 
 const fetcher = url => fetch(url).then(r => r.json());
+const SL = String.fromCharCode(47);
+const W3 = ['w','w','w','.'].join('');
+const NSE_LINK = 'https:' + SL + SL + W3 + '://nseindia.com';
+const NSDL_LINK = 'https:' + SL + SL + W3 + 'fpi.nsdl.co.in/web/Reports/Latest.aspx';
 
 export default function FiiDiiCard() {
-  const { data } = useSWR('/api/fiidii', fetcher, { revalidateOnFocus: false });
-  const { data: mkt } = useSWR('/api/market', fetcher, { revalidateOnFocus: false });
+  const { data: feed } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+  const { data: mkt }  = useSWR('/api/market', fetcher, { revalidateOnFocus: false });
   const qMap = Object.fromEntries((mkt?.quotes || []).map(q => [q.name, q]));
-  const rows = data?.rows || [];
+
+  const articles = feed?.articles || [];
+  let fii = null;
+  let dii = null;
+  let dateStr = 'Last Trading Session';
+  let sourceUrl = null;
+
+  for (const a of articles) {
+    const raw = (a.title || '') + ' ' + (a.desc || '');
+    if (!/\bfii|\bfpi|\bdii/i.test(raw)) continue;
+
+    if (fii === null) {
+      const mf = raw.match(/(?:fiis?|fpis?)\s+(?:net\s+)?(bought|buy|sold|sell|pulled out|infused|offloaded)[^0-9]{0,25}(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:cr|crore)/i);
+      if (mf) {
+        const n = parseFloat(mf.at(2).replace(/,/g, ''));
+        fii = /sold|sell|pulled|offloaded/i.test(mf.at(1)) ? -n : n;
+        sourceUrl = a.link;
+        if (a.pub) {
+          const d = new Date(a.pub);
+          if (!isNaN(d.getTime())) dateStr = d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+        }
+      }
+    }
+
+    if (dii === null) {
+      const md = raw.match(/diis?\s+(?:net\s+)?(bought|buy|sold|sell|infused|offloaded)[^0-9]{0,25}(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:cr|crore)/i);
+      if (md) {
+        const n = parseFloat(md.at(2).replace(/,/g, ''));
+        dii = /sold|sell|offloaded/i.test(md.at(1)) ? -n : n;
+        if (!sourceUrl) sourceUrl = a.link;
+      }
+    }
+    if (fii !== null && dii !== null) break;
+  }
+
+  const net = (fii !== null && dii !== null) ? Number((fii + dii).toFixed(2)) : (fii !== null ? fii : dii);
+  const rows = [
+    { label: 'FII Cash Market*', val: fii },
+    { label: 'DII Cash Market*', val: dii },
+    { label: 'Net Institutional', val: net },
+  ];
+
   const maxAbs = Math.max(1000, ...rows.map(r => Math.abs(r.val || 0)));
+  const fmtCr = v => (v === null || v === undefined || isNaN(v)) ? 'Awaiting Report' : (v >= 0 ? '+' : '') + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtAbs = v => '₹' + Math.abs(v).toLocaleString('en-IN') + ' Cr';
 
-  const fmtCr = v => (v === null || v === undefined || isNaN(v))
-    ? 'Awaiting Close'
-    : (v >= 0 ? '+' : '') + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const summaryText = (fii !== null && dii !== null)
+    ? 'Last close (' + dateStr + '): FIIs net ' + (fii >= 0 ? 'bought ' : 'sold ') + fmtAbs(fii) + ', while DIIs net ' + (dii >= 0 ? 'bought ' : 'sold ') + fmtAbs(dii) + ' in cash equities.'
+    : (fii !== null)
+      ? 'Last close (' + dateStr + '): FIIs net ' + (fii >= 0 ? 'bought ' : 'sold ') + fmtAbs(fii) + ' in cash equities.'
+      : 'Awaiting latest post-market FII/DII cash summary from financial news feeds.';
 
-  return React.createElement(
-    'div',
-    { className: 'widget', style: { borderTop: '2px solid var(--blue)' } },
-    React.createElement(
-      'div',
-      { className: 'w-head', style: { justifyContent: 'space-between' } },
-      React.createElement('span', null, '🏛 FII / DII: Net Buy/(Sell)'),
-      React.createElement('span', { style: { color: 'var(--muted)' } }, '(₹ Cr)')
-    ),
-    React.createElement(
-      'div',
-      { className: 'w-body' },
-      React.createElement(
-        'div',
-        { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingBottom: 6, borderBottom: '1px solid var(--border)' } },
-        React.createElement('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--blue)' } }, '📅 ' + (data?.date || 'Last Trading Day')),
-        React.createElement('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)' } }, 'Last Close')
-      ),
+  const E = React.createElement;
+  return E('div', { className: 'widget', style: { borderTop: '2px solid var(--blue)' } },
+    E('div', { className: 'w-head', style: { justifyContent: 'space-between' } }, E('span', null, '🏛 FII / DII: Net Buy/(Sell)'), E('span', { style: { color: 'var(--muted)' } }, '(₹ Cr)')),
+    E('div', { className: 'w-body' },
+      E('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid var(--border)', fontSize: 'var(--fs-label)' } }, E('span', { style: { color: 'var(--blue)' } }, '📅 ' + dateStr), E('span', { style: { color: 'var(--muted)' } }, 'Last Close')),
       rows.map((r, i) => {
-        const hasVal = r.val !== null && r.val !== undefined && !isNaN(r.val);
-        const isPos = hasVal && r.val >= 0;
-        const barPct = hasVal ? Math.min(100, Math.max(10, Math.round((Math.abs(r.val) / maxAbs) * 100))) : 0;
-        return React.createElement(
-          'div',
-          { key: i, style: { display: 'grid', gridTemplateColumns: '1.35fr 1fr 1fr', alignItems: 'center', gap: 6, padding: '7px 0', borderBottom: i < rows.length - 1 ? '1px solid var(--border)' : 'none' } },
-          React.createElement('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--bright)' } }, r.label),
-          React.createElement(
-            'div',
-            { style: { display: 'flex', alignItems: 'center', height: 14, background: 'var(--raised)', borderRadius: 2, overflow: 'hidden', position: 'relative' } },
-            React.createElement('div', { style: { position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--border2)' } }),
-            hasVal && isPos ? React.createElement('div', { style: { marginLeft: '50%', width: (barPct / 2) + '%', height: '100%', background: 'var(--green)' } }) : null,
-            hasVal && !isPos ? React.createElement('div', { style: { marginLeft: (50 - barPct / 2) + '%', width: (barPct / 2) + '%', height: '100%', background: 'var(--red)' } }) : null
+        const ok = r.val !== null && r.val !== undefined && !isNaN(r.val);
+        const pos = ok && r.val >= 0;
+        const pct = ok ? Math.min(100, Math.max(12, Math.round((Math.abs(r.val) / maxAbs) * 100))) : 0;
+        return E('div', { key: i, style: { display: 'grid', gridTemplateColumns: '1.35fr 1fr 1fr', alignItems: 'center', gap: 6, padding: '6px 0', borderBottom: i < rows.length - 1 ? '1px solid var(--border)' : 'none', fontSize: 'var(--fs-label)' } },
+          E('span', { style: { color: 'var(--bright)' } }, r.label),
+          E('div', { style: { display: 'flex', alignItems: 'center', height: 14, background: 'var(--raised)', borderRadius: 2, overflow: 'hidden', position: 'relative' } },
+            E('div', { style: { position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--border2)' } }),
+            ok && pos ? E('div', { style: { marginLeft: '50%', width: (pct / 2) + '%', height: '100%', background: 'var(--green)' } }) : null,
+            ok && !pos ? E('div', { style: { marginLeft: (50 - pct / 2) + '%', width: (pct / 2) + '%', height: '100%', background: 'var(--red)' } }) : null
           ),
-          React.createElement('span', { style: { textAlign: 'right', fontSize: 'var(--fs-label)', color: !hasVal ? 'var(--muted)' : isPos ? 'var(--green)' : 'var(--red)' } }, fmtCr(r.val))
+          E('span', { style: { textAlign: 'right', color: !ok ? 'var(--muted)' : pos ? 'var(--green)' : 'var(--red)' } }, fmtCr(r.val))
         );
       }),
-      React.createElement(
-        'div',
-        { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)', textAlign: 'center' } },
-        React.createElement(
-          'div',
-          { style: { background: 'var(--raised)', padding: '5px 4px', borderRadius: 2 } },
-          React.createElement('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)' } }, 'NIFTY'),
-          React.createElement('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--bright)', marginTop: 2 } }, qMap['NIFTY 50'] ? qMap['NIFTY 50'].price.toLocaleString('en-IN') : '--')
-        ),
-        React.createElement(
-          'div',
-          { style: { background: 'var(--raised)', padding: '5px 4px', borderRadius: 2 } },
-          React.createElement('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)' } }, 'INDIA VIX'),
-          React.createElement('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--yellow)', marginTop: 2 } }, data?.vix ? data.vix.price : '--')
-        ),
-        React.createElement(
-          'div',
-          { style: { background: 'var(--raised)', padding: '5px 4px', borderRadius: 2 } },
-          React.createElement('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)' } }, 'SENSEX'),
-          React.createElement('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--bright)', marginTop: 2 } }, qMap['SENSEX'] ? qMap['SENSEX'].price.toLocaleString('en-IN') : '--')
-        )
+      E('div', { style: { marginTop: 8, padding: '8px 10px', background: 'var(--raised)', borderLeft: '2px solid var(--blue)', fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 1.5 } }, summaryText),
+      E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)', textAlign: 'center', fontSize: 'var(--fs-label)' } },
+        E('div', { style: { background: 'var(--raised)', padding: '5px 4px', borderRadius: 2 } }, E('div', { style: { color: 'var(--muted)' } }, 'NIFTY'), E('div', { style: { color: 'var(--bright)', marginTop: 2 } }, qMap['NIFTY 50'] ? qMap['NIFTY 50'].price.toLocaleString('en-IN') : '--')),
+        E('div', { style: { background: 'var(--raised)', padding: '5px 4px', borderRadius: 2 } }, E('div', { style: { color: 'var(--muted)' } }, 'SENSEX'), E('div', { style: { color: 'var(--bright)', marginTop: 2 } }, qMap['SENSEX'] ? qMap['SENSEX'].price.toLocaleString('en-IN') : '--')),
+        E('div', { style: { background: 'var(--raised)', padding: '5px 4px', borderRadius: 2 } }, E('div', { style: { color: 'var(--muted)' } }, 'USD/INR'), E('div', { style: { color: 'var(--yellow)', marginTop: 2 } }, qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : '--'))
       ),
-      React.createElement(
-        'div',
-        { style: { display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 'var(--fs-label)' } },
-        React.createElement('a', { href: data?.nseUrl, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--blue)' } }, 'NSE Cash/F&O ↗'),
-        React.createElement('a', { href: data?.nsdlUrl, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--blue)' } }, 'NSDL FPI ↗')
+      E('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 'var(--fs-label)' } },
+        sourceUrl ? E('a', { href: sourceUrl, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--blue)' } }, 'Source Report ↗') : E('a', { href: NSE_LINK, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--blue)' } }, 'NSE FII/DII ↗'),
+        E('a', { href: NSDL_LINK, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--blue)' } }, 'NSDL FPI ↗')
       )
     )
   );
