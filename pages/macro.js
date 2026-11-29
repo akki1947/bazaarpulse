@@ -23,6 +23,7 @@ const MACRO_PARAMS = [
   { id: 'growth',    label: 'GDP & Growth',        keys: ['gdp', 'gva', 'iip', 'pmi', 'core sector', 'economic survey'] },
   { id: 'fiscal',    label: 'GST & Fiscal',        keys: ['gst', 'gst collection', 'fiscal deficit', 'union budget', 'capex', 'bond yield'] },
   { id: 'forex',     label: 'Forex & FII/DII',     keys: ['rupee', 'usd/inr', 'forex reserves', 'current account', 'cad', 'fii', 'dii', 'tariff'] },
+  { id: 'msme',      label: 'MSE/SME',             keys: ['msme', 'mse', 'sme', 'sme ipo', 'small business', 'micro enterprise', 'medium enterprise', 'udyam', 'mudra', 'sidbi', 'cgtmse'] },
 ];
 
 const MPC_CALENDAR = (() => {
