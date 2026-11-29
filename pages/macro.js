@@ -66,25 +66,41 @@ function RbiTimeline() {
   );
 }
 
-const MPC_CALENDAR = [
-  { date:'Apr 9, 2026',  note:'Rate decision expected. Market pricing 25bps cut.', upcoming:true  },
-  { date:'Jun 6, 2026',  note:'Second meeting of FY27.',                           upcoming:false },
-  { date:'Aug 6, 2026',  note:'Third meeting of FY27.',                            upcoming:false },
-];
+const MPC_CALENDAR = (() => {
+  const now = new Date();
+  const yr = now.getFullYear();
+  const months = ["Feb", "Apr", "Jun", "Aug", "Oct", "Dec"];
+  const upcoming = [];
+  for (let y = yr; y <= yr + 1; y++) {
+    for (const m of months) {
+      const d = new Date(`${m} 7, ${y}`);
+      if (d >= now && upcoming.length < 3) {
+        upcoming.push({
+          date: `${m} ${y} Window`,
+          note: upcoming.length === 0 ? "Next scheduled RBI Monetary Policy Committee (MPC) bi-monthly review." : "Scheduled RBI MPC policy review.",
+          upcoming: upcoming.length === 0,
+        });
+      }
+    }
+  }
+  return upcoming;
+})();
 
 const SECTIONS = [
   { id:'inflation', label:'Inflation Pulse',  icon:'🌡', ids:['cpi','wpi'],
-    insight:'CPI at 4.31% is within RBI comfort band (2–6%). Food inflation is the key swing factor. WPI easing signals producer-level pressure is subsiding.' },
+    insight:'CPI inflation is tracked against RBI's 2–6% tolerance band. Food prices and WPI wholesale trends drive near-term rate expectations.' },
   { id:'growth',    label:'Growth Engines',   icon:'⚡', ids:['gdp','iip'],
-    insight:'GDP at 6.4% is robust but moderating from the post-COVID peak. IIP at 5.0% shows manufacturing recovery. Services sector remains the primary growth driver.' },
+    insight:'Real GDP growth and IIP industrial output measure domestic demand resilience across manufacturing and services.' },
   { id:'fiscal',    label:'Fiscal Health',    icon:'🏛', ids:['fiscal-deficit','gst'],
-    insight:'GST at ₹1.84L Cr beats monthly average, supporting fiscal consolidation. Fiscal deficit of 4.4% GDP is on track with the consolidation glide path.' },
+    insight:'Monthly GST collections and central fiscal deficit progress determine government capex headroom and bond yields.' },
   { id:'external',  label:'External Sector',  icon:'🌐', ids:['forex-reserve','repo'],
-    insight:'Forex reserves at $620.7B provide ~11 months import cover. RBI Feb 2026 cut signals a pivot toward growth support from inflation control.' },
+    insight:'RBI forex reserves provide import cover and INR stability buffer alongside policy repo rate adjustments.' },
 ];
 
 export default function MacroPage() {
   const { data } = useSWR('/api/feed', fetcher, { revalidateOnFocus:false });
+  const { data: liveMacro } = useSWR('/api/macro', fetcher, { revalidateOnFocus:false });
+  const indicators = macro.indicators.map(ind => ({ ...ind, ...(liveMacro?.liveOverrides?.[ind.id] || {}) }));
   const macroNews = (data?.articles||[])
     .filter(a => ['economy','banking','government','forex'].includes(a.category))
     .slice(0, 6);
@@ -96,11 +112,11 @@ export default function MacroPage() {
           <div className="slbl">
             <span className="slbl-dot"/>
             Macro Economy
-            <span className="slbl-count">Updated {macro.lastUpdated}</span>
+            <span className="slbl-count">{liveMacro?.updatedAt ? 'Live · ' + new Date(liveMacro.updatedAt).toLocaleDateString() : 'Live'}</span>
           </div>
 
           {SECTIONS.map(sec => {
-            const items = sec.ids.map(id=>macro.indicators.find(x=>x.id===id)).filter(Boolean);
+            const items = sec.ids.map(id=>indicators.find(x=>x.id===id)).filter(Boolean);
             return (
               <div key={sec.id} style={{marginBottom:28}}>
                 <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14,
