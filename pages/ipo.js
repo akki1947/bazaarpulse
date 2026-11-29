@@ -35,35 +35,61 @@ function matchesTab(text, keys) {
 function extractCompanyIpos(articles) {
   const rows = [];
   const seen = new Set();
+  const stopWords = /^(Mega|India|Indian|Top|Best|New|Next|This|These|Several|Many|All|Big|Pre|Here|Check|Update|IPO|SME|Mainboard|Watch|How|Why|What|Sebi|SEBI|Groww|Anthropic)$/i;
+
+  const pushCompany = (rawName, status, issueDate, priceBand, segment, link) => {
+    const clean = rawName.replace(/^(IPO Update:|Upcoming IPO:|SME IPO:|Mainboard IPO:|Watch:|Update:)\s*/i, '').trim();
+    if (!clean || clean.length < 3 || clean.length > 42) return;
+    if (stopWords.test(clean.split(/\s+/).at(0))) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    rows.push({ id: key, name: clean + ' IPO', segment, status, issueDate, priceBand, link });
+  };
 
   for (const a of articles) {
     const title = (a.title || '').trim();
     const full = title + ' ' + (a.desc || '');
     if (POLICY_NOISE_RX.test(title)) continue;
 
-    // Require a concrete company name immediately preceding "IPO"
-    const compMatch = title.match(/\b([A-Z][A-Za-z0-9&.'-]+(?:\s+[A-Z][A-Za-z0-9&.'-]+){0,4})\s+(?:SME\s+)?IPO\b/);
-    if (!compMatch) continue;
-
-    const rawCompany = compMatch.at(1).replace(/^(Upcoming|Mainboard|SME|Watch|Update|Check)\s+/i, '').trim();
-    if (!rawCompany || rawCompany.length < 3 || /^(Mega|India|Indian|Top|Best|New|Next|This|These|Several|Many|All|Big|Pre)$/i.test(rawCompany)) continue;
-
-    const isListed = LISTED_EXCLUDE_RX.test(full);
-    const isOngoing = !isListed && /\bopens today\b|\bcloses today\b|\bopen for subscription\b|\bsubscription status\b|\bsubscribed\b|\bday 1\b|\bday 2\b|\bday 3\b|\bbidding\b/i.test(full);
-    const status = isListed ? 'LISTED' : isOngoing ? 'ONGOING' : 'UPCOMING';
-
     const bandMatch = full.match(/(?:price\s*band|priced\s*at|at)\s*(?:of|:)?\s*(?:rs\.?|₹)\s*([\d,]+(?:\s*(?:-|to)\s*(?:rs\.?|₹)?\s*[\d,]+)?)/i);
-    const priceBand = bandMatch ? '₹' + bandMatch.at(1).replace(/rs\.?|₹/gi, '').replace(/\s*to\s*/gi, '-').replace(/\s+/g, '') : 'Price Band TBA';
+    const priceBand = bandMatch ? '₹' + bandMatch.at(1).replace(/rs\.?|₹/gi, '').replace(/\s*to\s*/gi, '-').replace(/\s+/g, '') : 'Check RHP';
 
-    const dateMatch = full.match(/(?:opens?\s*(?:on)?|from|closes?\s*(?:on)?|listing\s*(?:on)?|between)\s*([A-Z][a-z]{2,8}\s+\d{1,2}(?:\s*(?:-|to)\s*\d{1,2})?|\d{1,2}\s+[A-Z][a-z]{2,8})/i);
-    const issueDate = dateMatch ? dateMatch.at(1).trim() : (a.pub ? new Date(a.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : 'TBA');
-
+    const dateMatch = full.match(/(?:opens?\s*(?:on)?|from|closes?\s*(?:on)?|listing\s*(?:on)?|between)\s*([A-Z][a-z]{2,8}\s+\d{1,2}(?:\s*(?:-|to)\s*\d{1,2})?|\d{1,2}\s+[A-Z][a-z]{2,8}|this week|next week)/i);
+    const pubDate = a.pub ? new Date(a.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : 'TBA';
+    const issueDate = dateMatch ? dateMatch.at(1).trim() : pubDate;
     const segment = /\bsme\b|nse emerge|bse sme/i.test(full) ? 'SME' : 'Mainboard';
-    const key = rawCompany.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
 
-    rows.push({ id: a.id || key, name: rawCompany + ' IPO', segment, status, issueDate, priceBand, link: a.link });
+    // Pattern 1: "A, B, C among X companies to receive SEBI nod / file DRHP for IPO"
+    const listNodMatch = title.match(/^([A-Z][A-Za-z0-9&.'\s,-]+?)\s+among\s+\d*\s*companies\s+to\s+(?:receive|get|file)/i);
+    if (listNodMatch) {
+      const names = listNodMatch.at(1).split(/,|\band\b/i).map(s => s.trim()).filter(Boolean);
+      for (const n of names) pushCompany(n, 'UPCOMING', issueDate, priceBand, segment, a.link);
+      continue;
+    }
+
+    // Pattern 2: "IPO Update: X issue to open...; Y, Z to debut"
+    if (/ipo update:/i.test(title)) {
+      const parts = title.replace(/^ipo update:\s*/i, '').split(/[;–-]/);
+      for (const p of parts) {
+        const openM = p.match(/([A-Z][A-Za-z0-9&.'\s]+?)\s+(?:issue|ipo)\s+to\s+open/i);
+        if (openM) pushCompany(openM.at(1), 'ONGOING', issueDate, priceBand, segment, a.link);
+        const debM = p.match(/([A-Z][A-Za-z0-9&.'\s,]+?)\s+to\s+(?:debut|list)/i);
+        if (debM) {
+          for (const n of debM.at(1).split(/,|\band\b/i)) pushCompany(n.trim(), 'LISTED', issueDate, priceBand, segment, a.link);
+        }
+      }
+      continue;
+    }
+
+    // Pattern 3: Single company "[Company Name] IPO"
+    const compMatch = title.match(/\b([A-Z][A-Za-z0-9&.'-]+(?:\s+[A-Z][A-Za-z0-9&.'-]+){0,3})\s+(?:SME\s+)?IPO\b/);
+    if (compMatch) {
+      const isListed = LISTED_EXCLUDE_RX.test(full);
+      const isOngoing = !isListed && /\bopens today\b|\bcloses today\b|\bopen for subscription\b|\bsubscription status\b|\bsubscribed\b|\bday 1\b|\bday 2\b|\bday 3\b|\bbidding\b/i.test(full);
+      const status = isListed ? 'LISTED' : isOngoing ? 'ONGOING' : 'UPCOMING';
+      pushCompany(compMatch.at(1), status, issueDate, priceBand, segment, a.link);
+    }
   }
   return rows;
 }
@@ -85,7 +111,7 @@ export default function IpoPage() {
   const structuredList = useMemo(() => extractCompanyIpos(allIpoArticles), [allIpoArticles]);
   const visibleList = useMemo(() => {
     const list = statusFilter === 'ALL' ? structuredList : structuredList.filter(r => r.status === statusFilter);
-    return list.slice(0, 12);
+    return list.slice(0, 15);
   }, [structuredList, statusFilter]);
 
   const activeIpoFeed = useMemo(() => {
@@ -117,20 +143,20 @@ export default function IpoPage() {
           ['ALL', 'UPCOMING', 'ONGOING', 'LISTED'].map(st => E('button', { key: st, onClick: () => setStatusFilter(st), className: 'fchip ' + (statusFilter === st ? 'on' : '') }, st === 'ALL' ? 'All (' + structuredList.length + ')' : st + ' (' + structuredList.filter(x => x.status === st).length + ')'))
         ),
         E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border)', marginBottom: 24 } },
-          E('div', { style: { display: 'grid', gridTemplateColumns: '2fr 0.7fr 1fr 1fr 0.8fr', gap: 8, padding: '8px 14px', borderBottom: '1px solid var(--border2)', fontSize: 'var(--fs-label)', color: 'var(--muted)', fontFamily: 'var(--font-mono)', fontWeight: 700 } },
+          E('div', { style: { display: 'grid', gridTemplateColumns: '2fr 0.75fr 1fr 1fr 0.85fr', gap: 8, padding: '8px 14px', borderBottom: '1px solid var(--border2)', fontSize: 'var(--fs-label)', color: 'var(--muted)', fontFamily: 'var(--font-mono)', fontWeight: 700 } },
             E('span', null, 'COMPANY IPO'),
-            E('span', null, 'TYPE'),
-            E('span', null, 'ISSUE DATE'),
+            E('span', null, 'SEGMENT'),
+            E('span', null, 'DATE / WINDOW'),
             E('span', null, 'PRICE BAND'),
             E('span', { style: { textAlign: 'right' } }, 'STATUS')
           ),
-          isLoading ? E('div', { className: 'skel', style: { height: 110 } }) : visibleList.length > 0 ? visibleList.map((r, i) => E('a', { key: r.id, href: r.link, target: '_blank', rel: 'noopener noreferrer', style: { display: 'grid', gridTemplateColumns: '2fr 0.7fr 1fr 1fr 0.8fr', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: !(i >= visibleList.length - 1) ? '1px solid var(--border)' : 'none', fontSize: 'var(--fs-xs)' } },
+          isLoading ? E('div', { className: 'skel', style: { height: 110 } }) : visibleList.length > 0 ? visibleList.map((r, i) => E('a', { key: r.id, href: r.link, target: '_blank', rel: 'noopener noreferrer', style: { display: 'grid', gridTemplateColumns: '2fr 0.75fr 1fr 1fr 0.85fr', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: !(i >= visibleList.length - 1) ? '1px solid var(--border)' : 'none', fontSize: 'var(--fs-xs)' } },
             E('span', { style: { fontWeight: 700, color: 'var(--bright)', fontFamily: 'var(--font-sans)' } }, r.name + ' ↗'),
             E('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)', fontFamily: 'var(--font-mono)' } }, r.segment),
             E('span', { style: { color: 'var(--body)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-label)' } }, r.issueDate),
-            E('span', { style: { color: 'var(--yellow)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-label)', fontWeight: 700 } }, r.priceBand),
+E('span', { style: { color: 'var(--yellow)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-label)', fontWeight: 700 } }, r.priceBand),
 E('span', { style: { textAlign: 'right' } }, E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, color: badgeCol(r.status), border: '1px solid ' + badgeCol(r.status), padding: '2px 6px', borderRadius: 2 } }, r.status))
-)) : E('div', { style: { padding: 18, color: 'var(--muted)', fontSize: 'var(--fs-xs)' } }, 'No individual company IPO schedules matched in current window — check NSE/BSE official portals on the right.')
+)) : E('div', { style: { padding: 18, color: 'var(--muted)', fontSize: 'var(--fs-xs)' } }, 'No individual company IPO schedules matched in current window.')
 ),
 E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }), 'Primary Market Intelligence (Upcoming & Ongoing)', E('span', { className: 'slbl-count' }, filteredFeed.length + ' stories')),
 E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
