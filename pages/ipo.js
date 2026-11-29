@@ -32,9 +32,9 @@ export default function IpoPage() {
 
   const ipoBase = useMemo(() => {
     return articles.filter(a => {
-      if (a.sourceId === 'gnews-ipo') return true;
+      if (a.sourceId === 'gnews-ipo' || a.source === 'India IPO & SME Desk') return true;
       const txt = ((a.title || '') + ' ' + (a.desc || '')).toLowerCase();
-      return /\\bipo\\b|\\bipos\\b|\\bdrhp\\b|\\brhp\\b|grey market|\\bgmp\\b|allotment|nse emerge|bse sme|listing gain|public issue|price band/i.test(txt);
+      return /\bipo\b|\bipos\b|\bdrhp\b|\brhp\b|grey market|\bgmp\b|allotment|nse emerge|bse sme|listing gain|public issue|price band/i.test(txt);
     });
   }, [articles]);
 
