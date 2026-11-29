@@ -9,8 +9,15 @@
       "priority": 1
     },
     {
-      "id": "gnews-world-leaders",
-      "name": "World Leaders Statements",
+      "id": "gnews-leaders-social",
+      "name": "World Leaders Social Posts",
+      "url": "https://://google.com",
+      "lang": "en",
+      "priority": 1
+    },
+    {
+      "id": "gnews-leaders-speeches",
+      "name": "World Leaders Speeches & Interviews",
       "url": "https://://google.com",
       "lang": "en",
       "priority": 1
