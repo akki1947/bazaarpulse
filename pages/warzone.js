@@ -254,7 +254,7 @@ export default function WarzonePage() {
                     <div className="slbl" style={{marginTop:24}}>
             <span className="slbl-dot" style={{background:"var(--red)"}}/>
             Live Humanitarian & Displacement Tracker
-            <span className="slbl-count">UNHCR · UN OCHA Live API</span>
+            <span className="slbl-count">UNHCR · OCHA</span>
           </div>
           {humLoading ? (
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:10,marginBottom:24}}>
@@ -262,6 +262,22 @@ export default function WarzonePage() {
             </div>
           ) : (
             <>
+                            {humData?.unhcr?.globalTotal && (
+                <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:12}}>
+                  <div style={{background:"var(--raised)",border:"1px solid var(--border)",padding:"10px 12px"}}>
+                    <div style={{fontSize:"var(--fs-label)",color:"var(--muted)"}}>GLOBAL DISPLACED ({humData.unhcr.year})</div>
+                    <div style={{fontSize:"var(--fs-lg)",fontWeight:700,color:"var(--red)",fontFamily:"var(--font-mono)",marginTop:2}}>{humData.unhcr.globalTotal}</div>
+                  </div>
+                  <div style={{background:"var(--raised)",border:"1px solid var(--border)",padding:"10px 12px"}}>
+                    <div style={{fontSize:"var(--fs-label)",color:"var(--muted)"}}>CROSS-BORDER REFUGEES</div>
+                    <div style={{fontSize:"var(--fs-lg)",fontWeight:700,color:"var(--orange)",fontFamily:"var(--font-mono)",marginTop:2}}>{humData.unhcr.globalRefugees}</div>
+                  </div>
+                  <div style={{background:"var(--raised)",border:"1px solid var(--border)",padding:"10px 12px"}}>
+                    <div style={{fontSize:"var(--fs-label)",color:"var(--muted)"}}>INTERNALLY DISPLACED</div>
+                    <div style={{fontSize:"var(--fs-lg)",fontWeight:700,color:"var(--yellow)",fontFamily:"var(--font-mono)",marginTop:2}}>{humData.unhcr.globalIdps}</div>
+                  </div>
+                </div>
+              )}
               {humData?.unhcr?.byCountry?.length > 0 && (
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:10,marginBottom:16}}>
                   {humData.unhcr.byCountry.map(h => (

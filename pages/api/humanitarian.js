@@ -2,27 +2,46 @@ let cache = { data: null, ts: 0 };
 const TTL = 6 * 60 * 60 * 1000;
 
 function fmtNum(n) {
-  if (!n || isNaN(n)) return 'N/A';
+  if (!n || isNaN(n)) return '0';
   if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M+';
   if (n >= 1e3) return Math.round(n / 1e3) + 'K+';
   return String(n);
 }
 
 async function fetchUnhcrTotals() {
-  const year = new Date().getFullYear() - 1;
-  const url = ['https:/', 'api.unhcr.org', 'population', 'v1', 'population', '?limit=50&year=' + year + '&coo_all=true'].join('/');
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error('UNHCR ' + res.status);
-  const json = await res.json();
-  const items = json?.items || [];
+  const currentYear = new Date().getFullYear();
+  let items = [];
+  let usedYear = currentYear - 1;
+
+  for (const yr of [currentYear - 1, currentYear - 2]) {
+    const url = ['https:/', 'api.unhcr.org', 'population', 'v1', 'population', '?limit=300&year=' + yr + '&coo_all=true'].join('/');
+    const res = await fetch(url, { signal: AbortSignal.timeout(9000) });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.items?.length > 10) {
+        items = json.items;
+        usedYear = yr;
+        break;
+      }
+    }
+  }
+
+  let globalRefugees = 0;
+  let globalIdps = 0;
+  for (const row of items) {
+    globalRefugees += Number(row.refugees || 0) + Number(row.asylum_seekers || 0);
+    globalIdps += Number(row.idps || 0);
+  }
 
   const targetCountries = [
-    { iso: 'SYR', label: 'Syria Crisis' },
     { iso: 'UKR', label: 'Russia–Ukraine War' },
     { iso: 'SDN', label: 'Sudan Civil War' },
+    { iso: 'SYR', label: 'Syria & Levant Crisis' },
+    { iso: 'PSE', label: 'Israel–Gaza–Palestine' },
     { iso: 'MMR', label: 'Myanmar Civil War' },
-    { iso: 'PSE', label: 'Palestine / Gaza' },
     { iso: 'AFG', label: 'Afghanistan Crisis' },
+    { iso: 'COD', label: 'DR Congo Conflict' },
+    { iso: 'LBN', label: 'Lebanon / West Asia' },
   ];
 
   const byCountry = [];
@@ -31,23 +50,32 @@ async function fetchUnhcrTotals() {
     if (match) {
       const ref = Number(match.refugees || 0) + Number(match.asylum_seekers || 0);
       const idp = Number(match.idps || 0);
-      byCountry.push({
-        id: tc.iso,
-        region: tc.label,
-        displaced: fmtNum(ref + idp),
-        refugees: fmtNum(ref),
-        idps: fmtNum(idp),
-        year: match.year || year,
-        source: 'UNHCR PopStats API',
-        url: ['https:/', 'www.unhcr.org', 'refugee-statistics'].join('/'),
-      });
+      if (ref + idp > 0) {
+        byCountry.push({
+          id: tc.iso,
+          region: tc.label,
+          displaced: fmtNum(ref + idp),
+          refugees: fmtNum(ref),
+          idps: fmtNum(idp),
+          year: match.year || usedYear,
+          source: 'UNHCR PopStats',
+          url: ['https:/', 'www.unhcr.org', 'refugee-statistics'].join('/'),
+        });
+      }
     }
   }
-  return { year, byCountry };
+
+  return {
+    year: usedYear,
+    globalTotal: globalRefugees + globalIdps > 0 ? fmtNum(globalRefugees + globalIdps) : null,
+    globalRefugees: globalRefugees > 0 ? fmtNum(globalRefugees) : null,
+    globalIdps: globalIdps > 0 ? fmtNum(globalIdps) : null,
+    byCountry,
+  };
 }
 
 async function fetchReliefWebReports() {
-  const url = ['https:/', 'api.reliefweb.int', 'v1', 'reports?appname=bazaarpulse&limit=8&preset=latest&query[value]=casualties+OR+displaced+OR+humanitarian+crisis'].join('/');
+  const url = ['https:/', 'api.reliefweb.int', 'v1', 'reports?appname=bazaarpulse&limit=6&preset=latest&query[value]=casualties+OR+killed+OR+displaced+OR+humanitarian'].join('/');
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error('ReliefWeb ' + res.status);
   const json = await res.json();
