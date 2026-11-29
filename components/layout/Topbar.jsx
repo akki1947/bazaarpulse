@@ -97,7 +97,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
             textTransform:'uppercase',
             color:'var(--muted)',
             lineHeight:1,
-          }}>India · Finance · Intelligence</div>
+          }}>India · Finance</div>
         </div>
       </Link>
 

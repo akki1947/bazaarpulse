@@ -38,7 +38,7 @@
   --fs-lg:    1.2rem;
   --fs-xl:    1.38rem;
   --fs-2xl:   1.48rem;
-  --fs-label: 0.78rem;
+  --fs-label: 0.80rem;
   --fs-meta:  0.82rem;
 }
 
@@ -242,4 +242,16 @@ border-radius: 50%;
 background: var(--blue);
 cursor: pointer;
 border: 2px solid var(--surface);
+}
+
+/* ── Uniform Tabs & Labels Override ── */
+.nav-tab, .fchip, .badge, .cat-tag, .slbl, .w-head, .impact-toggle, .impact-lbl, .hero-eye, .hero-read, .tb-btn {
+  font-family: var(--font-mono) !important;
+  font-size: var(--fs-label) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  line-height: 1.3 !important;
+}
+.nav-tab {
+  padding: 0 16px !important;
 }

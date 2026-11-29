@@ -55,7 +55,7 @@ export default function Layout({ children, title='BazaarPulse', desc='India-cent
       </main>
       <footer className="site-footer">
         <div style={{maxWidth:1440,margin:'0 auto',display:'flex',flexWrap:'wrap',justifyContent:'space-between',gap:10}}>
-          <span style={{color:'var(--body)',fontWeight:600}}>BazaarPulse v3.0 · Zero-Cost Engine</span>
+          <span style={{color:'var(--body)',fontWeight:600}}>BazaarPulse v3.0</span>
           <span>Not SEBI registered · Not financial advice · Informational only · © 2026</span>
         </div>
       </footer>
