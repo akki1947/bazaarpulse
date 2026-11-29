@@ -75,7 +75,7 @@ async function fetchUnhcrTotals() {
 }
 
 async function fetchReliefWebReports() {
-  const url = ['https:/', 'api.reliefweb.int', 'v1', 'reports?appname=bazaarpulse&limit=6&preset=latest&query[value]=casualties+OR+killed+OR+displaced+OR+humanitarian'].join('/');
+  const url = ['https:/', 'api.reliefweb.int', 'v2', 'reports?appname=bazaarpulse&limit=6&preset=latest&query[value]=casualties+OR+killed+OR+displaced+OR+humanitarian'].join('/');
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error('ReliefWeb ' + res.status);
   const json = await res.json();
