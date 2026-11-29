@@ -5,7 +5,6 @@ import ArticleCard from '../components/ui/ArticleCard';
 import React from 'react';
 import FilterBar from '../components/ui/FilterBar';
 import FiiDiiCard from '../components/ui/FiiDiiCard';
-import IndiaPopWidget from '../components/ui/IndiaPopWidget';
 import catsData from '../data/categories.json';
 
 const fetcher = url => fetch(url).then(r => r.json());
@@ -78,7 +77,6 @@ export default function NewsPage() {
     <Layout title="News Feed" desc="Live India financial news, categorised by sector, sentiment and stock tickers">
       <div className="shell">
         <div className="shell-main">
-          {React.createElement(IndiaPopWidget)}
           <div className="slbl">
             <span className="slbl-dot" />
             Live Intelligence Feed
