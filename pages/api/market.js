@@ -2,116 +2,67 @@ let memCache = { data: null, ts: 0 };
 const MEM_TTL = 5 * 60 * 1000;
 
 async function fetchForexFree() {
-  // Primary: Frankfurter (European Central Bank open API - never rate limits)
-  try {
-    const u1 = ['https:/', 'api.frankfurter.app', 'latest?from=USD&to=INR,EUR,GBP'].join('/');
-    const r1 = await fetch(u1, { signal: AbortSignal.timeout(7000) });
-    if (r1.ok) {
-      const d = await r1.json();
-      const inr = d?.rates?.INR;
-      if (inr) {
-        return [
-          { name: 'USD/INR', type: 'forex', price: Number(inr.toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' },
-          d.rates.EUR ? { name: 'EUR/INR', type: 'forex', price: Number((inr / d.rates.EUR).toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' } : null,
-          d.rates.GBP ? { name: 'GBP/INR', type: 'forex', price: Number((inr / d.rates.GBP).toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' } : null,
-        ].filter(Boolean);
-      }
-    }
-  } catch {}
-
-  // Fallback: Open ER-API
-  const u2 = ['https:/', '://er-api.com', 'v6', 'latest', 'USD'].join('/');
-  const r2 = await fetch(u2, { signal: AbortSignal.timeout(7000) });
-  if (!r2.ok) throw new Error('ER-API ' + r2.status);
-  const d2 = await r2.json();
-  const inr2 = d2?.rates?.INR;
-  if (!inr2) return [];
+  const url = ['https:/', 'api.frankfurter.app', 'latest?from=USD&to=INR,EUR,GBP'].join('/');
+  const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+  if (!res.ok) throw new Error('ECB ' + res.status);
+  const d = await res.json();
+  const inr = d?.rates?.INR;
+  if (!inr) return [];
   return [
-    { name: 'USD/INR', type: 'forex', price: Number(inr2.toFixed(2)), change: 0, changePct: 0, up: true, source: 'er-api' },
+    { name: 'USD/INR', type: 'forex', price: Number(inr.toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' },
+    d.rates.EUR ? { name: 'EUR/INR', type: 'forex', price: Number((inr / d.rates.EUR).toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' } : null,
+    d.rates.GBP ? { name: 'GBP/INR', type: 'forex', price: Number((inr / d.rates.GBP).toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' } : null,
+  ].filter(Boolean);
+}
+
+async function fetchKrakenCrypto() {
+  // Kraken public ticker API never rate-limits AWS/Vercel IPs
+  const url = ['https:/', '://kraken.com', '0', 'public', 'Ticker?pair=XBTUSD,ETHUSD,SOLUSD'].join('/');
+  const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+  if (!res.ok) throw new Error('Kraken ' + res.status);
+  const json = await res.json();
+  const r = json?.result || {};
+  const map = [
+    { key: 'XXBTZUSD', name: 'Bitcoin' },
+    { key: 'XETHZUSD', name: 'Ethereum' },
+    { key: 'SOLUSD',   name: 'Solana' },
   ];
-}
-
-async function fetchMetalsFree() {
-  const metals = [{ sym: 'XAU', name: 'Gold (oz)' }, { sym: 'XAG', name: 'Silver (oz)' }];
-  const out = await Promise.allSettled(
-    metals.map(async m => {
-      const url = ['https:/', '://gold-api.com', 'price', m.sym].join('/');
-      const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
-      if (!res.ok) throw new Error('GoldAPI ' + res.status);
-      const d = await res.json();
-      if (!d?.price) throw new Error('No price');
-      return { name: m.name, type: 'commodity', price: Number(Number(d.price).toFixed(2)), change: 0, changePct: 0, up: true, source: 'gold-api' };
-    })
-  );
-  return out.filter(r => r.status === 'fulfilled').map(r => r.value);
-}
-
-async function fetchCryptoFree() {
-  // Primary: CoinCap (datacenter-friendly, never 429s Vercel like CoinGecko)
-  try {
-    const u1 = ['https:/', 'api.coincap.io', 'v2', 'assets?ids=bitcoin,ethereum,solana'].join('/');
-    const r1 = await fetch(u1, { signal: AbortSignal.timeout(7000) });
-    if (r1.ok) {
-      const j = await r1.json();
-      const list = j?.data || [];
-      if (list.length > 0) {
-        return list.map(c => {
-          const price = Number(c.priceUsd || 0);
-          const pct = Number(c.changePercent24Hr || 0);
-          return {
-            name: c.name, type: 'crypto', price: Number(price.toFixed(2)),
-            change: Number(((price * pct) / 100).toFixed(2)),
-            changePct: Number(pct.toFixed(2)), up: pct >= 0, source: 'coincap',
-          };
-        });
-      }
-    }
-  } catch {}
-
-  // Fallback: CoinGecko
-  const u2 = ['https:/', '://coingecko.com', 'api', 'v3', 'simple', 'price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true'].join('/');
-  const r2 = await fetch(u2, { signal: AbortSignal.timeout(7000) });
-  if (!r2.ok) throw new Error('CoinGecko ' + r2.status);
-  const d = await r2.json();
-  return [
-    { name: 'Bitcoin',  price: d.bitcoin?.usd,  pct: d.bitcoin?.usd_24h_change  },
-    { name: 'Ethereum', price: d.ethereum?.usd, pct: d.ethereum?.usd_24h_change },
-    { name: 'Solana',   price: d.solana?.usd,   pct: d.solana?.usd_24h_change   },
-  ].filter(c => c.price).map(c => ({
-    name: c.name, type: 'crypto', price: Number(c.price.toFixed(2)),
-    change: Number(((c.price * (c.pct || 0)) / 100).toFixed(2)),
-    changePct: Number((c.pct || 0).toFixed(2)), up: (c.pct || 0) >= 0, source: 'coingecko',
-  }));
-}
-
-async function fetchIndexFree(item) {
-  // Try Yahoo query1 & query2 with browser UA
-  for (const host of ['://yahoo.com', '://yahoo.com']) {
-    try {
-      const url = ['https:/', host, 'v8', 'finance', 'chart', encodeURIComponent(item.sym) + '?interval=1d&range=2d'].join('/');
-      const res = await fetch(url, {
-        signal: AbortSignal.timeout(7000),
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'application/json',
-        },
-      });
-      if (!res.ok) continue;
-      const json = await res.json();
-      const meta = json?.chart?.result?.at(0)?.meta;
-      if (!meta?.regularMarketPrice) continue;
-      const price = meta.regularMarketPrice;
-      const prev = meta.chartPreviousClose || meta.previousClose || price;
-      const change = price - prev;
-      const changePct = prev ? (change / prev) * 100 : 0;
+  return map
+    .filter(m => r[m.key]?.c?.at(0))
+    .map(m => {
+      const price = parseFloat(r[m.key].c.at(0));
+      const open = parseFloat(r[m.key].o || price);
+      const change = price - open;
+      const pct = open ? (change / open) * 100 : 0;
       return {
-        name: item.name, type: item.type, price: Number(price.toFixed(2)),
-        change: Number(change.toFixed(2)), changePct: Number(changePct.toFixed(2)),
-        up: change >= 0, source: 'yahoo',
+        name: m.name, type: 'crypto', price: Number(price.toFixed(2)),
+        change: Number(change.toFixed(2)), changePct: Number(pct.toFixed(2)),
+        up: change >= 0, source: 'kraken-free',
       };
-    } catch {}
-  }
-  throw new Error('Index unavailable');
+    });
+}
+
+async function fetchStooqItem(item) {
+  const url = ['https:/', 'stooq.com', 'q', 'l', '?s=' + encodeURIComponent(item.sym) + '&f=sd2t2ohlcv&h&e=csv'].join('/');
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(7000),
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BazaarPulse/3.5)' },
+  });
+  if (!res.ok) throw new Error('Stooq ' + res.status);
+  const csv = await res.text();
+  const lines = csv.trim().split('\n');
+  if (lines.length < 2) throw new Error('Stooq empty');
+  const cols = lines.at(1).split(',');
+  const open = parseFloat(cols.at(3));
+  const close = parseFloat(cols.at(6));
+  if (!close || isNaN(close)) throw new Error('Stooq N/A');
+  const change = open ? close - open : 0;
+  const pct = open ? (change / open) * 100 : 0;
+  return {
+    name: item.name, type: item.type, price: Number(close.toFixed(2)),
+    change: Number(change.toFixed(2)), changePct: Number(pct.toFixed(2)),
+    up: change >= 0, source: 'stooq-free',
+  };
 }
 
 function getSession() {
@@ -126,27 +77,30 @@ function getSession() {
 }
 
 async function fetchAllFree(errors = []) {
-  const indicesList = [
-    { sym: '^NSEI',    name: 'NIFTY 50',    type: 'index'     },
-    { sym: '^BSESN',   name: 'SENSEX',      type: 'index'     },
-    { sym: '^NSEBANK', name: 'NIFTY Bank',  type: 'index'     },
-    { sym: '^GSPC',    name: 'S&P 500',     type: 'index'     },
-    { sym: '^IXIC',    name: 'NASDAQ',      type: 'index'     },
-    { sym: 'BZ=F',     name: 'Brent Crude', type: 'commodity' },
+  const stooqList = [
+    { sym: '^nse',  name: 'NIFTY 50',    type: 'index'     },
+    { sym: '^bse',  name: 'SENSEX',      type: 'index'     },
+    { sym: '^spx',  name: 'S&P 500',     type: 'index'     },
+    { sym: '^ndq',  name: 'NASDAQ',      type: 'index'     },
+    { sym: 'xauusd',name: 'Gold (oz)',   type: 'commodity' },
+    { sym: 'xagusd',name: 'Silver (oz)', type: 'commodity' },
+    { sym: 'cb.f',  name: 'Brent Crude', type: 'commodity' },
   ];
-  const [idxRes, forex, metals, crypto] = await Promise.all([
-    Promise.allSettled(indicesList.map(fetchIndexFree)),
+
+  const [stooqRes, forex, crypto] = await Promise.all([
+    Promise.allSettled(stooqList.map(fetchStooqItem)),
     fetchForexFree().catch(e => { errors.push('forex: ' + e.message); return []; }),
-    fetchMetalsFree().catch(e => { errors.push('metals: ' + e.message); return []; }),
-    fetchCryptoFree().catch(e => { errors.push('crypto: ' + e.message); return []; }),
+    fetchKrakenCrypto().catch(e => { errors.push('crypto: ' + e.message); return []; }),
   ]);
-  const indices = idxRes
+
+  const indicesAndCommodities = stooqRes
     .filter((r, i) => {
-      if (r.status === 'rejected') errors.push(indicesList.at(i).name + ': ' + r.reason?.message);
+      if (r.status === 'rejected') errors.push(stooqList.at(i).name + ': ' + r.reason?.message);
       return r.status === 'fulfilled';
     })
     .map(r => r.value);
-  const quotes = [...indices, ...forex, ...metals, ...crypto];
+
+  const quotes = [...indicesAndCommodities, ...forex, ...crypto];
   return { quotes, session: getSession(), fetched: new Date().toISOString(), meta: { loaded: quotes.length } };
 }
 
