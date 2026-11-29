@@ -154,7 +154,7 @@ export default function ArticleCard({ article, hero = false, onTickerClick }) {
         E(SentimentBadge, { sentiment })
       ),
       E('a', { href: link, target: '_blank', rel: 'noopener noreferrer', className: 'hero-title', style: { display: 'block' } }, title),
-      desc ? E('div', { className: 'hero-desc' }, desc.slice(0, 240) + (desc.length > 240 ? '…' : '')) : null,
+      desc && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'hero-desc' }, desc.slice(0, 240) + (desc.length > 240 ? '…' : '')) : null,
       E(TickerPills, { tickers, onTickerClick }),
       E('div', { className: 'hero-footer', style: { marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 } },
         E('span', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
@@ -181,7 +181,7 @@ export default function ArticleCard({ article, hero = false, onTickerClick }) {
       E('span', { style: { marginLeft: 'auto' }, className: 'acard-meta' }, source + ' · ' + ago)
     ),
     E('a', { href: link, target: '_blank', rel: 'noopener noreferrer', className: 'acard-title', style: { display: 'block' } }, title),
-    desc && desc.length > 20 ? E('div', { className: 'acard-desc' }, desc.slice(0, 160) + (desc.length > 160 ? '…' : '')) : null,
+    desc && desc.length > 20 && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'acard-desc' }, desc.slice(0, 160) + (desc.length > 160 ? '…' : '')) : null,
     E(TickerPills, { tickers, onTickerClick }),
     E('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingTop: 6, borderTop: '1px solid var(--border)' } },
       impact ? E('button', { className: 'impact-toggle', style: { marginTop: 0 }, onClick: () => setOpen(v => !v) },

@@ -11,21 +11,21 @@
     {
       "id": "gnews-leaders-social",
       "name": "World Leaders Social Posts",
-      "url": "https://news.google.com/rss/search?q=%22posted+on+X%22+OR+%22posts+on+X%22+OR+%22Truth+Social%22+OR+tweeted+Modi+OR+Trump+OR+Macron&hl=en-IN&gl=IN&ceid=IN:en",
+      "url": "https://news.google.com/rss/search?q=%22posted+on+X%22+OR+%22posts+on+X%22+OR+%22Truth+Social%22+OR+tweeted+Modi+OR+Trump+OR+Macron+OR+Starmer&hl=en-IN&gl=IN&ceid=IN:en",
       "lang": "en",
       "priority": 1
     },
     {
       "id": "gnews-leaders-interviews",
       "name": "World Leaders Interviews & Podcasts",
-      "url": "https://news.google.com/rss/search?q=interview+OR+podcast+Modi+OR+Trump+OR+Putin+OR+Powell+OR+Lagarde+OR+Jaishankar&hl=en-IN&gl=IN&ceid=IN:en",
+      "url": "https://news.google.com/rss/search?q=interview+OR+podcast+Modi+OR+Trump+OR+Putin+OR+%22Xi+Jinping%22+OR+Jaishankar+OR+Zelenskyy&hl=en-IN&gl=IN&ceid=IN:en",
       "lang": "en",
       "priority": 1
     },
     {
       "id": "gnews-leaders-speeches",
-      "name": "World Leaders Speeches & Pressers",
-      "url": "https://news.google.com/rss/search?q=%22press+conference%22+OR+speech+OR+%22Mann+Ki+Baat%22+OR+remarks+Modi+OR+Trump+OR+Putin+OR+Powell&hl=en-IN&gl=IN&ceid=IN:en",
+      "name": "World Leaders & Central Bank Remarks",
+      "url": "https://news.google.com/rss/search?q=speech+OR+%22press+conference%22+OR+remarks+OR+says+Powell+OR+Lagarde+OR+%22Sanjay+Malhotra%22+OR+Sitharaman+OR+Bessent&hl=en-IN&gl=IN&ceid=IN:en",
       "lang": "en",
       "priority": 1
     },
