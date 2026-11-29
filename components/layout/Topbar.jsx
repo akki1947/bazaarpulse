@@ -150,6 +150,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
       </div>
 
       {/* ── Right ── */}
+      {React.createElement(IndiaPopWidget)}
       <div style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:12,flexShrink:0}}>
         <span className="tb-clock" style={{display:'flex',alignItems:'center',gap:6}}>
           <span style={{color:'var(--muted)',fontSize:'var(--fs-label)'}}>IST</span>
