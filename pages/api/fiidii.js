@@ -1,5 +1,4 @@
 import sourcesData from '../../data/sources.json';
-import { fetchFeed } from '../../lib/rss';
 
 let cache = { data: null, ts: 0 };
 const TTL = 60 * 60 * 1000;
@@ -40,17 +39,19 @@ export default async function handler(req, res) {
     return res.json({ ok: true, cached: true, ...cache.data });
   }
 
-  // Use your already-verified working market RSS feeds from data/sources.json
   const mktSources = sourcesData.sources.filter(s => ['et-markets', 'mint-markets', 'financial-exp', 'gnews-mc', 'gnews-bs'].includes(s.id));
   const [feedResults, vix] = await Promise.all([
-    Promise.allSettled(mktSources.map(s => fetchFeed(s.url, s.name, s.id))),
+    Promise.allSettled(
+      mktSources.map(async s => {
+        const r = await fetch(s.url, { signal: AbortSignal.timeout(7000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' } });
+        return r.ok ? await r.text() : '';
+      })
+    ),
     fetchIndiaVix().catch(() => null),
   ]);
 
-  const items = feedResults
-    .filter(r => r.status === 'fulfilled')
-    .flatMap(r => r.value || [])
-    .sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
+  const xml = feedResults.filter(r => r.status === 'fulfilled').map(r => r.value).join('\n');
+  const items = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
 
   let fiiCash = null;
   let diiCash = null;
@@ -58,7 +59,7 @@ export default async function handler(req, res) {
   let matchedHeadline = null;
 
   for (const it of items) {
-    const raw = (it.title || '') + ' ' + (it.desc || '');
+    const raw = it.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ');
     if (!/\bfii|\bfpi|\bdii/i.test(raw)) continue;
 
     if (fiiCash === null) {
@@ -66,9 +67,10 @@ export default async function handler(req, res) {
       if (mFii) {
         const num = parseFloat(mFii.at(2).replace(/,/g, ''));
         fiiCash = /sold|sell|pulled|offloaded/i.test(mFii.at(1)) ? -num : num;
-        matchedHeadline = it.title;
-        if (it.pub) {
-          const d = new Date(it.pub);
+        matchedHeadline = (it.match(/<title>([\s\S]*?)<\/title>/i)?.at(1) || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim();
+        const pub = it.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.at(1);
+        if (pub) {
+          const d = new Date(pub);
           if (!isNaN(d.getTime())) dateLabel = d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
         }
       }
