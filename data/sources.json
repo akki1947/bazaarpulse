@@ -9,6 +9,13 @@
       "priority": 1
     },
     {
+      "id": "gnews-world-leaders",
+      "name": "World Leaders Statements",
+      "url": "https://://google.com",
+      "lang": "en",
+      "priority": 1
+    },
+    {
       "id": "gnews-ipo-gmp",
       "name": "IPO GMP Live Watch",
       "url": "https://://google.com",
