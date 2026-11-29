@@ -3,7 +3,6 @@ import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import React from 'react';
 import ArticleCard from '../components/ui/ArticleCard';
-import FiiDiiCard from '../components/ui/FiiDiiCard';
 
 const fetcher = url => fetch(url).then(r => r.json());
 
@@ -90,7 +89,6 @@ export default function MacroPage() {
           {isLoading ? Array.from({ length: 6 }).map((_, i) => <div key={i} className='skel' style={{ height: 85, marginBottom: 10 }} />) : filtered.length > 0 ? filtered.map(a => <ArticleCard key={a.id} article={a} />) : <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>No major macro triggers in the current feed window.</div>}
         </div>
         <div className='shell-aside'>
-          {React.createElement(FiiDiiCard)}
           <div className='widget'>
             <div className='w-head'>📊 Market Triggers</div>
             <div className='w-body' style={{ padding: 0 }}>

@@ -20,7 +20,7 @@ export default function IndiaPopWidget() {
   const E = React.createElement;
   return E('div', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--raised)', border: '1px solid var(--border)', borderLeft: '2px solid var(--green)', padding: '4px 10px', borderRadius: 3, fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap', flexShrink: 0 } },
     E('span', { style: { width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' } }),
-    E('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)' } }, '🇮🇳 INDIA POP:'),
+    E('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)' } }, '🇮🇳 India Population:'),
     E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)' } }, livePop.toLocaleString('en-IN')),
     E('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--green)' } }, '(+' + addedToday.toLocaleString('en-IN') + ')')
   );

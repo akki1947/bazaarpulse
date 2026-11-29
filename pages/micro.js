@@ -6,6 +6,7 @@ import ArticleCard from '../components/ui/ArticleCard';
 const fetcher = url => fetch(url).then(r => r.json());
 
 const SECTOR_DEFS = [
+  { id: 'fiidii',   label: 'FII / FPI & DII',    icon: '🏛', keys: ['fii', 'fpi', 'dii', 'foreign institutional', 'domestic institutional', 'foreign portfolio'], tickers: [] },
   { id: 'banking',  label: 'Banking & NBFC',     icon: '🏦', keys: ['bank', 'rbi', 'nbfc', 'loan', 'credit', 'hdfc', 'icici', 'sbi'], tickers: ['HDFCBANK', 'ICICIBANK', 'SBIN', 'KOTAKBANK', 'AXISBANK'] },
   { id: 'it',       label: 'IT & Tech',          icon: '💻', keys: ['it ', 'software', 'tcs', 'infosys', 'wipro', 'hcl', 'tech'],     tickers: ['TCS', 'INFY', 'WIPRO', 'HCLTECH', 'TECHM'] },
   { id: 'auto',     label: 'Automobile & EV',    icon: '🚗', keys: ['auto', 'car', 'ev', 'tata motors', 'maruti', 'mahindra', 'vehicle'], tickers: ['MARUTI', 'TATAMOTORS', 'M&M'] },
@@ -24,7 +25,7 @@ export default function MicroPage() {
     return SECTOR_DEFS.map(sec => {
       const matched = articles.filter(a => {
         const txt = (a.title + ' ' + (a.desc || '')).toLowerCase();
-        return sec.keys.some(k => txt.includes(k)) || (a.tickers || []).some(t => sec.tickers.includes(t));
+        return sec.keys.some(k => k.length <= 4 ? new RegExp('\\b' + k + '\\b', 'i').test(txt) : txt.includes(k)) || (a.tickers || []).some(t => sec.tickers.includes(t));
       });
       const bull = matched.filter(a => a.sentiment === 'BULLISH').length;
       const bear = matched.filter(a => a.sentiment === 'BEARISH').length;
