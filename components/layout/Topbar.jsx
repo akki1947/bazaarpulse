@@ -34,7 +34,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
     if (!query.trim() || query.length < 2) { setResults([]); setShowRes(false); return; }
     const q = query.toLowerCase();
     const hits = articles
-      .filter(a => a.title?.toLowerCase().includes(q) || a.source?.toLowerCase().includes(q) || a.category?.toLowerCase().includes(q))
+      .filter(a => a.title?.toLowerCase().includes(q) || a.source?.toLowerCase().includes(q) || a.category?.toLowerCase().includes(q) || (a.tickers || []).some(t => t.toLowerCase().includes(q.replace(/^\$/, ''))))
       .slice(0, 6);
     setResults(hits);
     setShowRes(hits.length > 0);
@@ -135,7 +135,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
                     fontWeight:600,textTransform:'uppercase'}}>{a.severity}</span>
                   <span style={{fontSize:'var(--fs-label)',color:'var(--muted)',background:'var(--raised)',
                     padding:'1px 5px',borderRadius:2}}>{a.category}</span>
-                  <span style={{marginLeft:'auto',fontSize:'var(--fs-label)',color:'var(--muted)'}}>{a.source}</span>
+                  {a.sentiment && a.sentiment !== 'NEUTRAL' && <span style={{fontSize:'var(--fs-label)',color:a.sentiment==='BULLISH'?'var(--green)':'var(--red)',fontWeight:700}}>{a.sentiment==='BULLISH'?'▲ BULL':'▼ BEAR'}</span>}<span style={{marginLeft:'auto',fontSize:'var(--fs-label)',color:'var(--muted)'}}>{a.source}</span>
                 </div>
                 <div style={{fontSize:'var(--fs-xs)',color:'var(--bright)',lineHeight:1.4,
                   fontFamily:'var(--font-sans)',fontWeight:500}}>{a.title}</div>

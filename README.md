@@ -1,58 +1,12 @@
-# BazaarPulse v2.0
+# BazaarPulse v3.5
 
-> Bloomberg Terminal-lite for Indian retail investors.
+Zero-cost live financial intelligence terminal for Indian retail investors.
 
-## Stack
-- **Next.js 14** — Pages Router, SSR-ready
-- **Tailwind CSS 3** — Utility classes
-- **IBM Plex Mono + Space Grotesk** — Terminal aesthetic
-- **SWR** — Stale-while-revalidate data fetching
-- **Vercel** — Serverless deployment
+## Zero-Cost Live Architecture
+- **Live Market Strip (`/api/market`)**: Keyless Yahoo Finance, Open Exchange Rates, Gold-API, and CoinGecko quotes (5-min CDN cache).
+- **Live News & AI Engine (`/api/feed`)**: 15 unblocked Indian & global financial RSS feeds with zero-cost NSE stock-ticker extraction (`$RELIANCE`, `$TCS`, `$INFY`, etc.) and Bullish/Bearish sentiment scoring (20-min CDN cache).
+- **Live Macro & Policy (`/macro`, `/government`, `/micro`, `/ai`)**: Auto-updating World Bank Open Data indicators + live feed-driven sector and regulatory streams (72-hour structural cache).
+- **Live Humanitarian & War Zone Tracker (`/warzone`, `/api/humanitarian`)**: Auto-updating UNHCR displacement figures and UN OCHA ReliefWeb dispatches.
+- **Knowledge & Utilities (`/knowledge`, `/utilities`)**: Evergreen investor guides and client-side SIP, FD, Brokerage, EMI, and Lump Sum calculators.
 
-## Architecture
-```
-pages/
-  index.js          — News Feed (live RSS, priority-scored, categorised)
-  macro.js          — India Macro KPIs + RBI timeline
-  government.js     — Budget tracker, SEBI actions, Policy news
-  warzone.js        — Geopolitical analysis + live feed
-  knowledge.js      — 8 financial education topics + glossary
-  utilities.js      — SIP, FD, Brokerage, EMI, Lump Sum calculators
-  api/
-    feed.js         — RSS aggregator proxy (12 sources, cached 5min)
-    market.js       — Yahoo Finance proxy (indices + forex, cached 3min)
-
-data/
-  sources.json      — All RSS sources (add/remove without code changes)
-  categories.json   — CATS keywords, severity thresholds, colours
-  macro.json        — India KPI reference data
-
-lib/
-  scorer.js         — Article scoring + categorisation + impact generation
-```
-
-## Scoring System
-Articles scored 0-N using weighted keywords:
-- **CRITICAL** (≥12): RBI rate decisions, circuit breakers, budget announcements
-- **MAJOR** (≥6): NIFTY moves, corporate earnings, policy announcements
-- **MINOR** (<6): Routine market news
-
-Each article gets an auto-generated "Retail Investor Impact" explanation.
-
-## Deploy to Vercel
-```bash
-git clone https://github.com/akki1947/bazaarpulse
-cd bazaarpulse
-# Replace all files with v2 contents
-npm install
-vercel deploy
-```
-
-## Add More RSS Sources
-Edit `data/sources.json` — no code changes needed.
-
-## Add More Categories
-Edit `data/categories.json` — add to `categories[]` array with keywords.
-
----
-Not SEBI registered. Not financial advice. Informational only.
+Not SEBI registered. Informational purposes only.
