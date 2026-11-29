@@ -105,9 +105,12 @@ async function buildFeed() {
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
-  }).slice(0, 150);
+  });
+  const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme']);
+  const reservedIpo = all.filter(a => ipoIds.has(a.sourceId)).slice(0, 24);
+  const rest = all.filter(a => !ipoIds.has(a.sourceId)).slice(0, 145);
+  return [...reservedIpo, ...rest].sort((a, b) => new Date(b.pub) - new Date(a.pub));
 
-  return all;
 }
 
 export default async function handler(req, res) {
