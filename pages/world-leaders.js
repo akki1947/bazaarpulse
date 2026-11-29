@@ -7,15 +7,15 @@ const fetcher = url => fetch(url).then(r => r.json());
 
 const LEADER_RX = /\bmodi\b|\btrump\b|\bputin\b|\bxi jinping\b|\bstarmer\b|\bmacron\b|\bmerz\b|\bscholz\b|\bmeloni\b|\blula\b|\bishiba\b|\bcarney\b|\btrudeau\b|\berdogan\b|\bbin salman\b|\bmbs\b|\bzelenskyy\b|\bzelensky\b|\bnetanyahu\b|\bjerome powell\b|\bpowell\b|\blagarde\b|\bsanjay malhotra\b|\bshaktikanta das\b|\bguterres\b|\bajay banga\b|\bgeorgieva\b|\bjaishankar\b|\bnirmala sitharaman\b/i;
 
-const STATEMENT_RX = /\bsays\b|\bsaid\b|\bstates\b|\bstated\b|\bstatement\b|\binterview\b|\bpodcast\b|\bpress conference\b|\bpress briefing\b|\bmedia briefing\b|\baddress\b|\baddressed\b|\bspeech\b|\bremarks\b|\btold\b|\bwarns\b|\bwarned\b|\bdeclares\b|\bdeclared\b|\bannounces\b|\bannounced\b|\bkeynote\b|\bsummit\b|\bfireside\b|\btown hall\b|\bposts on x\b|\bposted on x\b|\btweet\b|\btweeted\b|\btruth social\b|\bsocial media post\b|\bwrites on x\b|\bwrote on x\b|\bshares on x\b|['"“”]/i;
+const STATEMENT_RX = /\bsays\b|\bsaid\b|\bstates\b|\bstated\b|\bstatement\b|\binterview\b|\bpodcast\b|\bpress conference\b|\bpress briefing\b|\bmedia briefing\b|\baddress\b|\baddressed\b|\bspeech\b|\bremarks\b|\btold\b|\btells\b|\bspeaks\b|\bmann ki baat\b|\bwarns\b|\bwarned\b|\bdeclares\b|\bdeclared\b|\bannounces\b|\bannounced\b|\bkeynote\b|\bsummit\b|\bfireside\b|\btown hall\b|\bposts on x\b|\bposted on x\b|\btweet\b|\btweeted\b|\btruth social\b|\bsocial media\b|\bwrites on x\b|\bwrote on x\b|\bshares on x\b|['"“”]/i;
 
 const JUNK_EXCLUDE_RX = /\bmeme\b|\bmemes\b|\bviral video\b|\bnetizens\b|\btrolls?\b|\bbollywood\b|\bcricket\b|\bipl\b|\bhoroscope\b|\bastrology\b|\bquiz\b|\bwatch:\b|\bphotos:\b|\bin pics\b|\bfashion\b|\boutfit\b|\bbirthday wishes\b/i;
 
 const LEADER_TABS = [
   { id: 'ALL',       label: 'All Statements',          rx: null },
-  { id: 'social',    label: 'Official Social Posts',   rx: /\bposts on x\b|\bposted on x\b|\btweet\b|\btweeted\b|\btruth social\b|\bsocial media\b|\bwrites on x\b|\bwrote on x\b|\bshares on x\b|\bon instagram\b|\bon linkedin\b/i },
-  { id: 'interview', label: 'Interviews & Podcasts',   rx: /\binterview\b|\bpodcast\b|\bfireside\b|\btown hall\b|\bexclusive\b|\bin conversation\b/i },
-  { id: 'presser',   label: 'Press Conf. & Speeches',  rx: /\bpress conference\b|\bpress briefing\b|\bmedia briefing\b|\bspeech\b|\baddress\b|\baddressed\b|\bremarks\b|\bkeynote\b|\bsummit\b|\bstatement\b/i },
+    { id: 'social',    label: 'Official Social Posts',   rx: /\bposts on x\b|\bposted on x\b|\btweet\b|\btweeted\b|\btruth social\b|\bsocial media\b|\bwrites on x\b|\bwrote on x\b|\bshares on x\b|\bon instagram\b|\bon linkedin\b|\breposts\b/i },
+    { id: 'interview', label: 'Interviews & Podcasts',   rx: /\binterview\b|\bpodcast\b|\bfireside\b|\btown hall\b|\bexclusive\b|\bin conversation\b|\btells\b|\bspeaks to\b/i },
+    { id: 'presser',   label: 'Press Conf. & Speeches',  rx: /\bpress conference\b|\bpress briefing\b|\bmedia briefing\b|\bspeech\b|\baddress\b|\baddressed\b|\bremarks\b|\bkeynote\b|\bsummit\b|\bstatement\b|\bmann ki baat\b|\bhighlights\b|\breaffirms\b/i },
   { id: 'india',     label: 'India & Asia Leaders',    rx: /\bmodi\b|\bjaishankar\b|\bnirmala sitharaman\b|\bsanjay malhotra\b|\bxi jinping\b|\bishiba\b|\bbin salman\b|\bmbs\b/i },
   { id: 'west',      label: 'US, Europe & Global',     rx: /\btrump\b|\bputin\b|\bstarmer\b|\bmacron\b|\bmerz\b|\bscholz\b|\bmeloni\b|\blula\b|\bcarney\b|\bzelenskyy\b|\bzelensky\b|\bnetanyahu\b|\berdogan\b|\bguterres\b/i },
   { id: 'cbanks',    label: 'Central Bank Chiefs',     rx: /\bjerome powell\b|\bpowell\b|\blagarde\b|\bsanjay malhotra\b|\bshaktikanta das\b|\bajay banga\b|\bgeorgieva\b/i },
