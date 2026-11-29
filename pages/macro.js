@@ -111,7 +111,7 @@ export default function MacroPage() {
     const indicators = macro.indicators.map(ind => {
       const ov = liveMacro?.liveOverrides?.[ind.id];
       if (ov) return { ...ind, ...ov };
-      const keys = MACRO_KEYS[ind.id] || [ind.name.toLowerCase()];
+      const keys = MACRO_KEYS[ind.id] || [(ind.label || ind.id || '').toLowerCase()];
       const hits = macroArticles.filter(a => keys.some(k => (a.title + ' ' + (a.desc || '')).toLowerCase().includes(k)));
       const topHit = hits.at(0);
       return {
