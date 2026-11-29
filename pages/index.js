@@ -2,7 +2,9 @@ import { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
+import React from 'react';
 import FilterBar from '../components/ui/FilterBar';
+import FiiDiiCard from '../components/ui/FiiDiiCard';
 import catsData from '../data/categories.json';
 
 const fetcher = url => fetch(url).then(r => r.json());
@@ -162,6 +164,7 @@ export default function NewsPage() {
         </div>
 
         <div className="shell-aside">
+          {React.createElement(FiiDiiCard)}
           <div className="widget">
             <div className="w-head">🧠 AI Sentiment Pulse</div>
             <div className="w-body">
