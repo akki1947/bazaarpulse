@@ -5,13 +5,23 @@ import ArticleCard from '../components/ui/ArticleCard';
 
 const fetcher = url => fetch(url).then(r => r.json());
 
+function hasMacroTerm(text, kw) {
+  const k = kw.toLowerCase().trim();
+  if (!k) return false;
+  if (k.length <= 4) {
+    const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp('\\b' + esc + '\\b', 'i').test(text);
+  }
+  return text.includes(k);
+}
+
 const MACRO_PARAMS = [
   { id: 'ALL',       label: 'All Macro',           keys: [] },
-  { id: 'repo',      label: 'RBI & Repo Rate',     keys: ['rbi', 'repo rate', 'mpc', 'monetary policy', 'crr', 'slr', 'liquidity'] },
-  { id: 'inflation', label: 'Inflation (CPI/WPI)', keys: ['cpi', 'wpi', 'inflation', 'food price', 'wholesale price', 'retail inflation'] },
-  { id: 'growth',    label: 'GDP & IIP Growth',    keys: ['gdp', 'iip', 'industrial output', 'industrial production', 'pmi', 'growth rate'] },
-  { id: 'fiscal',    label: 'GST & Fiscal Deficit',keys: ['gst', 'fiscal deficit', 'budget', 'capex', 'tax collection', 'finmin'] },
-  { id: 'forex',     label: 'Forex & Rupee',       keys: ['forex', 'fx reserves', 'rupee', 'inr', 'dollar', 'current account', 'cad', 'trade deficit'] },
+  { id: 'repo',      label: 'RBI & Rates',         keys: ['repo rate', 'mpc', 'monetary policy', 'rate cut', 'rate hike', 'crr', 'liquidity'] },
+  { id: 'inflation', label: 'Inflation (CPI/WPI)', keys: ['cpi', 'wpi', 'inflation', 'retail inflation', 'core inflation'] },
+  { id: 'growth',    label: 'GDP & Growth',        keys: ['gdp', 'gva', 'iip', 'pmi', 'core sector', 'economic survey'] },
+  { id: 'fiscal',    label: 'GST & Fiscal',        keys: ['gst', 'gst collection', 'fiscal deficit', 'union budget', 'capex', 'bond yield'] },
+  { id: 'forex',     label: 'Forex & FII/DII',     keys: ['rupee', 'usd/inr', 'forex reserves', 'current account', 'cad', 'fii', 'dii', 'tariff'] },
 ];
 
 const MPC_CALENDAR = (() => {
@@ -41,9 +51,8 @@ export default function MacroPage() {
 
   const macroBase = useMemo(() => {
     return allArticles.filter(a => {
-      if (['economy', 'banking', 'forex', 'government'].includes(a.category)) return true;
       const txt = (a.title + ' ' + (a.desc || '')).toLowerCase();
-      return MACRO_PARAMS.slice(1).some(p => p.keys.some(k => txt.includes(k)));
+      return MACRO_PARAMS.slice(1).some(p => p.keys.some(k => hasMacroTerm(txt, k)));
     });
   }, [allArticles]);
 
@@ -52,7 +61,7 @@ export default function MacroPage() {
     for (const p of MACRO_PARAMS.slice(1)) {
       counts[p.id] = macroBase.filter(a => {
         const txt = (a.title + ' ' + (a.desc || '')).toLowerCase();
-        return p.keys.some(k => txt.includes(k));
+        return p.keys.some(k => hasMacroTerm(txt, k));
       }).length;
     }
     return counts;
@@ -64,23 +73,23 @@ export default function MacroPage() {
     if (!def) return macroBase;
     return macroBase.filter(a => {
       const txt = (a.title + ' ' + (a.desc || '')).toLowerCase();
-      return def.keys.some(k => txt.includes(k));
+      return def.keys.some(k => hasMacroTerm(txt, k));
     });
   }, [macroBase, param]);
 
   return (
-    <Layout title='Macro Economy' desc='Live parameter-filtered macro news: RBI Repo Rate, CPI/WPI Inflation, GDP, IIP, GST and Forex'>
+    <Layout title='Macro Economy' desc='High-signal macro triggers moving Indian equities and FII/DII flows: RBI Rates, CPI/WPI, GDP, GST, Forex'>
       <div className='shell'>
         <div className='shell-main'>
-          <div className='slbl'><span className='slbl-dot' style={{ background: 'var(--blue)' }} />Macro Parameter News Stream<span className='slbl-count'>{filtered.length} stories</span></div>
+          <div className='slbl'><span className='slbl-dot' style={{ background: 'var(--blue)' }} />Market-Moving Macro Stream<span className='slbl-count'>{filtered.length} stories</span></div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
             {MACRO_PARAMS.map(p => <button key={p.id} onClick={() => setParam(prev => prev === p.id && p.id !== 'ALL' ? 'ALL' : p.id)} className={'fchip ' + (param === p.id ? 'on' : '')}>{p.label} ({paramCounts[p.id] || 0})</button>)}
           </div>
-          {isLoading ? Array.from({ length: 6 }).map((_, i) => <div key={i} className='skel' style={{ height: 85, marginBottom: 10 }} />) : filtered.length > 0 ? filtered.map(a => <ArticleCard key={a.id} article={a} />) : <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>No live macro updates for this parameter in the current feed window.</div>}
+          {isLoading ? Array.from({ length: 6 }).map((_, i) => <div key={i} className='skel' style={{ height: 85, marginBottom: 10 }} />) : filtered.length > 0 ? filtered.map(a => <ArticleCard key={a.id} article={a} />) : <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>No major macro triggers in the current feed window.</div>}
         </div>
         <div className='shell-aside'>
           <div className='widget'>
-            <div className='w-head'>📊 Macro Parameters</div>
+            <div className='w-head'>📊 Market Triggers</div>
             <div className='w-body' style={{ padding: 0 }}>
               {MACRO_PARAMS.slice(1).map(p => <div key={p.id} className={'aside-row ' + (param === p.id ? 'active' : '')} onClick={() => setParam(prev => prev === p.id ? 'ALL' : p.id)} style={{ padding: '8px 12px', margin: 0 }}><span>{p.label}</span><span>{paramCounts[p.id] || 0}</span></div>)}
             </div>
