@@ -5,6 +5,7 @@ const TABS = [
   { href:'/',            en:'News',          hi:'समाचार'       },
   { href:'/macro',       en:'Macro',         hi:'मैक्रो'        },
   { href:'/micro',       en:'Micro',         hi:'माइक्रो'       },
+  { href:'/ipo',         en:'IPO',           hi:'आईपीओ'         },
   { href:'/government',  en:'Govt & Policy', hi:'सरकार'        },
   { href:'/warzone',     en:'War Zone',      hi:'युद्ध क्षेत्र'  },
   { href:'/ai',          en:'AI & ML',       hi:'एआई'          },
