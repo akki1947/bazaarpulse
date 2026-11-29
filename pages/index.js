@@ -5,6 +5,7 @@ import ArticleCard from '../components/ui/ArticleCard';
 import React from 'react';
 import FilterBar from '../components/ui/FilterBar';
 import FiiDiiCard from '../components/ui/FiiDiiCard';
+import IndiaPopWidget from '../components/ui/IndiaPopWidget';
 import catsData from '../data/categories.json';
 
 const fetcher = url => fetch(url).then(r => r.json());
@@ -165,6 +166,7 @@ export default function NewsPage() {
 
         <div className="shell-aside">
           {React.createElement(FiiDiiCard)}
+          {React.createElement(IndiaPopWidget)}
           <div className="widget">
             <div className="w-head">🧠 AI Sentiment Pulse</div>
             <div className="w-body">
