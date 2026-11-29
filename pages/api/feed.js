@@ -106,8 +106,8 @@ async function buildFeed() {
     seen.add(k);
     return true;
   });
-  const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme']);
-  const reservedIpo = all.filter(a => ipoIds.has(a.sourceId)).slice(0, 24);
+  const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme', 'gnews-ipo-gmp']);
+  const reservedIpo = all.filter(a => ipoIds.has(a.sourceId)).slice(0, 32);
   const rest = all.filter(a => !ipoIds.has(a.sourceId)).slice(0, 145);
   return [...reservedIpo, ...rest].sort((a, b) => new Date(b.pub) - new Date(a.pub));
 
