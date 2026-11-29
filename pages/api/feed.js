@@ -6,7 +6,7 @@ const sources = require('../../data/sources.json');
 const { processArticle } = require('../../lib/scorer');
 
 let cache = { articles: [], ts: 0 };
-const TTL        = 6 * 60 * 60 * 1000;
+const TTL = 20 * 60 * 1000;
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 
 function clean(s = '') {
@@ -111,7 +111,7 @@ async function buildFeed() {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=1800');
+  res.setHeader('Cache-Control', 'public, s-maxage=1200, stale-while-revalidate=2400');
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   const now = Date.now();

@@ -1,5 +1,5 @@
 let cache = { data: null, ts: 0 };
-const TTL = 6 * 60 * 60 * 1000; // 6 hours
+const TTL = 72 * 60 * 60 * 1000; // 6 hours
 
 async function fetchWorldBankIndicator(indicator) {
   const url = ['https:/', 'api.worldbank.org', 'v2', 'country', 'IND', 'indicator', `${indicator}?format=json&mrv=2`].join('/');
@@ -29,7 +29,7 @@ async function fetchLiveInr() {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=7200');
+  res.setHeader('Cache-Control', 'public, s-maxage=259200, stale-while-revalidate=604800');
 
   const now = Date.now();
   if (req.query.refresh !== '1' && cache.data && now - cache.ts < TTL) {
