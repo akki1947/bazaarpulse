@@ -24,6 +24,8 @@ export default function NewsPage() {
   const [sev, setSev] = useState('ALL');
   const [cat, setCat] = useState('ALL');
   const [ticker, setTicker] = useState(null);
+  const [sharedQuery, setSharedQuery] = useState('');
+  React.useEffect(() => { if (typeof window !== 'undefined') { const q = new URLSearchParams(window.location.search).get('q'); if (q) setSharedQuery(q.trim()); } }, []);
 
   const { data, error, isLoading } = useSWR('/api/feed', fetcher, {
     refreshInterval: 5 * 60 * 1000,
@@ -59,10 +61,11 @@ export default function NewsPage() {
     articles.filter(a =>
       (sev === 'ALL' || a.severity === sev) &&
       (cat === 'ALL' || a.category === cat) &&
-      (!ticker || (a.tickers || []).includes(ticker))
+      (!ticker || (a.tickers || []).includes(ticker)) &&
+      (!sharedQuery || ((a.title || '') + ' ' + (a.desc || '')).toLowerCase().includes(sharedQuery.toLowerCase()))
     ), [articles, sev, cat, ticker]);
 
-  const hasActiveFilter = sev !== 'ALL' || cat !== 'ALL' || Boolean(ticker);
+  const hasActiveFilter = sev !== 'ALL' || cat !== 'ALL' || Boolean(ticker) || Boolean(sharedQuery);
   const hero = filtered.at(0);
   const rest = filtered.slice(1);
   const bullPct = (mood.bull + mood.bear) ? Math.round((mood.bull / (mood.bull + mood.bear)) * 100) : 50;

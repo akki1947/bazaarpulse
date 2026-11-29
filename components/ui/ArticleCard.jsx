@@ -63,7 +63,8 @@ function BrandIcon({ d, fill }) {
 }
 
 function ShareBar({ title, link }) {
-  const shareUrl = (link && link.startsWith('http')) ? link : (PROTO + ['bazaarpulse','vercel','app'].join('.'));
+    const slug = encodeURIComponent((title || '').replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).slice(0, 5).join(' '));
+  const shareUrl = PROTO + ['bazaarpulse','vercel','app'].join('.') + '/?q=' + slug;
   const text = (title || 'BazaarPulse Market Alert') + ' — via BazaarPulse';
   const encUrl = encodeURIComponent(shareUrl);
   const encText = encodeURIComponent(text);
