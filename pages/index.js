@@ -177,34 +177,7 @@ export default function NewsPage() {
             </div>
           </div>
 
-          {trendingTickers.length > 0 && (
-            <div className="widget">
-              <div className="w-head">🏷️ Buzzing Stocks (Click to Filter)</div>
-              <div className="w-body" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {trendingTickers.map(([tk, cnt]) => {
-                  const active = ticker === tk;
-                  return (
-                    <button
-                      key={tk}
-                      onClick={() => setTicker(prev => prev === tk ? null : tk)}
-                      style={{
-                        fontSize: 'var(--fs-label)',
-                        fontFamily: 'var(--font-mono)',
-                        fontWeight: 700,
-                        padding: '4px 8px',
-                        borderRadius: 3,
-                        border: '1px solid ' + (active ? 'var(--blue)' : 'var(--border2)'),
-                        background: active ? 'var(--blue)' : 'var(--raised)',
-                        color: active ? '#05080c' : 'var(--bright)',
-                      }}
-                    >
-                      ${tk} <span style={{ opacity: 0.75 }}>({cnt})</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          
 
           <div className="widget">
             <div className="w-head">📊 Priority Breakdown</div>

@@ -24,7 +24,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
       const wd   = d.getDay();
       const open = wd>=1&&wd<=5&&mins>=555&&mins<930;
       const pre  = wd>=1&&wd<=5&&mins>=540&&mins<555;
-      setStatus({ open, label:open?'NSE · BSE Open':pre?'NSE · BSE Pre-Open':'NSE · BSE Closed' });
+      setStatus({ open, label:open?'NSE/BSE Open':pre?'NSE/BSE Pre-Open':'NSE/BSE Closed' });
     };
     tick();
     const id = setInterval(tick, 1000);

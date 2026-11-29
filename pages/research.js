@@ -7,6 +7,15 @@ const SL = String.fromCharCode(47);
 const PROTO = 'https:' + SL + SL;
 const W3 = ['w','w','w','.'].join('');
 
+function getLastMarketCloseDate() {
+  const ist = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const mins = ist.getHours() * 60 + ist.getMinutes();
+  if (ist.getDay() === 0) ist.setDate(ist.getDate() - 2);
+  else if (ist.getDay() === 6) ist.setDate(ist.getDate() - 1);
+  else if (!(mins >= 1110)) ist.setDate(ist.getDate() - (ist.getDay() === 1 ? 3 : 1));
+  return ist.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+}
+
 const CALL_GROUPS = [
   { id: 'ALL',       label: 'All Calls',  keys: [] },
   { id: 'short',     label: 'Short-Term', keys: ['tomorrow', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'next week', 'this week', 'short-term', 'short term', 'stop loss', 'stop-loss', 'breakout'] },
@@ -41,23 +50,24 @@ const OFFICIAL_REPORTS = [
 ];
 
 function extractStockCalls(articles) {
-  const callRx = /stocks to buy|shares to buy|top.*stocks|stock list|top picks|target price|stop loss|stop-loss|buy rating|sell rating|upside|downside|brokerage|jpmorgan|goldman sachs|morgan stanley|motilal oswal|jm financial|elara capital|hsbc|jefferies|nomura|clsa|ubs|emkay|icici securities|kotak|axis securities|anand rathi|choice broking|ganesh dongre|chandan taparia|sumeet bagadia|vijay kedia|rajeev thakkar|s\\. naren|nilesh shah|ridham desai/i;
+  const callRx = /stocks to buy|shares to buy|top.stocks|stock list|top picks|target price|stop loss|stop-loss|buy rating|sell rating|upside|downside|brokerage|jpmorgan|goldman sachs|morgan stanley|motilal oswal|jm financial|elara capital|hsbc|jefferies|nomura|clsa|ubs|emkay|icici securities|kotak|axis securities|anand rathi|choice broking|ganesh dongre|chandan taparia|sumeet bagadia|vijay kedia|rajeev thakkar|s\. naren|nilesh shah|ridham desai/i;
   const out = [];
   const seen = new Set();
   for (const a of articles) {
     const full = (a.title || '') + ' ' + (a.desc || '');
     if (!callRx.test(full)) continue;
     const lower = full.toLowerCase();
-    const action = /\\bsell\\b|downside|reduce|underperform|avoid/i.test(full) ? 'SELL' : 'BUY';
+    const action = /\bsell\b|downside|reduce|underperform|avoid/i.test(full) ? 'SELL' : 'BUY';
     let horizon = 'Investing';
     for (const g of CALL_GROUPS.slice(1)) {
       if (g.keys.some(k => lower.includes(k))) { horizon = g.label; break; }
     }
-    const buyMatch = full.match(/(?:buy\\s*(?:at|above|around|range)?|entry|cmp)\\s*(?::|-)?\\s*(?:rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d+)?)/i);
-    const buyPrice = buyMatch ? '₹' + buyMatch.at(1) : 'Market Close';
-    const tgtMatch = full.match(/(?:target(?:\\s*price)?|tp)\\s*(?:of|at|:)?\\s*(?:rs\\.?|₹)\\s*([\\d,]+(?:\\.\\d+)?)/i);
+    const buyMatch = full.match(/(?:buy\s(?:at|above|around|range)?|entry|cmp|at)\s*(?::|-)?\s*(?:rs\.?|₹)\s*([\d,]+(?:\.\d+)?)/i);
+    const anyRsMatch = full.match(/(?:rs\.?|₹)\s*([\d,]+(?:\.\d+)?)/i);
+    const buyPrice = buyMatch ? '₹' + buyMatch.at(1) : (anyRsMatch ? '₹' + anyRsMatch.at(1) : 'CMP');
+    const tgtMatch = full.match(/(?:target(?:\sprice)?|tp)\s(?:of|at|:)?\s*(?:rs\.?|₹)\s*([\d,]+(?:\.\d+)?)/i);
     const target = tgtMatch ? '₹' + tgtMatch.at(1) : null;
-    const recDate = a.pub ? new Date(a.pub).toLocaleDateString('en-IN') : 'Last Close';
+    const recDate = a.pub ? new Date(a.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : getLastMarketCloseDate();
     const tickers = Array.isArray(a.tickers) && a.tickers.length > 0 ? a.tickers : [];
     if (tickers.length > 0) {
       for (const t of tickers) {
@@ -67,12 +77,16 @@ function extractStockCalls(articles) {
         out.push({ stock: '$' + t, action, horizon, buyPrice, target, recDate, source: a.source, link: a.link });
       }
     } else {
-      const nameMatch = (a.title || '').match(/\\b([A-Z][A-Za-z&]+(?:\\s+[A-Z][A-Za-z&]+)?)\\s+(?:share price|stock|shares|gets buy|gets sell|target)/);
-      const stockName = nameMatch ? nameMatch.at(1).trim() : (a.title || '').split(':').at(0).slice(0, 34).trim();
-      const key = stockName.toUpperCase() + '-' + action;
-      if (stockName && !seen.has(key)) {
-        seen.add(key);
-        out.push({ stock: stockName, action, horizon, buyPrice, target, recDate, source: a.source, link: a.link });
+      const nameMatch = (a.title || '').match(/\b([A-Z][A-Za-z&]+(?:\s+[A-Z][A-Za-z&]+)?)\s+(?:share price|stock|shares|gets buy|gets sell|target)/);
+      if (nameMatch) {
+        const stockName = nameMatch.at(1).trim();
+        if (!/^(Top|Best|Stocks|Shares|Nifty|Sensex|Why|How|Here|Market)$/i.test(stockName)) {
+          const key = stockName.toUpperCase() + '-' + action;
+          if (!seen.has(key)) {
+            seen.add(key);
+            out.push({ stock: stockName, action, horizon, buyPrice, target, recDate, source: a.source, link: a.link });
+          }
+        }
       }
     }
   }
@@ -84,6 +98,7 @@ export default function ResearchReportPage() {
   const [group, setGroup] = useState('ALL');
   const { data, isLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
   const articles = data?.articles || [];
+  const lastCloseDate = getLastMarketCloseDate();
 
   const allCalls = useMemo(() => extractStockCalls(articles), [articles]);
   const counts = useMemo(() => {
@@ -111,7 +126,7 @@ export default function ResearchReportPage() {
 
   const { indiaLinks, worldLinks } = useMemo(() => {
     const matched = articles.filter(a => CITIZEN_KEYS.some(k => ((a.title || '') + ' ' + (a.desc || '')).toLowerCase().includes(k)));
-    const indRx = /\\bindia\\b|indian|rbi|sebi|rupee|inr|mumbai|delhi|bengaluru|states|centre|modi|epfo|upi|rabi|monsoon|lakh|crore/i;
+    const indRx = /\bindia\b|indian|rbi|sebi|rupee|inr|mumbai|delhi|bengaluru|states|centre|modi|epfo|upi|rabi|monsoon|lakh|crore/i;
     const ind = [], wld = [];
     for (const a of matched) {
       if (indRx.test((a.title || '') + ' ' + (a.desc || ''))) ind.push(a);
@@ -144,11 +159,11 @@ export default function ResearchReportPage() {
           SUB_TABS.map(t => E('button', { key: t.id, onClick: () => setActiveTab(t.id), className: 'fchip ' + (activeTab === t.id ? 'on' : '') }, t.label))
         ),
         activeTab === 'calls' ? E('div', null,
-          E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }), 'Veteran & Brokerage Stock Calls', E('span', { className: 'slbl-count' }, 'Last Market Close')),
+          E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }), 'Veteran & Brokerage Stock Calls', E('span', { className: 'slbl-count' }, 'Close: ' + lastCloseDate)),
           E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 } },
             CALL_GROUPS.map(g => E('button', { key: g.id, onClick: () => setGroup(prev => prev === g.id && g.id !== 'ALL' ? 'ALL' : g.id), className: 'fchip ' + (group === g.id ? 'on' : '') }, g.label + ' (' + (counts[g.id] || 0) + ')'))
           ),
-          isLoading ? E('div', { className: 'skel', style: { height: 120 } }) : visibleCalls.length > 0 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 10 } },
+          isLoading ? E('div', { className: 'skel', style: { height: 120 } }) : visibleCalls.length > 0 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(235px,1fr))', gap: 10 } },
             visibleCalls.map((c, idx) => E('a', { key: idx, href: c.link, target: '_blank', rel: 'noopener noreferrer', style: { display: 'block', background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '3px solid ' + (c.action === 'BUY' ? 'var(--green)' : 'var(--red)'), padding: '12px 14px' } },
               E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 } },
                 E('span', { style: { fontSize: 'var(--fs-md)', fontWeight: 700, color: 'var(--bright)', fontFamily: 'var(--font-mono)' } }, c.stock),
@@ -163,7 +178,7 @@ export default function ResearchReportPage() {
                 E('span', { style: { color: 'var(--blue)' } }, c.source + ' ↗')
               )
             ))
-          ) : E('div', { style: { padding: 24, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No extracted stock calls for this horizon in current close window.')
+          ) : E('div', { style: { padding: 24, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No individual stock tickers extracted for this horizon in current close window.')
         ) : null,
         activeTab === 'worldrep' ? E('div', null,
           E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--purple)' } }), 'Critical & Buzzing World Research Reports (Public Discourse)', E('span', { className: 'slbl-count' }, worldBuzzingReports.length + ' links')),

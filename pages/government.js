@@ -1,9 +1,12 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
 
 const fetcher = url => fetch(url).then(r => r.json());
+const SL = String.fromCharCode(47);
+const PROTO = 'https:' + SL + SL;
+const W3 = ['w','w','w','.'].join('');
 
 export default function GovernmentPage() {
   const [tab, setTab] = useState('all');
@@ -11,58 +14,59 @@ export default function GovernmentPage() {
   const articles = data?.articles || [];
 
   const streams = useMemo(() => {
-    const isRbi  = a => /\brbi\b|repo rate|monetary policy|mpc|governor|crr|slr/i.test(a.title + ' ' + (a.desc || ''));
-    const isSebi = a => /\bsebi\b|ipo|f&o|margin|mutual fund|amfi|insider|regulator/i.test(a.title + ' ' + (a.desc || ''));
-    const isGovt = a => a.category === 'government' || /ministry|cabinet|budget|parliament|tax|gst|pli|tariff|policy/i.test(a.title + ' ' + (a.desc || ''));
-    const all = articles.filter(a => isRbi(a) || isSebi(a) || isGovt(a));
-    return { all, rbi: all.filter(isRbi), sebi: all.filter(isSebi), govt: all.filter(isGovt) };
+    const isRbi  = a => /\brbi\b|repo rate|monetary policy|mpc|governor|crr|slr/i.test((a.title || '') + ' ' + (a.desc || ''));
+    const isSebi = a => /\bsebi\b|ipo|f&o|margin|mutual fund|amfi|insider|regulator/i.test((a.title || '') + ' ' + (a.desc || ''));
+    const isTax  = a => /\bgst\b|income tax|direct tax|indirect tax|tax collection|cbdt|cbic|customs duty|excise|tds|tcs|capital gains|ltcg|stcg|stt/i.test((a.title || '') + ' ' + (a.desc || ''));
+    const isMin  = a => a.category === 'government' || /ministry|cabinet|union budget|parliament|pli|ordinance|centre|govt policy|dpiit|mca/i.test((a.title || '') + ' ' + (a.desc || ''));
+    const all = articles.filter(a => isRbi(a) || isSebi(a) || isMin(a) || isTax(a));
+    return { all, rbi: all.filter(isRbi), sebi: all.filter(isSebi), ministry: all.filter(isMin), tax: all.filter(isTax) };
   }, [articles]);
 
   const TABS = [
-    { id: 'all',  label: 'All Policy (' + streams.all.length + ')' },
-    { id: 'rbi',  label: 'RBI (' + streams.rbi.length + ')' },
-    { id: 'sebi', label: 'SEBI (' + streams.sebi.length + ')' },
-    { id: 'govt', label: 'Ministries & Tax (' + streams.govt.length + ')' },
+    { id: 'all',      label: 'All Policy (' + streams.all.length + ')' },
+    { id: 'rbi',      label: 'RBI (' + streams.rbi.length + ')' },
+    { id: 'sebi',     label: 'SEBI (' + streams.sebi.length + ')' },
+    { id: 'ministry', label: 'Ministries (' + streams.ministry.length + ')' },
+    { id: 'tax',      label: 'Tax & GST (' + streams.tax.length + ')' },
   ];
 
   const portals = [
-    { name: 'RBI',    full: 'Reserve Bank of India',          href: ['https:/', 'www.rbi.org.in'].join('/') },
-    { name: 'SEBI',   full: 'Securities & Exchange Board',    href: ['https:/', 'www.sebi.gov.in'].join('/') },
-    { name: 'NSE',    full: 'National Stock Exchange',        href: ['https:/', '://nseindia.com'].join('/') },
-    { name: 'BSE',    full: 'Bombay Stock Exchange',          href: ['https:/', '://bseindia.com'].join('/') },
-    { name: 'AMFI',   full: 'Association of Mutual Funds',    href: ['https:/', '://amfiindia.com'].join('/') },
-    { name: 'FinMin', full: 'Ministry of Finance',            href: ['https:/', 'finmin.nic.in'].join('/') },
-    { name: 'PIB',    full: 'Press Information Bureau',       href: ['https:/', 'pib.gov.in'].join('/') },
-    { name: 'MoSPI',  full: 'Statistics & GDP / CPI Data',    href: ['https:/', 'www.mospi.gov.in'].join('/') },
-    { name: 'GST',    full: 'GST Council & Collections',      href: ['https:/', 'www.gst.gov.in'].join('/') },
-    { name: 'IncomeTax', full: 'e-Filing & Direct Tax Portal',href: ['https:/', 'www.incometax.gov.in'].join('/') },
-    { name: 'MCA',    full: 'Ministry of Corporate Affairs',  href: ['https:/', 'www.mca.gov.in'].join('/') },
-    { name: 'IRDAI',  full: 'Insurance Regulatory Authority', href: ['https:/', 'irdai.gov.in'].join('/') },
-    { name: 'PFRDA',  full: 'Pension & NPS Regulator',        href: ['https:/', 'www.pfrda.org.in'].join('/') },
-    { name: 'DPIIT',  full: 'Industry & Startup India',       href: ['https:/', 'dpiit.gov.in'].join('/') },
+    { name: 'RBI',       full: 'Reserve Bank of India',          href: PROTO + W3 + 'rbi.org.in' },
+    { name: 'SEBI',      full: 'Securities & Exchange Board',    href: PROTO + W3 + 'sebi.gov.in' },
+    { name: 'NSE',       full: 'National Stock Exchange',        href: PROTO + W3 + 'nseindia.in' },
+    { name: 'BSE',       full: 'Bombay Stock Exchange',          href: PROTO + W3 + 'bseindia.com' },
+    { name: 'AMFI',      full: 'Association of Mutual Funds',    href: PROTO + W3 + 'amfiindia.com' },
+    { name: 'FinMin',    full: 'Ministry of Finance',            href: PROTO + 'finmin.nic.in' },
+    { name: 'PIB',       full: 'Press Information Bureau',       href: PROTO + 'pib.gov.in' },
+    { name: 'MoSPI',     full: 'Statistics & GDP / CPI Data',    href: PROTO + W3 + 'mospi.gov.in' },
+    { name: 'GST',       full: 'GST Council & Collections',      href: PROTO + W3 + 'gst.gov.in' },
+    { name: 'IncomeTax', full: 'e-Filing & Direct Tax Portal',   href: PROTO + W3 + 'incometax.gov.in' },
+    { name: 'MCA',       full: 'Ministry of Corporate Affairs',  href: PROTO + W3 + 'mca.gov.in' },
+    { name: 'IRDAI',     full: 'Insurance Regulatory Authority', href: PROTO + 'irdai.gov.in' },
+    { name: 'PFRDA',     full: 'Pension & NPS Regulator',        href: PROTO + W3 + 'pfrda.org.in' },
+    { name: 'DPIIT',     full: 'Industry & Startup India',       href: PROTO + 'dpiit.gov.in' },
   ];
 
   const activeList = streams[tab] || [];
+  const E = React.createElement;
 
-  return (
-    <Layout title='Govt & Policy' desc='Live RBI, SEBI, Ministry of Finance and regulatory intelligence stream'>
-      <div className='shell'>
-        <div className='shell-main'>
-          <div className='slbl'><span className='slbl-dot' style={{ background: 'var(--yellow)' }} />Live Regulatory & Policy Stream<span className='slbl-count'>{activeList.length} stories</span></div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
-            {TABS.map(t => <button key={t.id} onClick={() => setTab(t.id)} className={'fchip ' + (tab === t.id ? 'on' : '')}>{t.label}</button>)}
-          </div>
-          {isLoading ? Array.from({ length: 5 }).map((_, i) => <div key={i} className='skel' style={{ height: 80, marginBottom: 10 }} />) : activeList.length > 0 ? activeList.map(a => <ArticleCard key={a.id} article={a} />) : <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>No matching regulatory updates in the current feed window.</div>}
-        </div>
-        <div className='shell-aside'>
-          <div className='widget'>
-            <div className='w-head'>📋 Official Portals</div>
-            <div className='w-body' style={{ padding: 0 }}>
-              {portals.map((b, i) => <a key={i} href={b.href} target='_blank' rel='noopener noreferrer' className='aside-row' style={{ padding: '8px 12px', margin: 0, display: 'flex' }}><span>{b.name} · {b.full}</span><span style={{ color: 'var(--blue)' }}>↗</span></a>)}
-            </div>
-          </div>
-        </div>
-      </div>
-    </Layout>
+  return E(Layout, { title: 'Govt & Policy', desc: 'Live RBI, SEBI, Ministries, and Tax & GST regulatory intelligence stream' },
+    E('div', { className: 'shell' },
+      E('div', { className: 'shell-main' },
+        E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--yellow)' } }), 'Live Regulatory & Policy Stream', E('span', { className: 'slbl-count' }, activeList.length + ' stories')),
+        E('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 } },
+          TABS.map(t => E('button', { key: t.id, onClick: () => setTab(t.id), className: 'fchip ' + (tab === t.id ? 'on' : '') }, t.label))
+        ),
+        isLoading ? Array.from({ length: 5 }).map((_, i) => E('div', { key: i, className: 'skel', style: { height: 80, marginBottom: 10 } })) : activeList.length > 0 ? activeList.map(a => E(ArticleCard, { key: a.id, article: a })) : E('div', { style: { padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No matching regulatory updates in the current feed window.')
+      ),
+      E('div', { className: 'shell-aside' },
+        E('div', { className: 'widget' },
+          E('div', { className: 'w-head' }, '📋 Official Portals'),
+          E('div', { className: 'w-body', style: { padding: 0 } },
+            portals.map((b, i) => E('a', { key: i, href: b.href, target: '_blank', rel: 'noopener noreferrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, b.name + ' · ' + b.full), E('span', { style: { color: 'var(--blue)' } }, '↗')))
+          )
+        )
+      )
+    )
   );
 }
