@@ -2,6 +2,13 @@
   "version": "3.6",
   "sources": [
     {
+      "id": "gnews-fiidii",
+      "name": "FII DII Daily Cash",
+      "url": "https://://google.com",
+      "lang": "en",
+      "priority": 1
+    },
+    {
       "id": "et-markets",
       "name": "Economic Times Markets",
       "url": "https://://indiatimes.com/markets/rssfeeds/1977021501.cms",
