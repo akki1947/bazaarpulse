@@ -2,6 +2,7 @@ let cache = { data: null, ts: 0 };
 const TTL = 6 * 60 * 60 * 1000;
 const SL = String.fromCharCode(47);
 const PROTO = 'https:' + SL + SL;
+const W3 = ['w','w','w','.'].join('');
 
 async function fetchWorldBankIndicator(indicator) {
   const url = PROTO + 'api.worldbank.org/v2/country/IND/indicator/' + indicator + '?format=json&mrv=2';
@@ -16,24 +17,38 @@ async function fetchWorldBankIndicator(indicator) {
   return { value: Number(latest.value), prevValue: Number(prev.value), year: latest.date, prevYear: prev.date };
 }
 
-async function fetchRssMetric(query, regex, formatFn) {
-  const rssUrl = PROTO + '://google.com' + encodeURIComponent(query) + '&hl=en-IN&gl=IN&ceid=IN:en';
-  const res = await fetch(rssUrl, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' } });
-  if (!res.ok) return null;
-  const xml = await res.text();
-  const itemMatches = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
-  for (const rawItem of itemMatches.slice(0, 15)) {
-    const tMatch = rawItem.match(/<title>([\s\S]*?)<\/title>/i);
-    const pMatch = rawItem.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
-    const title = (tMatch ? tMatch.at(1) : '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').trim();
-    const pub = (pMatch ? pMatch.at(1) : '').trim();
-    const m = title.match(regex);
+async function fetchEconRssItems() {
+  const urls = [
+    { src: 'LiveMint', url: PROTO + W3 + '://livemint.com' },
+    { src: 'Economic Times', url: PROTO + '://indiatimes.com' },
+    { src: 'Financial Express', url: PROTO + W3 + '://financialexpress.com' },
+  ];
+  const results = await Promise.allSettled(
+    urls.map(async u => {
+      const res = await fetch(u.url, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' } });
+      if (!res.ok) return [];
+      const xml = await res.text();
+      const blocks = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+      return blocks.map(b => {
+        const t = (b.match(/<title>([\s\S]*?)<\/title>/i)?.at(1) || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').trim();
+        const d = (b.match(/<description>([\s\S]*?)<\/description>/i)?.at(1) || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').trim();
+        const p = (b.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.at(1) || '').trim();
+        return { title: t, desc: d, pub: p, source: u.src };
+      });
+    })
+  );
+  return results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
+}
+
+function scanItems(items, topicRegex, numRegex, fmtFn) {
+  for (const it of items) {
+    const text = it.title + ' ' + it.desc;
+    if (!topicRegex.test(text)) continue;
+    const m = text.match(numRegex);
     if (m) {
-      const d = pub ? new Date(pub) : new Date();
-      const period = isNaN(d.getTime()) ? 'Latest' : d.toLocaleString('en-IN', { month: 'short', year: 'numeric' });
-      const parts = title.split(' - ');
-      const source = parts.length > 1 ? parts.at(-1).trim() : 'RBI / MoSPI';
-      return { value: formatFn(m), period, source };
+      const dt = it.pub ? new Date(it.pub) : new Date();
+      const period = isNaN(dt.getTime()) ? 'Latest' : dt.toLocaleString('en-IN', { month: 'short', year: 'numeric' });
+      return { value: fmtFn(m), period, source: it.source };
     }
   }
   return null;
@@ -51,29 +66,36 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=7200');
   const now = Date.now();
   if (req.query.refresh !== '1' && cache.data && now - cache.ts < TTL) return res.json({ ok: true, cached: true, ...cache.data });
-  const [gdp, cpi, reserves, repoLive, wpiLive, iipLive, gstLive, usdInr] = await Promise.all([
+
+  const [gdp, cpi, reserves, econItems, usdInr] = await Promise.all([
     fetchWorldBankIndicator('NY.GDP.MKTP.KD.ZG').catch(() => null),
     fetchWorldBankIndicator('FP.CPI.TOTL.ZG').catch(() => null),
     fetchWorldBankIndicator('FI.RES.TOTL.CD').catch(() => null),
-    fetchRssMetric('RBI repo rate percent MPC', /(\d+\.\d+)\s*%/i, m => m.at(1) + '%').catch(() => null),
-    fetchRssMetric('India WPI inflation percent', /(-?\d+\.\d+)\s*%/i, m => m.at(1) + '%').catch(() => null),
-    fetchRssMetric('India IIP industrial output percent', /(-?\d+\.\d+)\s*%/i, m => m.at(1) + '%').catch(() => null),
-    fetchRssMetric('India GST collection lakh crore', /(\d+\.\d+)\s*(?:lakh\s*crore|l\s*cr)/i, m => '₹' + m.at(1) + 'L Cr').catch(() => null),
+    fetchEconRssItems().catch(() => []),
     fetchLiveInr().catch(() => null),
   ]);
+
+  const repoLive = scanItems(econItems, /\brbi\b|repo rate|monetary policy|mpc/i, /(?:repo rate|policy rate|at|to)\s*(\d+\.\d+)\s*%/i, m => m.at(1) + '%');
+  const wpiLive  = scanItems(econItems, /\bwpi\b|wholesale inflation|wholesale price/i, /(-?\d+\.\d+)\s*%/i, m => m.at(1) + '%');
+  const iipLive  = scanItems(econItems, /\biip\b|industrial output|industrial production|pmi/i, /(-?\d+\.\d+)\s*%/i, m => m.at(1) + '%');
+  const gstLive  = scanItems(econItems, /\bgst\b|goods and services tax/i, /(?:₹|rs\.?)\s*(\d+\.\d+)\s*(?:lakh\s*crore|l\s*cr|trillion)/i, m => '₹' + m.at(1) + 'L Cr');
+  const fisLive  = scanItems(econItems, /fiscal deficit/i, /(\d+\.\d+)\s*%/i, m => m.at(1) + '%');
+
   const liveOverrides = {};
   if (gdp) liveOverrides.gdp = { value: gdp.value.toFixed(1) + '%', prev: gdp.prevValue.toFixed(1) + '% (' + gdp.prevYear + ')', period: 'FY ' + gdp.year, trend: gdp.value >= gdp.prevValue ? 'up' : 'down', source: 'World Bank / MoSPI' };
   if (cpi) liveOverrides.cpi = { value: cpi.value.toFixed(2) + '%', prev: cpi.prevValue.toFixed(2) + '% (' + cpi.prevYear + ')', period: 'Annual ' + cpi.year, trend: cpi.value <= cpi.prevValue ? 'down' : 'up', status: cpi.value <= 6 ? 'normal' : 'warning', source: 'World Bank / MoSPI' };
   if (repoLive) liveOverrides['repo-rate'] = { value: repoLive.value, prev: 'RBI Policy Rate', period: repoLive.period, trend: 'flat', source: repoLive.source };
-  if (wpiLive) liveOverrides.wpi = { value: wpiLive.value, prev: 'Wholesale YoY', period: wpiLive.period, trend: parseFloat(wpiLive.value) <= 4 ? 'down' : 'up', source: wpiLive.source };
-  if (iipLive) liveOverrides.iip = { value: iipLive.value, prev: 'Industrial YoY', period: iipLive.period, trend: parseFloat(iipLive.value) >= 3 ? 'up' : 'down', source: iipLive.source };
-  if (gstLive) liveOverrides.gst = { value: gstLive.value, prev: 'Monthly Gross GST', period: gstLive.period, trend: 'up', source: gstLive.source };
+  if (wpiLive)  liveOverrides.wpi = { value: wpiLive.value, prev: 'Wholesale YoY', period: wpiLive.period, trend: parseFloat(wpiLive.value) <= 4 ? 'down' : 'up', source: wpiLive.source };
+  if (iipLive)  liveOverrides.iip = { value: iipLive.value, prev: 'Industrial YoY', period: iipLive.period, trend: parseFloat(iipLive.value) >= 3 ? 'up' : 'down', source: iipLive.source };
+  if (gstLive)  liveOverrides.gst = { value: gstLive.value, prev: 'Monthly Gross GST', period: gstLive.period, trend: 'up', source: gstLive.source };
+  if (fisLive)  liveOverrides['fiscal-deficit'] = { value: fisLive.value, prev: 'Centre Target', period: fisLive.period, trend: 'down', source: fisLive.source };
   if (reserves) {
     const billions = (reserves.value / 1e9).toFixed(1);
     const prevBillions = (reserves.prevValue / 1e9).toFixed(1);
     liveOverrides['forex-reserve'] = { value: '$' + billions + 'B', prev: '$' + prevBillions + 'B' + (usdInr ? ' · ₹' + usdInr + '/USD' : ''), period: 'Live / ' + reserves.year, trend: reserves.value >= reserves.prevValue ? 'up' : 'down', source: 'World Bank / RBI' };
   }
-  const data = { liveOverrides, usdInr, updatedAt: new Date().toISOString() };
+
+  const data = { liveOverrides, usdInr, scannedArticles: econItems.length, updatedAt: new Date().toISOString() };
   if (Object.keys(liveOverrides).length > 0) cache = { data, ts: now };
   return res.json({ ok: true, cached: false, ...data });
 }
