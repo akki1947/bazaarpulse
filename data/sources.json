@@ -9,6 +9,13 @@
       "priority": 1
     },
     {
+      "id": "gnews-ipo",
+      "name": "India IPO & SME Desk",
+      "url": "https://://google.com",
+      "lang": "en",
+      "priority": 1
+    },
+    {
       "id": "et-markets",
       "name": "Economic Times Markets",
       "url": "https://://indiatimes.com/markets/rssfeeds/1977021501.cms",

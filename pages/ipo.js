@@ -9,19 +9,20 @@ const PROTO = 'https:' + SL + SL;
 const W3 = ['w','w','w','.'].join('');
 
 const IPO_TABS = [
-  { id: 'ALL',       label: 'All IPOs',          keys: [] },
-  { id: 'mainboard', label: 'Mainboard IPO',     keys: ['mainboard', 'drhp', 'rhp', 'sebi nod', 'price band', 'anchor investor', 'public issue'] },
-  { id: 'sme',       label: 'SME IPO',           keys: ['sme ipo', 'nse emerge', 'bse sme', 'sme issue', 'sme listing'] },
-  { id: 'sub',       label: 'Subscription & GMP',keys: ['subscription', 'subscribed', 'gmp', 'grey market', 'qib', 'nii', 'retail portion', 'allotment'] },
-  { id: 'listing',   label: 'Listing & Debut',   keys: ['listing', 'debut', 'lists at', 'listed at', 'listing gain', 'listing pop', 'discount'] },
+  { id: 'ALL',       label: 'All IPOs',           keys: [] },
+  { id: 'mainboard', label: 'Mainboard IPO',      keys: ['mainboard', 'drhp', 'rhp', 'sebi nod', 'price band', 'anchor', 'public issue', 'upcoming ipo', 'issue opens', 'issue closes'] },
+  { id: 'sme',       label: 'SME IPO',            keys: ['sme ipo', 'sme', 'nse emerge', 'bse sme', 'sme issue', 'sme listing'] },
+  { id: 'sub',       label: 'Subscription & GMP', keys: ['subscription', 'subscribed', 'gmp', 'grey market', 'qib', 'nii', 'retail', 'allotment', 'oversubscribed', 'times'] },
+  { id: 'listing',   label: 'Listing & Debut',    keys: ['listing', 'debut', 'lists at', 'listed at', 'listing gain', 'listing pop', 'premium', 'discount'] },
 ];
 
 const IPO_PORTALS = [
   { name: 'NSE Current & Upcoming IPOs', href: PROTO + W3 + 'nseindia.in/market-data/all-upcoming-issues-ipo' },
-  { name: 'BSE Public Issues & SME',     href: PROTO + W3 + '://bseindia.com' },
+  { name: 'BSE Public Issues',           href: PROTO + W3 + 'bseindia.com/publicissue' },
   { name: 'SEBI Draft Offer (DRHP)',     href: PROTO + W3 + 'sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=10' },
-  { name: 'KFinTech IPO Allotment',      href: PROTO + '://kfintech.com' },
-  { name: 'Link Intime / MUFG Allotment',href: PROTO + '://mufg.com' },
+  { name: 'KFinTech IPO Allotment',      href: PROTO + 'ipostatus.kfintech.com/' },
+  { name: 'MUFG Intime IPO Allotment',   href: PROTO + 'in.mpms.mufg.com/Initial_Offer/public-issues.html' },
+  { name: 'Bigshare IPO Allotment',      href: PROTO + 'ipo.bigshareonline.com/' },
 ];
 
 export default function IpoPage() {
@@ -31,8 +32,9 @@ export default function IpoPage() {
 
   const ipoBase = useMemo(() => {
     return articles.filter(a => {
+      if (a.sourceId === 'gnews-ipo') return true;
       const txt = ((a.title || '') + ' ' + (a.desc || '')).toLowerCase();
-      return /\\bipo\\b|\\bipos\\b|\\bdrhp\\b|\\brhp\\b|grey market|\\bgmp\\b|allotment|nse emerge|bse sme|listing gain/i.test(txt);
+      return /\\bipo\\b|\\bipos\\b|\\bdrhp\\b|\\brhp\\b|grey market|\\bgmp\\b|allotment|nse emerge|bse sme|listing gain|public issue|price band/i.test(txt);
     });
   }, [articles]);
 
