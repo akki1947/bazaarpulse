@@ -351,10 +351,10 @@ export default function WarzonePage() {
               color:'var(--red)',marginBottom:12}}>⚠ Middle East War — Live Market Watch</div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:10}}>
               {[
-                { label:'Crude Brent',    val: qMap['Brent Crude'] ? ', note:'+40% since conflict start', col:'var(--red)'    },
+                { label:'Crude Brent',    val: qMap['Brent Crude'] ? ('USD ' + qMap['Brent Crude'].price) : 'Live', note:'Live Brent benchmark', col:'var(--red)' },
                 { label:'INR/USD',        val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record lows',           col:'var(--red)'    },
                 { label:'FII Outflow',    val:'Live FII Feed',note:'Tracked via NSE/NSDL FII feed',          col:'var(--red)'    },
-                { label:'Gold MCX',       val: qMap['Gold (oz)'] ? ',   note:'Safe haven demand surge',    col:'var(--green)'  },
+                { label:'Gold (Spot)',    val: qMap['Gold (oz)'] ? ('USD ' + qMap['Gold (oz)'].price) : 'Live', note:'Safe haven demand', col:'var(--green)' },
                 { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
                 { label:'Nifty 50',       val: qMap['NIFTY 50'] ? (qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%' : 'Live',     note:'From pre-war high',          col:'var(--red)'    },
               ].map((w,i) => (
@@ -413,8 +413,8 @@ export default function WarzonePage() {
             <div className="w-head">🛢 Commodities Watch</div>
             <div className="w-body" style={{padding:0}}>
               {[
-                { label:'Brent Crude', val:'~$100/bbl', note:'+40% since conflict', col:'var(--red)'    },
-                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'Brent Crude', val: qMap['Brent Crude'] ? ('USD ' + qMap['Brent Crude'].price) : 'Live', note:'Live benchmark', col:'var(--red)' },
+                { label:'Gold (oz)',   val: qMap['Gold (oz)'] ? ('USD ' + qMap['Gold (oz)'].price) : 'Live', note:'Safe haven demand', col:'var(--green)' },
                 { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
                 { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
               ].map((w,i) => (
