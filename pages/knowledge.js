@@ -92,9 +92,9 @@ const TOPICS = [
       'AMFI registration: Check if your fund house and advisor are registered at amfiindia.com.',
     ],
     keyRates:[
-      { label:'Total MF AUM',    val:'₹67L Cr+',note:'AMFI industry AUM' },
+      { label:'Total MF AUM',    val:'AMFI Monthly',note:'AMFI industry AUM' },
       { label:'SIP Accounts',    val:'10 Cr+',  note:'Active SIP folios' },
-      { label:'Monthly SIP Flow',val:'₹26,000 Cr',note:'AMFI monthly SIP inflows' },
+      { label:'Monthly SIP Flow',val:'AMFI SIP Data',note:'AMFI monthly SIP inflows' },
       { label:'Min SIP',         val:'₹100',    note:'Most platforms' },
     ],
     tags:['Investing','Tax','SIP'],

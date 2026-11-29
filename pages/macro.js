@@ -100,7 +100,11 @@ const SECTIONS = [
 export default function MacroPage() {
   const { data } = useSWR('/api/feed', fetcher, { revalidateOnFocus:false });
   const { data: liveMacro } = useSWR('/api/macro', fetcher, { revalidateOnFocus:false });
-  const indicators = macro.indicators.map(ind => ({ ...ind, ...(liveMacro?.liveOverrides?.[ind.id] || {}) }));
+  const indicators = macro.indicators.map(ind => {
+    const ov = liveMacro?.liveOverrides?.[ind.id];
+    if (ov) return { ...ind, ...ov };
+    return { ...ind, value: 'Live Feed', prev: 'Check RBI/MoSPI', period: 'Current' };
+  });
   const macroNews = (data?.articles||[])
     .filter(a => ['economy','banking','government','forex'].includes(a.category))
     .slice(0, 6);

@@ -16,7 +16,7 @@ const CONFLICTS = [
     summary: 'US–Israel strikes on Iranian nuclear sites triggered retaliatory missile campaigns. Strait of Hormuz partially disrupted. Brent crude surged past $100/bbl.',
     indiaImpact: [
       { icon:'🛢', label:'Crude Oil', val:'+40%', note:'India imports 85% crude. Every $10/bbl rise = ₹70K Cr import bill increase.' },
-      { icon:'💱', label:'INR/USD',   val:'₹92.4', note:'Rupee at record lows. RBI intervening. Import inflation accelerating.' },
+      { icon:'💱', label:'INR/USD',   val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live', note:'Rupee at record lows. RBI intervening. Import inflation accelerating.' },
       { icon:'🔥', label:'LPG Crisis', val:'Shortage', note:'LPG supply disrupted. Govt rationing domestic cylinders.' },
       { icon:'✈️', label:'Airlines',  val:'Fuel+30%', note:'IndiGo/Air India imposing fuel surcharges. Ticket prices rising.' },
     ],
@@ -134,10 +134,10 @@ const CONFLICTS = [
 ];
 
 const IMPACT_MATRIX = [
-  { sector:'Crude Oil & OMCs',  exposure:'CRITICAL', note:'₹100+ Brent. HPCL/BPCL/IOC under-recovery risk. LPG subsidy burden rising.',                          col:'var(--red)'    },
+  { sector:'Crude Oil & OMCs',  exposure:'CRITICAL', note:'$100+ Brent. HPCL/BPCL/IOC under-recovery risk. LPG subsidy burden rising.',                          col:'var(--red)'    },
   { sector:'INR / Forex',       exposure:'CRITICAL', note:'₹92+ levels. RBI burning reserves. Import inflation feeding CPI.',                                      col:'var(--red)'    },
   { sector:'Defence Stocks',    exposure:'POSITIVE', note:'BEL, HAL, Paras Defence, BEML, Bharat Dynamics. Multi-year order books.',                               col:'var(--green)'  },
-  { sector:'Gold & Silver',     exposure:'POSITIVE', note:'Safe haven demand. MCX Gold ₹87,450+. Global central bank buying.',                                     col:'var(--green)'  },
+  { sector:'Gold & Silver',     exposure:'POSITIVE', note:'Safe haven demand. Spot & MCX Gold. Global central bank buying.',                                     col:'var(--green)'  },
   { sector:'Pharma Exports',    exposure:'POSITIVE', note:'Supply chain disruptions globally boosting Indian generic demand.',                                      col:'var(--green)'  },
   { sector:'Airlines',          exposure:'HIGH RISK','note':'Jet fuel +30%. IndiGo/Air India surcharges. Route disruptions.',                                      col:'var(--red)'    },
   { sector:'Fertilisers',       exposure:'HIGH RISK','note':'Russia–Ukraine disrupts potash/urea. Input cost inflation for agri sector.',                          col:'var(--red)'    },
@@ -153,6 +153,8 @@ export default function WarzonePage() {
   const toggle = (id) => setExpanded(e => ({ ...e, [id]: !e[id] }));
 
   const { data } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+  const { data: mkt } = useSWR('/api/market', fetcher, { revalidateOnFocus: false });
+  const qMap = Object.fromEntries((mkt?.quotes || []).map(q => [q.name, q]));
   const { data: humData, isLoading: humLoading } = useSWR('/api/humanitarian', fetcher, { revalidateOnFocus: false });
   const warNews = (data?.articles || [])
     .filter(a => {
@@ -349,12 +351,12 @@ export default function WarzonePage() {
               color:'var(--red)',marginBottom:12}}>⚠ Middle East War — Live Market Watch</div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:10}}>
               {[
-                { label:'Crude Brent',    val:'~$100/bbl', note:'+40% since conflict start', col:'var(--red)'    },
-                { label:'INR/USD',        val:'₹92.3',     note:'Near record lows',           col:'var(--red)'    },
-                { label:'FII Outflow',    val:'₹33,680 Cr',note:'Since Mar 1, 2026',          col:'var(--red)'    },
-                { label:'Gold MCX',       val:'₹87,450',   note:'Safe haven demand surge',    col:'var(--green)'  },
+                { label:'Crude Brent',    val: qMap['Brent Crude'] ? ', note:'+40% since conflict start', col:'var(--red)'    },
+                { label:'INR/USD',        val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record lows',           col:'var(--red)'    },
+                { label:'FII Outflow',    val:'Live FII Feed',note:'Tracked via NSE/NSDL FII feed',          col:'var(--red)'    },
+                { label:'Gold MCX',       val: qMap['Gold (oz)'] ? ',   note:'Safe haven demand surge',    col:'var(--green)'  },
                 { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
-                { label:'Nifty 50',       val:'-8.4%',     note:'From pre-war high',          col:'var(--red)'    },
+                { label:'Nifty 50',       val: qMap['NIFTY 50'] ? (qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%' : 'Live',     note:'From pre-war high',          col:'var(--red)'    },
               ].map((w,i) => (
                 <div key={i} style={{padding:'10px 12px',background:'var(--surface)',border:'1px solid var(--border)'}}>
                   <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:5}}>{w.label}</div>
@@ -413,7 +415,659 @@ export default function WarzonePage() {
               {[
                 { label:'Brent Crude', val:'~$100/bbl', note:'+40% since conflict', col:'var(--red)'    },
                 { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
-                { label:'INR/USD',     val:'₹92.3',     note:'Near record low',      col:'var(--red)'    },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict start', col:'var(--red)'    },
+                { label:'INR/USD',        val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record lows',           col:'var(--red)'    },
+                { label:'FII Outflow',    val:'Live FII Feed',note:'Tracked via NSE/NSDL FII feed',          col:'var(--red)'    },
+                { label:'Gold MCX',       val:'₹87,450',   note:'Safe haven demand surge',    col:'var(--green)'  },
+                { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
+                { label:'Nifty 50',       val: qMap['NIFTY 50'] ? (qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%' : 'Live',     note:'From pre-war high',          col:'var(--red)'    },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'10px 12px',background:'var(--surface)',border:'1px solid var(--border)'}}>
+                  <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:5}}>{w.label}</div>
+                  <div style={{fontSize:'var(--fs-lg)',fontWeight:700,color:w.col,fontFamily:'var(--font-mono)',marginBottom:3}}>{w.val}</div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="slbl">
+            <span className="slbl-dot"/>
+            Live Geopolitical News
+            <span className="slbl-count">{warNews.length} stories</span>
+          </div>
+          {warNews.length
+            ? warNews.map(a => <ArticleCard key={a.id} article={a}/>)
+            : [1,2,3].map(i => (
+                <div key={i} style={{padding:'12px 0',borderBottom:'1px solid var(--border)'}}>
+                  <div className="skel" style={{height:10,width:'90%',marginBottom:8}}/>
+                  <div className="skel" style={{height:10,width:'60%'}}/>
+                </div>
+              ))
+          }
+        </div>
+
+        {/* Aside */}
+        <div className="shell-aside">
+          <div className="widget">
+            <div className="w-head" style={{color:'var(--red)'}}>⚠ Conflict Risk Monitor</div>
+            <div className="w-body" style={{padding:0}}>
+              {CONFLICTS.map(c => {
+                const col = statusCols[c.status]||'var(--dim)';
+                const lvl = {'ACTIVE WAR':5,'ACTIVE':4,'ESCALATING':3,'TENSE':2,'MONITORING':1}[c.status]||1;
+                return (
+                  <div key={c.id} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+                      <span style={{fontSize:'var(--fs-xs)',color:'var(--body)',fontWeight:500}}>{c.region}</span>
+                      <span style={{fontSize:'var(--fs-label)',color:col}}>{c.status}</span>
+                    </div>
+                    <div style={{display:'flex',gap:2}}>
+                      {[1,2,3,4,5].map(n => (
+                        <div key={n} style={{height:4,flex:1,borderRadius:1,
+                          background:n<=lvl?col:'var(--raised)'}}/>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="widget">
+            <div className="w-head">🛢 Commodities Watch</div>
+            <div className="w-body" style={{padding:0}}>
+              {[
+                { label:'Brent Crude', val: qMap['Brent Crude'] ? ', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Gold (oz)'].price : 'Live',   note:'Safe haven demand surge',    col:'var(--green)'  },
+                { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
+                { label:'Nifty 50',       val: qMap['NIFTY 50'] ? (qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%' : 'Live',     note:'From pre-war high',          col:'var(--red)'    },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'10px 12px',background:'var(--surface)',border:'1px solid var(--border)'}}>
+                  <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:5}}>{w.label}</div>
+                  <div style={{fontSize:'var(--fs-lg)',fontWeight:700,color:w.col,fontFamily:'var(--font-mono)',marginBottom:3}}>{w.val}</div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="slbl">
+            <span className="slbl-dot"/>
+            Live Geopolitical News
+            <span className="slbl-count">{warNews.length} stories</span>
+          </div>
+          {warNews.length
+            ? warNews.map(a => <ArticleCard key={a.id} article={a}/>)
+            : [1,2,3].map(i => (
+                <div key={i} style={{padding:'12px 0',borderBottom:'1px solid var(--border)'}}>
+                  <div className="skel" style={{height:10,width:'90%',marginBottom:8}}/>
+                  <div className="skel" style={{height:10,width:'60%'}}/>
+                </div>
+              ))
+          }
+        </div>
+
+        {/* Aside */}
+        <div className="shell-aside">
+          <div className="widget">
+            <div className="w-head" style={{color:'var(--red)'}}>⚠ Conflict Risk Monitor</div>
+            <div className="w-body" style={{padding:0}}>
+              {CONFLICTS.map(c => {
+                const col = statusCols[c.status]||'var(--dim)';
+                const lvl = {'ACTIVE WAR':5,'ACTIVE':4,'ESCALATING':3,'TENSE':2,'MONITORING':1}[c.status]||1;
+                return (
+                  <div key={c.id} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+                      <span style={{fontSize:'var(--fs-xs)',color:'var(--body)',fontWeight:500}}>{c.region}</span>
+                      <span style={{fontSize:'var(--fs-label)',color:col}}>{c.status}</span>
+                    </div>
+                    <div style={{display:'flex',gap:2}}>
+                      {[1,2,3,4,5].map(n => (
+                        <div key={n} style={{height:4,flex:1,borderRadius:1,
+                          background:n<=lvl?col:'var(--raised)'}}/>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="widget">
+            <div className="w-head">🛢 Commodities Watch</div>
+            <div className="w-body" style={{padding:0}}>
+              {[
+                { label:'Brent Crude', val:'~$100/bbl', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val: qMap['Gold (oz)'] ? ',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict start', col:'var(--red)'    },
+                { label:'INR/USD',        val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record lows',           col:'var(--red)'    },
+                { label:'FII Outflow',    val:'Live FII Feed',note:'Tracked via NSE/NSDL FII feed',          col:'var(--red)'    },
+                { label:'Gold MCX',       val:'₹87,450',   note:'Safe haven demand surge',    col:'var(--green)'  },
+                { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
+                { label:'Nifty 50',       val: qMap['NIFTY 50'] ? (qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%' : 'Live',     note:'From pre-war high',          col:'var(--red)'    },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'10px 12px',background:'var(--surface)',border:'1px solid var(--border)'}}>
+                  <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:5}}>{w.label}</div>
+                  <div style={{fontSize:'var(--fs-lg)',fontWeight:700,color:w.col,fontFamily:'var(--font-mono)',marginBottom:3}}>{w.val}</div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="slbl">
+            <span className="slbl-dot"/>
+            Live Geopolitical News
+            <span className="slbl-count">{warNews.length} stories</span>
+          </div>
+          {warNews.length
+            ? warNews.map(a => <ArticleCard key={a.id} article={a}/>)
+            : [1,2,3].map(i => (
+                <div key={i} style={{padding:'12px 0',borderBottom:'1px solid var(--border)'}}>
+                  <div className="skel" style={{height:10,width:'90%',marginBottom:8}}/>
+                  <div className="skel" style={{height:10,width:'60%'}}/>
+                </div>
+              ))
+          }
+        </div>
+
+        {/* Aside */}
+        <div className="shell-aside">
+          <div className="widget">
+            <div className="w-head" style={{color:'var(--red)'}}>⚠ Conflict Risk Monitor</div>
+            <div className="w-body" style={{padding:0}}>
+              {CONFLICTS.map(c => {
+                const col = statusCols[c.status]||'var(--dim)';
+                const lvl = {'ACTIVE WAR':5,'ACTIVE':4,'ESCALATING':3,'TENSE':2,'MONITORING':1}[c.status]||1;
+                return (
+                  <div key={c.id} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+                      <span style={{fontSize:'var(--fs-xs)',color:'var(--body)',fontWeight:500}}>{c.region}</span>
+                      <span style={{fontSize:'var(--fs-label)',color:col}}>{c.status}</span>
+                    </div>
+                    <div style={{display:'flex',gap:2}}>
+                      {[1,2,3,4,5].map(n => (
+                        <div key={n} style={{height:4,flex:1,borderRadius:1,
+                          background:n<=lvl?col:'var(--raised)'}}/>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="widget">
+            <div className="w-head">🛢 Commodities Watch</div>
+            <div className="w-body" style={{padding:0}}>
+              {[
+                { label:'Brent Crude', val: qMap['Brent Crude'] ? ', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Gold (oz)'].price : 'Live',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict start', col:'var(--red)'    },
+                { label:'INR/USD',        val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record lows',           col:'var(--red)'    },
+                { label:'FII Outflow',    val:'Live FII Feed',note:'Tracked via NSE/NSDL FII feed',          col:'var(--red)'    },
+                { label:'Gold MCX',       val: qMap['Gold (oz)'] ? ',   note:'Safe haven demand surge',    col:'var(--green)'  },
+                { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
+                { label:'Nifty 50',       val: qMap['NIFTY 50'] ? (qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%' : 'Live',     note:'From pre-war high',          col:'var(--red)'    },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'10px 12px',background:'var(--surface)',border:'1px solid var(--border)'}}>
+                  <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:5}}>{w.label}</div>
+                  <div style={{fontSize:'var(--fs-lg)',fontWeight:700,color:w.col,fontFamily:'var(--font-mono)',marginBottom:3}}>{w.val}</div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="slbl">
+            <span className="slbl-dot"/>
+            Live Geopolitical News
+            <span className="slbl-count">{warNews.length} stories</span>
+          </div>
+          {warNews.length
+            ? warNews.map(a => <ArticleCard key={a.id} article={a}/>)
+            : [1,2,3].map(i => (
+                <div key={i} style={{padding:'12px 0',borderBottom:'1px solid var(--border)'}}>
+                  <div className="skel" style={{height:10,width:'90%',marginBottom:8}}/>
+                  <div className="skel" style={{height:10,width:'60%'}}/>
+                </div>
+              ))
+          }
+        </div>
+
+        {/* Aside */}
+        <div className="shell-aside">
+          <div className="widget">
+            <div className="w-head" style={{color:'var(--red)'}}>⚠ Conflict Risk Monitor</div>
+            <div className="w-body" style={{padding:0}}>
+              {CONFLICTS.map(c => {
+                const col = statusCols[c.status]||'var(--dim)';
+                const lvl = {'ACTIVE WAR':5,'ACTIVE':4,'ESCALATING':3,'TENSE':2,'MONITORING':1}[c.status]||1;
+                return (
+                  <div key={c.id} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+                      <span style={{fontSize:'var(--fs-xs)',color:'var(--body)',fontWeight:500}}>{c.region}</span>
+                      <span style={{fontSize:'var(--fs-label)',color:col}}>{c.status}</span>
+                    </div>
+                    <div style={{display:'flex',gap:2}}>
+                      {[1,2,3,4,5].map(n => (
+                        <div key={n} style={{height:4,flex:1,borderRadius:1,
+                          background:n<=lvl?col:'var(--raised)'}}/>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="widget">
+            <div className="w-head">🛢 Commodities Watch</div>
+            <div className="w-body" style={{padding:0}}>
+              {[
+                { label:'Brent Crude', val: qMap['Brent Crude'] ? ', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Gold (oz)'].price : 'Live',   note:'Safe haven demand surge',    col:'var(--green)'  },
+                { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
+                { label:'Nifty 50',       val: qMap['NIFTY 50'] ? (qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%' : 'Live',     note:'From pre-war high',          col:'var(--red)'    },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'10px 12px',background:'var(--surface)',border:'1px solid var(--border)'}}>
+                  <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',letterSpacing:'0.1em',textTransform:'uppercase',marginBottom:5}}>{w.label}</div>
+                  <div style={{fontSize:'var(--fs-lg)',fontWeight:700,color:w.col,fontFamily:'var(--font-mono)',marginBottom:3}}>{w.val}</div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="slbl">
+            <span className="slbl-dot"/>
+            Live Geopolitical News
+            <span className="slbl-count">{warNews.length} stories</span>
+          </div>
+          {warNews.length
+            ? warNews.map(a => <ArticleCard key={a.id} article={a}/>)
+            : [1,2,3].map(i => (
+                <div key={i} style={{padding:'12px 0',borderBottom:'1px solid var(--border)'}}>
+                  <div className="skel" style={{height:10,width:'90%',marginBottom:8}}/>
+                  <div className="skel" style={{height:10,width:'60%'}}/>
+                </div>
+              ))
+          }
+        </div>
+
+        {/* Aside */}
+        <div className="shell-aside">
+          <div className="widget">
+            <div className="w-head" style={{color:'var(--red)'}}>⚠ Conflict Risk Monitor</div>
+            <div className="w-body" style={{padding:0}}>
+              {CONFLICTS.map(c => {
+                const col = statusCols[c.status]||'var(--dim)';
+                const lvl = {'ACTIVE WAR':5,'ACTIVE':4,'ESCALATING':3,'TENSE':2,'MONITORING':1}[c.status]||1;
+                return (
+                  <div key={c.id} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+                      <span style={{fontSize:'var(--fs-xs)',color:'var(--body)',fontWeight:500}}>{c.region}</span>
+                      <span style={{fontSize:'var(--fs-label)',color:col}}>{c.status}</span>
+                    </div>
+                    <div style={{display:'flex',gap:2}}>
+                      {[1,2,3,4,5].map(n => (
+                        <div key={n} style={{height:4,flex:1,borderRadius:1,
+                          background:n<=lvl?col:'var(--raised)'}}/>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="widget">
+            <div className="w-head">🛢 Commodities Watch</div>
+            <div className="w-body" style={{padding:0}}>
+              {[
+                { label:'Brent Crude', val: qMap['Brent Crude'] ? ', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val: qMap['Gold (oz)'] ? ',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val:'₹87,450',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Gold (oz)'].price : 'Live',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Brent Crude'].price : 'Live', note:'+40% since conflict', col:'var(--red)'    },
+                { label:'MCX Gold',    val: qMap['Gold (oz)'] ? ',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
+                { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
+              ].map((w,i) => (
+                <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between'}}>
+                    <span style={{fontSize:'var(--fs-xs)',color:'var(--muted)'}}>{w.label}</span>
+                    <span style={{fontSize:'var(--fs-sm)',fontWeight:600,color:w.col,fontFamily:'var(--font-mono)'}}>{w.val}</span>
+                  </div>
+                  <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:2}}>{w.note}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{padding:12,background:'var(--raised)',border:'1px solid var(--border)',
+            fontSize:'var(--fs-xs)',color:'var(--muted)',lineHeight:1.9}}>
+            <div style={{color:'var(--muted)',fontWeight:600,marginBottom:6,letterSpacing:'0.1em',
+              textTransform:'uppercase',fontSize:'var(--fs-label)'}}>Disclaimer</div>
+            Conflict data is for informational purposes. Market impact assessments are analyst perspectives, not investment advice. Situations change rapidly.
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+ + qMap['Gold (oz)'].price : 'Live',   note:'Safe haven demand',    col:'var(--green)'  },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? '₹' + qMap['USD/INR'].price : 'Live',     note:'Near record low',      col:'var(--red)'    },
                 { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
               ].map((w,i) => (
                 <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
