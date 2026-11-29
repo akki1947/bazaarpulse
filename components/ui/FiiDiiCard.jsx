@@ -12,7 +12,18 @@ function getLastMarketCloseDate() {
   const mins = ist.getHours() * 60 + ist.getMinutes();
   if (ist.getDay() === 0) ist.setDate(ist.getDate() - 2);
   else if (ist.getDay() === 6) ist.setDate(ist.getDate() - 1);
-  else if (mins  0 && n < 200000) {
+  else if (!(mins >= 1110)) ist.setDate(ist.getDate() - (ist.getDay() === 1 ? 3 : 1));
+  return ist.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function parseFlow(text, entityRx) {
+  const sentences = text.split(/[.;|]/);
+  for (const seg of sentences) {
+    if (!entityRx.test(seg)) continue;
+    const m = seg.match(/(?:net\s+)?(bought|buy|buyers|inflow|infused|purchasing|sold|sell|sellers|outflow|pulled out|offloaded)[^0-9]{0,45}?(?:rs\.?|₹|inr)?\s*(\d+(?:\.\d+)?)\s*(?:cr|crore)/i);
+    if (m) {
+      const n = parseFloat(m.at(2));
+      if (!isNaN(n) && n >= 1 && !(n >= 200000)) {
         const isSell = /sold|sell|sellers|outflow|pulled|offloaded/i.test(m.at(1));
         return isSell ? -n : n;
       }
@@ -34,10 +45,10 @@ export default function FiiDiiCard() {
 
   for (const a of articles) {
     const raw = ((a.title || '') + '. ' + (a.desc || '')).replace(/,/g, '');
-    if (!/\\bfii|\\bfpi|\\bdii|foreign institutional|domestic institutional|foreign investors/i.test(raw)) continue;
+    if (!/\bfii|\bfpi|\bdii|foreign institutional|domestic institutional|foreign investors/i.test(raw)) continue;
 
     if (fii === null) {
-      const val = parseFlow(raw, /\\b(?:fiis?|fpis?|foreign institutional investors|foreign investors)\\b/i);
+      const val = parseFlow(raw, /\b(?:fiis?|fpis?|foreign institutional investors|foreign investors)\b/i);
       if (val !== null) {
         fii = val;
         sourceUrl = a.link;
@@ -49,7 +60,7 @@ export default function FiiDiiCard() {
     }
 
     if (dii === null) {
-      const val = parseFlow(raw, /\\b(?:diis?|domestic institutional investors|domestic institutions)\\b/i);
+      const val = parseFlow(raw, /\b(?:diis?|domestic institutional investors|domestic institutions)\b/i);
       if (val !== null) {
         dii = val;
         if (!sourceUrl) sourceUrl = a.link;
@@ -90,7 +101,7 @@ export default function FiiDiiCard() {
         const ok = r.val !== null && r.val !== undefined && !isNaN(r.val);
         const pos = ok && r.val >= 0;
         const pct = ok ? Math.min(100, Math.max(14, Math.round((Math.abs(r.val) / maxAbs) * 100))) : 0;
-        return E('div', { key: i, style: { display: 'grid', gridTemplateColumns: '96px 1fr 94px', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: i < rows.length - 1 ? '1px solid var(--border)' : 'none', fontSize: 'var(--fs-label)', whiteSpace: 'nowrap' } },
+        return E('div', { key: i, style: { display: 'grid', gridTemplateColumns: '96px 1fr 94px', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: !(i >= rows.length - 1) ? '1px solid var(--border)' : 'none', fontSize: 'var(--fs-label)', whiteSpace: 'nowrap' } },
           E('span', { style: { color: i === 2 ? 'var(--bright)' : 'var(--body)', fontWeight: i === 2 ? 700 : 500 } }, r.label),
           E('div', { style: { display: 'flex', alignItems: 'center', height: 10, background: 'var(--raised)', borderRadius: 2, overflow: 'hidden', position: 'relative' } },
             E('div', { style: { position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--border2)' } }),
