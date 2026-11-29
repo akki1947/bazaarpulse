@@ -4,6 +4,7 @@ import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
 import React from 'react';
 import FilterBar from '../components/ui/FilterBar';
+import MarketBrief from '../components/ui/MarketBrief';
 import catsData from '../data/categories.json';
 
 const fetcher = url => fetch(url).then(r => r.json());
@@ -76,6 +77,7 @@ export default function NewsPage() {
     <Layout title="News Feed" desc="Live India financial news, categorised by sector, sentiment and stock tickers">
       <div className="shell">
         <div className="shell-main">
+          {React.createElement(MarketBrief)}
           <div className="slbl">
             <span className="slbl-dot" />
             Live Intelligence Feed

@@ -168,8 +168,8 @@ function BrokerageCalc() {
     angel:    { label:'Angel One',   pct:0.10, cap:20, slab:'₹0 up to ₹500 order; 0.10% or ₹20/order above', url:['https:/', 'www.angelone.in', 'brokerage-charges'].join('/') },
     upstox:   { label:'Upstox',      pct:0.10, cap:20, slab:'Up to ₹20 or 2.5% per order (plan-dependent)', url:['https:/', 'upstox.com', 'brokerage-charges'].join('/') },
     dhan:     { label:'Dhan',        pct:0,    cap:0,  slab:'₹0 Equity Delivery (₹20/order Intraday/F&O)', url:['https:/', 'dhan.co', 'pricing'].join('/') },
-        kotak:    { label:'Kotak Neo',   pct:0.20, cap:0,  slab:'0.20% Delivery (Trade Free) / 0.10% Pro · ₹10 Intraday', url:'https://www.://kotakneo.com' },
-        icici:    { label:'ICICI Direct',pct:0.29, cap:0,  slab:'0.29% MoneySaver Delivery · 0.07%–0.22% Prime Plans', url:'https://www.://icicidirect.com' },
+            kotak:    { label:'Kotak Neo',   pct:0.20, cap:0,  slab:'0.20% Delivery (Trade Free) / 0.10% Pro · ₹10 Intraday', url:'https://www.kotakneo.com/pricing/' },
+            icici:    { label:'ICICI Direct',pct:0.29, cap:0,  slab:'0.29% MoneySaver Delivery · 0.07%–0.22% Prime Plans', url:'https://www.icicidirect.com/brokerage' },
     hdfcsky:  { label:'HDFC Sky',    pct:0,    cap:20, slab:'₹20 flat per order across segments', url:['https:/', 'hdfcsky.com', 'pricing'].join('/') },
   };
 
