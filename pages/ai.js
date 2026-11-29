@@ -46,7 +46,7 @@ export default function AIPage() {
           <div className='widget'>
             <div className='w-head'>🤖 Live Entity Mentions</div>
             <div className='w-body' style={{ padding: 0 }}>
-              {entityCounts.map(ent =>  setEntity(prev => prev === ent.id ? 'ALL' : ent.id)} style={{ padding: '8px 12px', margin: 0 }}><span>{ent.label}</span><span>{ent.count}</span></div>)}
+              {entityCounts.map(ent =>  setEntity(prev => prev === ent.id ? 'ALL' : ent.id)} style={{ width: '100%', background: 'none', border: 'none', borderBottom: '1px solid var(--border)', padding: '8px 12px', margin: 0 }}><span>{ent.label}</span><span>{ent.count}</span></button>)}
             </div>
           </div>
         </div>
