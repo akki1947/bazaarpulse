@@ -26,11 +26,20 @@ export default function GovernmentPage() {
   ];
 
   const portals = [
-    { name: 'RBI',    full: 'Reserve Bank of India',       href: ['https:/', 'www.rbi.org.in'].join('/') },
-    { name: 'SEBI',   full: 'Securities & Exchange Board', href: ['https:/', 'www.sebi.gov.in'].join('/') },
-    { name: 'PIB',    full: 'Press Information Bureau',    href: ['https:/', 'pib.gov.in'].join('/') },
-    { name: 'FinMin', full: 'Ministry of Finance',         href: ['https:/', 'finmin.nic.in'].join('/') },
-    { name: 'IRDAI',  full: 'Insurance Regulator',         href: ['https:/', 'irdai.gov.in'].join('/') },
+    { name: 'RBI',    full: 'Reserve Bank of India',          href: ['https:/', 'www.rbi.org.in'].join('/') },
+    { name: 'SEBI',   full: 'Securities & Exchange Board',    href: ['https:/', 'www.sebi.gov.in'].join('/') },
+    { name: 'NSE',    full: 'National Stock Exchange',        href: ['https:/', '://nseindia.com'].join('/') },
+    { name: 'BSE',    full: 'Bombay Stock Exchange',          href: ['https:/', '://bseindia.com'].join('/') },
+    { name: 'AMFI',   full: 'Association of Mutual Funds',    href: ['https:/', '://amfiindia.com'].join('/') },
+    { name: 'FinMin', full: 'Ministry of Finance',            href: ['https:/', 'finmin.nic.in'].join('/') },
+    { name: 'PIB',    full: 'Press Information Bureau',       href: ['https:/', 'pib.gov.in'].join('/') },
+    { name: 'MoSPI',  full: 'Statistics & GDP / CPI Data',    href: ['https:/', 'www.mospi.gov.in'].join('/') },
+    { name: 'GST',    full: 'GST Council & Collections',      href: ['https:/', 'www.gst.gov.in'].join('/') },
+    { name: 'IncomeTax', full: 'e-Filing & Direct Tax Portal',href: ['https:/', 'www.incometax.gov.in'].join('/') },
+    { name: 'MCA',    full: 'Ministry of Corporate Affairs',  href: ['https:/', 'www.mca.gov.in'].join('/') },
+    { name: 'IRDAI',  full: 'Insurance Regulatory Authority', href: ['https:/', 'irdai.gov.in'].join('/') },
+    { name: 'PFRDA',  full: 'Pension & NPS Regulator',        href: ['https:/', 'www.pfrda.org.in'].join('/') },
+    { name: 'DPIIT',  full: 'Industry & Startup India',       href: ['https:/', 'dpiit.gov.in'].join('/') },
   ];
 
   const activeList = streams[tab] || [];

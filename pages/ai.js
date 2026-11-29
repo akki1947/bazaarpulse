@@ -6,12 +6,20 @@ import ArticleCard from '../components/ui/ArticleCard';
 const fetcher = url => fetch(url).then(r => r.json());
 
 const AI_ENTITIES = [
-  { id: 'openai',    label: 'OpenAI',      keys: ['openai', 'chatgpt', 'gpt'] },
-  { id: 'anthropic', label: 'Anthropic',   keys: ['anthropic', 'claude'] },
-  { id: 'google',    label: 'Google AI',   keys: ['gemini', 'deepmind', 'google ai'] },
-  { id: 'nvidia',    label: 'Nvidia',      keys: ['nvidia', 'nvda', 'gpu', 'blackwell'] },
-  { id: 'indiaai',   label: 'IndiaAI',     keys: ['indiaai', 'sarvam', 'krutrim', 'bhashini', 'tcs', 'infosys'] },
-  { id: 'meta',      label: 'Meta / Open', keys: ['llama', 'deepseek', 'mistral', 'open source'] },
+  { id: 'openai',     label: 'OpenAI',        keys: ['openai', 'chatgpt', 'gpt'] },
+  { id: 'anthropic',  label: 'Anthropic',     keys: ['anthropic', 'claude'] },
+  { id: 'google',     label: 'Google AI',     keys: ['gemini', 'deepmind', 'google ai', 'alphabet'] },
+  { id: 'nvidia',     label: 'Nvidia',        keys: ['nvidia', 'nvda', 'gpu', 'blackwell', 'cuda'] },
+  { id: 'microsoft',  label: 'Microsoft',     keys: ['microsoft', 'msft', 'copilot', 'azure ai'] },
+  { id: 'meta',       label: 'Meta AI',       keys: ['meta ai', 'llama', 'zuckerberg'] },
+  { id: 'deepseek',   label: 'DeepSeek',      keys: ['deepseek'] },
+  { id: 'xai',        label: 'xAI / Grok',    keys: ['xai', 'grok', 'elon musk'] },
+  { id: 'amd',        label: 'AMD / Chips',   keys: ['amd', 'broadcom', 'tsmc', 'semiconductor', 'chipmaker'] },
+  { id: 'mistral',    label: 'Mistral / Perp',keys: ['mistral', 'perplexity', 'cohere'] },
+  { id: 'indiaai',    label: 'IndiaAI Govt',  keys: ['indiaai', 'bhashini', 'meity', 'sovereign ai'] },
+  { id: 'sarvam',     label: 'Sarvam / Krut', keys: ['sarvam', 'krutrim', 'ola ai'] },
+  { id: 'tcsinfy',    label: 'TCS / Infosys', keys: ['tcs', 'infosys', 'topaz', 'wisdomnext'] },
+  { id: 'wiprohcl',   label: 'Wipro / HCL',   keys: ['wipro', 'hcl', 'tech mahindra'] },
 ];
 
 export default function AIPage() {

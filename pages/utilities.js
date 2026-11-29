@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 
 /* ── shared helpers ── */
@@ -151,24 +152,42 @@ function EMICalc() {
 }
 
 /* ── Brokerage ── */
+const fetcher = url => fetch(url).then(r => r.json());
 function BrokerageCalc() {
   const [qty,       setQty]       = useState(100);
   const [buyPrice,  setBuyPrice]  = useState(500);
   const [sellPrice, setSellPrice] = useState(520);
   const [broker,    setBroker]    = useState('zerodha');
+  const [customPct, setCustomPct] = useState(0);
+  const [capFee,    setCapFee]    = useState(0);
+  const { data: feedData } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+
   const BROKERS = {
-    zerodha:  { label:'Zerodha', rate:0.0003, cap:20 },
-    groww:    { label:'Groww',   rate:0.0005, cap:20 },
-    upstox:   { label:'Upstox',  rate:0.0003, cap:20 },
-    angel:    { label:'Angel',   rate:0.0003, cap:20 },
-    fyers:    { label:'Fyers',   rate:0.0003, cap:20 },
+    zerodha:  { label:'Zerodha',     pct:0,    cap:0,  slab:'₹0 Equity Delivery (₹20/order Intraday/F&O)', url:['https:/', 'zerodha.com', 'charges'].join('/') },
+    groww:    { label:'Groww',       pct:0.10, cap:20, slab:'0.10% or ₹20/order (min ₹5) on Equity Delivery', url:['https:/', 'groww.in', 'pricing'].join('/') },
+    angel:    { label:'Angel One',   pct:0.10, cap:20, slab:'₹0 up to ₹500 order; 0.10% or ₹20/order above', url:['https:/', 'www.angelone.in', 'brokerage-charges'].join('/') },
+    upstox:   { label:'Upstox',      pct:0.10, cap:20, slab:'Up to ₹20 or 2.5% per order (plan-dependent)', url:['https:/', 'upstox.com', 'brokerage-charges'].join('/') },
+    dhan:     { label:'Dhan',        pct:0,    cap:0,  slab:'₹0 Equity Delivery (₹20/order Intraday/F&O)', url:['https:/', 'dhan.co', 'pricing'].join('/') },
+    kotak:    { label:'Kotak Neo',   pct:0.10, cap:20, slab:'₹0 Intraday (Trade Free) / 0.10% Delivery', url:['https:/', '://kotaksecurities.com', 'pricing'].join('/') },
+    icici:    { label:'ICICI Direct',pct:0.25, cap:0,  slab:'0.25% Standard Delivery (lower on Prime plans)', url:['https:/', '://icicidirect.com', 'brokerage-plans'].join('/') },
+    hdfcsky:  { label:'HDFC Sky',    pct:0,    cap:20, slab:'₹20 flat per order across segments', url:['https:/', 'hdfcsky.com', 'pricing'].join('/') },
   };
+
+  const selectBroker = (k) => {
+    setBroker(k);
+    setCustomPct(BROKERS[k].pct);
+    setCapFee(BROKERS[k].cap);
+  };
+
   const br          = BROKERS[broker];
   const buyVal      = qty * buyPrice;
   const sellVal     = qty * sellPrice;
   const turnover    = buyVal + sellVal;
   const gross       = qty * (sellPrice - buyPrice);
-  const brokerage   = Math.min(br.rate*buyVal, br.cap) + Math.min(br.rate*sellVal, br.cap);
+  const rateDec     = (Number(customPct) || 0) / 100;
+  const rawBuyBrok  = rateDec * buyVal;
+  const rawSellBrok = rateDec * sellVal;
+  const brokerage   = (capFee > 0 ? Math.min(rawBuyBrok, capFee) : rawBuyBrok) + (capFee > 0 ? Math.min(rawSellBrok, capFee) : rawSellBrok);
   const stt         = sellVal * 0.001;
   const exchTxn     = turnover * 0.0000345;
   const sebiCharge  = turnover * 0.000001;
@@ -176,35 +195,52 @@ function BrokerageCalc() {
   const gst         = (brokerage + exchTxn + sebiCharge) * 0.18;
   const totalCharges = brokerage + stt + exchTxn + sebiCharge + stampDuty + gst;
   const netPL       = gross - totalCharges;
+
+  const tariffNews = (feedData?.articles || []).filter(a => /zerodha|groww|angel one|upstox|dhan|kotak|brokerage|stt|sebi.*charge|demat/i.test(a.title + ' ' + (a.desc || ''))).slice(0, 4);
+
   return (
     <div>
-      <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:16}}>
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:12}}>
         {Object.entries(BROKERS).map(([key,{label}]) => (
-          <button key={key} onClick={()=>setBroker(key)} className={`fchip ${broker===key?'on':''}`}>{label}</button>
+          <button key={key} onClick={()=>selectBroker(key)} className={'fchip ' + (broker===key?'on':'')}>{label}</button>
         ))}
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:16}}>
-        {[['Qty',qty,setQty,1,10000,1],['Buy ₹',buyPrice,setBuyPrice,1,100000,0.5],['Sell ₹',sellPrice,setSellPrice,1,100000,0.5]].map(([label,val,setter,min,max,step]) => (
+      <div style={{padding:'10px 12px',background:'var(--raised)',border:'1px solid var(--border)',borderLeft:'3px solid var(--blue)',marginBottom:14,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
+        <div>
+          <div style={{fontSize:'var(--fs-xs)',fontWeight:700,color:'var(--bright)'}}>{br.label} Published Slab</div>
+          <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',marginTop:2}}>{br.slab}</div>
+        </div>
+        <a href={br.url} target='_blank' rel='noopener noreferrer' className='tb-btn' style={{color:'var(--blue)',borderColor:'var(--blue)'}}>Official Tariff ↗</a>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))',gap:10,marginBottom:16}}>
+        {[['Qty',qty,setQty,1,100000,1],['Buy ₹',buyPrice,setBuyPrice,1,100000,0.5],['Sell ₹',sellPrice,setSellPrice,1,100000,0.5],['Brokerage %',customPct,setCustomPct,0,5,0.01],['Max Cap ₹ (0=none)',capFee,setCapFee,0,500,5]].map(([label,val,setter,min,max,step]) => (
           <div key={label}>
-            <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginBottom:5}}>{label}</div>
-            <input type="number" value={val} min={min} max={max} step={step}
-              onChange={e=>setter(Number(e.target.value))}
-              style={{width:'100%',background:'var(--raised)',border:'1px solid var(--border)',
-                color:'var(--bright)',fontFamily:'var(--font-mono)',fontSize:'var(--fs-sm)',
-                padding:'6px 8px',borderRadius:3,outline:'none'}}/>
+            <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',marginBottom:5}}>{label}</div>
+            <input type='number' value={val} min={min} max={max} step={step} onChange={e=>setter(Number(e.target.value))} style={{width:'100%',background:'var(--raised)',border:'1px solid var(--border)',color:'var(--bright)',fontFamily:'var(--font-mono)',fontSize:'var(--fs-sm)',padding:'6px 8px',borderRadius:3,outline:'none'}}/>
           </div>
         ))}
       </div>
       <div style={{background:'var(--raised)',padding:14,borderRadius:2}}>
-        <ResultRow label="Gross P&L"     val={fmtD(gross)}        col={gross>=0?'var(--green)':'var(--red)'} bold/>
-        <ResultRow label="Brokerage"     val={fmtD(brokerage)}    col="var(--muted)"/>
-        <ResultRow label="STT"           val={fmtD(stt)}          col="var(--muted)"/>
-        <ResultRow label="Exch+SEBI"     val={fmtD(exchTxn+sebiCharge)} col="var(--muted)"/>
-        <ResultRow label="GST+Stamp"     val={fmtD(gst+stampDuty)} col="var(--muted)"/>
-        <ResultRow label="Total Charges" val={fmtD(totalCharges)} col="var(--red)" bold/>
-        <ResultRow label="Net P&L"       val={fmtD(netPL)}        col={netPL>=0?'var(--green)':'var(--red)'} bold large/>
+        <ResultRow label='Gross P&L'     val={fmtD(gross)}        col={gross>=0?'var(--green)':'var(--red)'} bold/>
+        <ResultRow label='Brokerage'     val={fmtD(brokerage)}    col='var(--muted)'/>
+        <ResultRow label='STT (0.1%)'    val={fmtD(stt)}          col='var(--muted)'/>
+        <ResultRow label='Exch + SEBI'   val={fmtD(exchTxn+sebiCharge)} col='var(--muted)'/>
+        <ResultRow label='GST + Stamp'   val={fmtD(gst+stampDuty)} col='var(--muted)'/>
+        <ResultRow label='Total Charges' val={fmtD(totalCharges)} col='var(--red)' bold/>
+        <ResultRow label='Net P&L'       val={fmtD(netPL)}        col={netPL>=0?'var(--green)':'var(--red)'} bold large/>
       </div>
-      <div style={{fontSize:'var(--fs-xs)',color:'var(--muted)',marginTop:8}}>Delivery trade. Charges approx. Verify with broker.</div>
+      <div style={{fontSize:'var(--fs-label)',color:'var(--muted)',marginTop:8}}>Adjust Brokerage % or Max Cap ₹ above if your broker revises its tariff schedule.</div>
+      {tariffNews.length > 0 && (
+        <div style={{marginTop:16,padding:'10px 12px',background:'var(--raised)',border:'1px solid var(--border)'}}>
+          <div style={{fontSize:'var(--fs-label)',fontWeight:700,color:'var(--yellow)',marginBottom:8}}>📰 Latest Broker Tariff & SEBI Fee Updates</div>
+          {tariffNews.map(n => (
+            <div key={n.id} style={{padding:'6px 0',borderBottom:'1px solid var(--border)'}}>
+              <a href={n.link} target='_blank' rel='noopener noreferrer' style={{fontSize:'var(--fs-xs)',color:'var(--bright)',fontWeight:600}}>{n.title}</a>
+              <div style={{fontSize:'var(--fs-label)',color:'var(--muted)'}}>{n.source}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
