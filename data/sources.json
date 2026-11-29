@@ -9,6 +9,20 @@
       "priority": 1
     },
     {
+      "id": "gnews-ipo-sme",
+      "name": "SME IPO & GMP Desk",
+      "url": "https://://google.com",
+      "lang": "en",
+      "priority": 1
+    },
+    {
+      "id": "gnews-ipo-main",
+      "name": "Mainboard IPO Schedule",
+      "url": "https://://google.com",
+      "lang": "en",
+      "priority": 1
+    },
+    {
       "id": "gnews-ipo",
       "name": "India IPO & SME Desk",
       "url": "https://://google.com",
