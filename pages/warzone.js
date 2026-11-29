@@ -153,6 +153,7 @@ export default function WarzonePage() {
   const toggle = (id) => setExpanded(e => ({ ...e, [id]: !e[id] }));
 
   const { data } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+  const { data: humData, isLoading: humLoading } = useSWR('/api/humanitarian', fetcher, { revalidateOnFocus: false });
   const warNews = (data?.articles || [])
     .filter(a => {
       const txt = (a.title + ' ' + (a.desc || '')).toLowerCase();
@@ -249,6 +250,63 @@ export default function WarzonePage() {
               </div>
             );
           })}
+
+                    <div className="slbl" style={{marginTop:24}}>
+            <span className="slbl-dot" style={{background:"var(--red)"}}/>
+            Live Humanitarian & Displacement Tracker
+            <span className="slbl-count">UNHCR · UN OCHA Live API</span>
+          </div>
+          {humLoading ? (
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:10,marginBottom:24}}>
+              {Array.from({length:3}).map((_,i) => <div key={i} className="skel" style={{height:110}}/>)}
+            </div>
+          ) : (
+            <>
+              {humData?.unhcr?.byCountry?.length > 0 && (
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:10,marginBottom:16}}>
+                  {humData.unhcr.byCountry.map(h => (
+                    <div key={h.id} style={{background:"var(--surface)",border:"1px solid var(--border)",borderLeft:"3px solid var(--red)",padding:"14px"}}>
+                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                        <span style={{fontSize:"var(--fs-md)",fontWeight:700,color:"var(--bright)",fontFamily:"var(--font-sans)"}}>{h.region}</span>
+                        <a href={h.url} target="_blank" rel="noopener noreferrer" style={{fontSize:"var(--fs-label)",color:"var(--blue)",textTransform:"uppercase"}}>UNHCR ↗</a>
+                      </div>
+                      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6,marginBottom:8}}>
+                        <div style={{background:"var(--raised)",padding:"7px 8px",borderRadius:3}}>
+                          <div style={{fontSize:"var(--fs-label)",color:"var(--muted)",textTransform:"uppercase"}}>Displaced</div>
+                          <div style={{fontSize:"var(--fs-xs)",fontWeight:700,color:"var(--red)",fontFamily:"var(--font-mono)",marginTop:2}}>{h.displaced}</div>
+                        </div>
+                        <div style={{background:"var(--raised)",padding:"7px 8px",borderRadius:3}}>
+                          <div style={{fontSize:"var(--fs-label)",color:"var(--muted)",textTransform:"uppercase"}}>Refugees</div>
+                          <div style={{fontSize:"var(--fs-xs)",fontWeight:700,color:"var(--orange)",fontFamily:"var(--font-mono)",marginTop:2}}>{h.refugees}</div>
+                        </div>
+                        <div style={{background:"var(--raised)",padding:"7px 8px",borderRadius:3}}>
+                          <div style={{fontSize:"var(--fs-label)",color:"var(--muted)",textTransform:"uppercase"}}>Internal</div>
+                          <div style={{fontSize:"var(--fs-xs)",fontWeight:700,color:"var(--yellow)",fontFamily:"var(--font-mono)",marginTop:2}}>{h.idps}</div>
+                        </div>
+                      </div>
+                      <div style={{fontSize:"var(--fs-label)",color:"var(--muted)"}}>Source: {h.source} ({h.year})</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {humData?.reports?.length > 0 && (
+                <div style={{background:"var(--surface)",border:"1px solid var(--border)",padding:"12px 14px",marginBottom:28}}>
+                  <div style={{fontSize:"var(--fs-label)",fontWeight:700,color:"var(--red)",textTransform:"uppercase",marginBottom:10}}>
+                    🚨 Latest UN OCHA / ReliefWeb Field Dispatches (Casualties, Displacement & Aid)
+                  </div>
+                  {humData.reports.map(r => (
+                    <div key={r.id} style={{padding:"8px 0",borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}}>
+                      <div>
+                        <a href={r.url} target="_blank" rel="noopener noreferrer" style={{fontSize:"var(--fs-sm)",fontWeight:600,color:"var(--bright)",fontFamily:"var(--font-sans)"}}>{r.title}</a>
+                        <div style={{fontSize:"var(--fs-label)",color:"var(--muted)",marginTop:3}}>{r.country} · {r.source} · {new Date(r.date).toLocaleDateString()}</div>
+                      </div>
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" style={{fontSize:"var(--fs-label)",color:"var(--blue)",flexShrink:0}}>Report ↗</a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
 
           <div className="slbl" style={{marginTop:24}}>
             <span className="slbl-dot" style={{background:'var(--orange)'}}/>
