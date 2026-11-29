@@ -10,6 +10,7 @@ const TABS = [
   { href:'/ai',          en:'AI & ML',       hi:'एआई'          },
   { href:'/knowledge',   en:'Knowledge',     hi:'ज्ञान'         },
   { href:'/utilities',   en:'Utilities',     hi:'उपकरण'        },
+  { href:'/research',    en:'Research Report',hi:'शोध रिपोर्ट'   },
 ];
 
 export default function NavBar({ lang='en' }) {

@@ -102,24 +102,23 @@ export default function MacroPage() {
   const { data: liveMacro } = useSWR('/api/macro', fetcher, { revalidateOnFocus:false });
   const macroArticles = (data?.articles || []).filter(a => ['economy', 'banking', 'government', 'forex'].includes(a.category));
     const MACRO_KEYS = {
-      'repo-rate': ['repo rate', 'rbi', 'mpc', 'monetary policy', 'interest rate'],
-      'wpi': ['wpi', 'wholesale inflation', 'wholesale price', 'inflation'],
-      'iip': ['iip', 'industrial output', 'industrial production', 'manufacturing', 'pmi'],
-      'gst': ['gst', 'tax collection', 'indirect tax', 'revenue'],
-      'fiscal-deficit': ['fiscal deficit', 'budget', 'borrowing', 'finmin', 'capex'],
+      'repo-rate': ['repo rate', 'rbi', 'mpc', 'monetary policy'],
+      'wpi': ['wpi', 'wholesale inflation', 'wholesale price'],
+      'iip': ['iip', 'industrial output', 'industrial production', 'pmi'],
+      'gst': ['gst', 'tax collection', 'gst revenue'],
+      'fiscal-deficit': ['fiscal deficit', 'budget', 'finmin', 'capex'],
     };
     const indicators = macro.indicators.map(ind => {
       const ov = liveMacro?.liveOverrides?.[ind.id];
       if (ov) return { ...ind, ...ov };
       const keys = MACRO_KEYS[ind.id] || [(ind.label || ind.id || '').toLowerCase()];
       const hits = macroArticles.filter(a => keys.some(k => (a.title + ' ' + (a.desc || '')).toLowerCase().includes(k)));
-      const topHit = hits.at(0);
       return {
         ...ind,
-        value: hits.length > 0 ? (hits.length + ' Live Updates') : 'Monitoring',
-        prev: topHit ? topHit.title.slice(0, 52) + '...' : 'RBI / MoSPI / FinMin Feed',
-        period: topHit ? topHit.source : 'Live Stream',
-        trend: topHit?.sentiment === 'BULLISH' ? 'up' : topHit?.sentiment === 'BEARISH' ? 'down' : 'flat',
+        value: hits.length > 0 ? (hits.length + ' Updates') : 'Tracked',
+        prev: 'See Feed Below',
+        period: 'Live Stream',
+        trend: 'flat',
       };
     });
   const macroNews = (data?.articles||[])
