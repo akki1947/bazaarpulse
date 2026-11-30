@@ -113,8 +113,8 @@ function getRecentWinners(articles) {
   for (const a of articles) {
     const pubMs = a.pub ? new Date(a.pub).getTime() : 0;
     if (!pubMs || (now - pubMs) > TEN_DAYS_MS) continue;
-    const title = a.title || '';
-    const full = title + ' ' + (a.desc || '');
+    const title = String(a.title || '');
+    const full = title + ' ' + String(a.desc || '');
     if (LOCAL_RX.test(full)) continue;
 
     const isResult = /\b(election results?|vote count|wins|won|elected|re-elected|sweeps|clinches|secures|poll defeat|hung parliament)\b/i.test(title);
@@ -123,22 +123,30 @@ function getRecentWinners(articles) {
     const country = COUNTRIES.find(c => c.rx.test(title));
     if (!country || seen.has(country.id)) continue;
 
-    const winMatch = title.match(/\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,3})\s+(?:wins|won|elected|re-elected|sweeps|clinches|secures)\b/);
-    const hungMatch = /hung parliament/i.test(title) ? 'Hung Parliament' : null;
-    const defeatMatch = title.match(/\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2})\s+(?:after\s+)?poll defeat/i);
+    const winExec = /\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,3})\s+(?:wins|won|elected|re-elected|sweeps|clinches|secures)\b/.exec(title);
+    const hungText = /hung parliament/i.test(title) ? 'Hung Parliament' : '';
+    const defeatExec = /\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2})\s+(?:after\s+)?poll defeat/i.exec(title);
 
-    const winnerLabel = winMatch ? winMatch.trim() : hungMatch ? hungMatch : defeatMatch ? ('Opposition (Defeated ' + defeatMatch.trim() + ')') : null;
+    const winnerLabel = (winExec && winExec.at(1))
+      ? winExec.at(1).trim()
+      : hungText
+        ? hungText
+        : (defeatExec && defeatExec.at(1))
+          ? ('Opposition (Defeated ' + defeatExec.at(1).trim() + ')')
+          : '';
     if (!winnerLabel) continue;
 
-    const partyMatch = full.match(/\b(BJP|INC|Congress|NDA|INDIA bloc|TDP|AAP|DMK|AIADMK|TVK|TMC|AITC|JD\(U\)|RJD|SP|BSP|NCP|Shiv Sena|Republican|GOP|Democratic|Democrat|Labour|Conservative|Liberal|National|Right-Wing|PP|Vox|CDU\/CSU|SPD|AfD|LDP|DPK|PPP|ANC|Morena|PT|Likud)\b/i);
+    const partyExec = /\b(BJP|INC|Congress|NDA|INDIA bloc|TDP|AAP|DMK|AIADMK|TVK|TMC|AITC|JD\(U\)|RJD|SP|BSP|NCP|Shiv Sena|Republican|GOP|Democratic|Democrat|Labour|Conservative|Liberal|National|Right-Wing|PP|Vox|CDU\/CSU|SPD|AfD|LDP|DPK|PPP|ANC|Morena|PT|Likud)\b/i.exec(full);
+    const partyLabel = (partyExec && partyExec.at(1)) ? partyExec.at(1).trim() : 'Parliamentary Mandate';
+
     seen.add(country.id);
     list.push({
-      id: country.id,
-      flag: country.flag,
-      country: country.name,
-      winner: String(winnerLabel || ''),
-      party: String(partyMatch ? partyMatch[0] : 'Parliamentary Mandate'),
-      link: a.link || '#',
+      id: String(country.id),
+      flag: String(country.flag),
+      country: String(country.name),
+      winner: String(winnerLabel),
+      party: String(partyLabel),
+      link: String(a.link || '#'),
     });
   }
   return list;
@@ -148,17 +156,32 @@ function getOngoingNationalPolls(articles) {
   const list = [];
   const seen = new Set();
   for (const a of articles) {
-    const full = (a.title || '') + ' ' + (a.desc || '');
+    const title = String(a.title || '');
+    const full = title + ' ' + String(a.desc || '');
     if (LOCAL_RX.test(full) || /vidhan sabha|assembly poll|state election|bypoll|by-poll/i.test(full)) continue;
+
     const isNational = /(general election|parliamentary election|presidential election|national election|federal election|ruling party|to elect.*(prime minister|president|parliament|chancellor))/i.test(full);
     const isActive = /(voting underway|polls open|goes to polls|balloting|cast their votes|voting begins|election today|polling today|votes today|heads to the polls|election date|polling on)/i.test(full);
     if (!isNational || !isActive) continue;
+
     const country = COUNTRIES.find(c => c.rx.test(full));
     if (!country || seen.has(country.id)) continue;
-    const dateMatch = full.match(/\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\s+\d{4})?)\b/i);
-    const pubDate = a.pub ? new Date(a.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Ongoing';
+
+    const dateExec = /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\s+\d{4})?)\b/i.exec(full);
+    const pubDate = a.pub
+      ? new Date(a.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+      : 'Ongoing';
+    const dateLabel = (dateExec && dateExec.at(1)) ? dateExec.at(1).trim() : pubDate;
+
     seen.add(country.id);
-    list.push({ id: country.id, flag: country.flag, country: country.name, date: String(dateMatch ? dateMatch[0] : pubDate), incumbent: country.role + ': ' + country.leader, link: a.link || '#' });
+    list.push({
+      id: String(country.id),
+      flag: String(country.flag),
+      country: String(country.name),
+      date: String(dateLabel),
+      incumbent: String(country.role + ': ' + country.leader),
+      link: String(a.link || '#'),
+    });
   }
   return list;
 }
@@ -262,6 +285,7 @@ ECI_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 
 )
 );
 }
+
 
 
 
