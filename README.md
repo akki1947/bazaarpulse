@@ -16,8 +16,8 @@ BazaarPulse aggregates real-time market quotes, equity announcements, primary-ma
    - Unified equity events hub branching into isolated child views for **IPO** (`ONGOING`, `UPCOMING`, `LISTED` + Mainboard/SME/GMP), **Dividends**, **Stock Splits**, and **Bonus Issues**, paired with verified registrar allotment links (**KFinTech**, **MUFG Intime**, **Bigshare**) and exchange portals (**NSE**, **BSE**, **SEBI**).
 4. **Macro, Micro & Govt Policy (`/macro`, `/micro`, `/government`)**
    - World Bank Open Data macro indicators, live FII/DII institutional flows, NSE sector sentiment cards, and RBI/SEBI/Budget/Tax regulatory feeds (with `"Retail Impact — What this means for you"` commentary scoped strictly to `/macro` & `/government`).
-5. **War Zone & Border Conflicts (`/warzone`)**
-   - Dedicated **Border Conflict Flashpoints** (`India-Pakistan LoC`, `India-China LAC`, `India-Myanmar`, `Israel-Lebanon Blue Line`, `Afghanistan-Pakistan Durand Line`), active global wars, UNHCR/OCHA displacement metrics, and non-overlapping `India` / `Border Conflicts` / `Global Wars & Sanctions` streams.
+5. **War Zone & Risk Monitor (`/warzone`)**
+   - Structured by **War Zone Intensity Tiers** (**Major Wars** 10,000+ combat deaths/yr, **Extreme / High Conflict**, **Turbulent / Minor Conflicts** <1,000 annual battle deaths & border flashpoints) and **Risk Zones** (**Active War Zone**, **Civil Conflict**, **Civil Unrest**, **Potential Instability**) with dynamic counters, UNHCR/OCHA displacement metrics, and strict title-filtered, non-overlapping `India` / `Border Conflicts` / `Global Wars & Sanctions` streams.
 6. **Elections, World Leaders, AI & ML, & Research Reports (`/elections`, `/world-leaders`, `/ai`, `/research`)**
    - Dedicated vertical streams with strict deduplication and newest-first chronological ordering.
 7. **Dual-Theme Design System (`styles/globals.css`)**
@@ -26,7 +26,7 @@ BazaarPulse aggregates real-time market quotes, equity announcements, primary-ma
 
 ## Development Changelog
 
-- **v3.9 (`backup-v39-final` — Current):** Grouped **IPO**, **Dividends**, **Stock Split**, and **Bonus Issue** under the unified **Stock Market** hub (`/stock-market` + `/ipo`) with verified KFinTech/MUFG/Bigshare allotment links; added **Border Conflict Flashpoints** & strict non-overlapping `India` / `Border Conflicts` / `Global Wars` streams to `/warzone`; added dedicated cached streams and newest-first sorting across `/government`, `/world-leaders`, `/ai`, and `/research`; scoped `"Retail Impact"` commentary strictly to `/macro` & `/government`; updated `README.md`.
+- **v3.9 (`backup-v39-final` — Current):** Grouped **IPO**, **Dividends**, **Stock Split**, and **Bonus Issue** under the unified **Stock Market** hub (`/stock-market` + `/ipo`) with verified KFinTech/MUFG/Bigshare allotment links; revamped `/warzone` with **Major / Extreme / Turbulent** intensity tiers, **Risk Zone** matrix, dynamic counters, and strict title-filtered `India` / `Border Conflicts` / `Global Wars` streams; fixed corruption-proof RSS stream URLs in `/api/feed`; resolved SSR hydration mismatch in `IndiaPopWidget.jsx`; scoped `"Retail Impact"` commentary strictly to `/macro` & `/government`; updated `README.md`.
 - **v3.8 (`backup-v38-theme-final`):** Applied 3-color Carbon + Volt-Lime dark theme and Zeiss-inspired cool-grey light theme.
 - **v3.7 (`backup-v37-ipo-antiblock-final`):** Added sitewide `lib/safeFetch.js` anti-block shield, fixed `/api/market` & `/api/fiidii` endpoints, upgraded `/ipo`, and sanitized UTF-8 icons sitewide.
 - **v3.5 (`backup-v35-govt-final`):** Live World Bank macro integration, FII/DII institutional tracker, and Govt & Policy streams.

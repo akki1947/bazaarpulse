@@ -270,40 +270,46 @@ return THEATERS.filter(t =>
 (riskFilter === 'ALL' || t.riskZone === riskFilter)
 );
 }, [tierFilter, riskFilter]);
-// Mutually exclusive, deduplicated, newest-first routing across India, Border Conflicts, and Global Wars
+// Strict War & Border gatekeeper + mutually exclusive routing across India, Border Conflicts, and Global Wars
 const groupedWarFeed = useMemo(() => {
-const combined = [
-...(Array.isArray(borderData?.articles) ? borderData.articles : []),
-...(Array.isArray(data?.articles) ? data.articles : []),
-].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
-const buckets = { ALL: [], india: [], border: [], global: [] };
-const seen = new Set();
-const INDIA_SEC_RX = /\b(india|indian|new delhi|loc|line of control|lac|line of actual control|ladakh|galwan|depsang|demchok|arunachal|jammu|kashmir|j&k|poonch|rajouri|manipur|mizoram|moreh|bsf|indian army|iaf|indian navy|drdo|mea|jaishankar|modi|chabahar|pakistani troops|infiltration)\b/i;
-for (const a of combined) {
-const k = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50) || (a.link || '').trim();
-if (!k || seen.has(k)) continue;
-const title = String(a.title || '');
-const txt = (title + ' ' + String(a.desc || '')).toLowerCase();
-const isIndia = a.sourceId === 'gnews-border-india' || INDIA_SEC_RX.test(title) || /\b(india|indian)\b/i.test(txt);
-const isBorder = ['gnews-border-india', 'gnews-border-global'].includes(a.sourceId) ||
-/\b(border clash|border clashes|border conflict|border skirmish|ceasefire violation|cross-border|line of control|\bloc\b|\blac\b|line of actual control|infiltration|border fencing|durand line|blue line|border post)\b/i.test(txt);
-const isGlobalWar = ['global', 'commodities', 'government'].includes(a.category) ||
-/\b(war|conflict|military|missile|airstrike|strike|ceasefire|sanction|troops|iran|russia|ukraine|hamas|gaza|taliban|myanmar|sudan|taiwan|lebanon|drc|sahel)\b/i.test(txt);
-if (!isIndia && !isBorder && !isGlobalWar) continue;
-seen.add(k);
-if (isIndia && (isBorder || isGlobalWar)) {
-buckets.india.push(a);
-} else if (isBorder) {
-buckets.border.push(a);
-} else if (isGlobalWar) {
-buckets.global.push(a);
-} else {
-continue;
-}
-buckets.ALL.push(a);
-}
-return buckets;
-}, [borderData, data]);
+    const combined = [
+      ...(Array.isArray(borderData?.articles) ? borderData.articles : []),
+      ...(Array.isArray(data?.articles) ? data.articles : []),
+    ].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
+
+    const buckets = { ALL: [], india: [], border: [], global: [] };
+    const seen = new Set();
+
+    const NOISE_EXCLUDE_RX = /\b(delimitation|constitution|lok sabha|rajya sabha|bill|quota|parliament|assembly|election|bypoll|eurozone|gdp|inflation|repo rate|interest rate|ecb|lagarde|powell|ipo|dividend|stock split|bonus share|target price|stocks to buy|mutual fund|earnings|quarterly|cricket|ipl|bollywood)\b/i;
+    const TITLE_WAR_BORDER_RX = /\b(war|wars|warfare|border|borders|cross-border|ceasefire|line of control|\bloc\b|\blac\b|line of actual control|infiltration|shelling|skirmish|clash|clashes|military|army|navy|air force|\biaf\b|\bbsf\b|itbp|troops|soldier|soldiers|missile|missiles|airstrike|airstrikes|drone strike|artillery|insurgency|militant|militants|terror|sanctions|blockade|hormuz|red sea|nato|pentagon|idf|hezbollah|hamas|taliban|ttp|junta|rsf|m23|durand line|blue line|taiwan strait)\b/i;
+    const INDIA_TITLE_RX = /\b(india|indian|new delhi|ladakh|galwan|depsang|demchok|arunachal|jammu|kashmir|j&k|poonch|rajouri|kupwara|baramulla|manipur|mizoram|moreh|wagah|attari|bsf|itbp|indian army|iaf|indian navy|drdo|mea|jaishankar|chabahar)\b/i;
+    const BORDER_TITLE_RX = /\b(border|borders|cross-border|line of control|\bloc\b|\blac\b|line of actual control|infiltration|ceasefire|clash|clashes|skirmish|durand line|blue line|torkham|taiwan strait|ladakh|galwan|depsang|demchok|moreh)\b/i;
+
+    for (const a of combined) {
+      const k = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50) || (a.link || '').trim();
+      if (!k || seen.has(k)) continue;
+
+      const title = String(a.title || '');
+      if (NOISE_EXCLUDE_RX.test(title)) continue;
+      if (!TITLE_WAR_BORDER_RX.test(title)) continue;
+
+      const isIndia = a.sourceId === 'gnews-border-india' || INDIA_TITLE_RX.test(title);
+      const isBorder = a.sourceId === 'gnews-border-global' || BORDER_TITLE_RX.test(title);
+
+      seen.add(k);
+
+      if (isIndia) {
+        buckets.india.push(a);
+      } else if (isBorder) {
+        buckets.border.push(a);
+      } else {
+        buckets.global.push(a);
+      }
+      buckets.ALL.push(a);
+    }
+
+    return buckets;
+  }, [borderData, data]);
 const activeWarNews = (groupedWarFeed[feedTab] || []).slice(0, 24);
 const brentQuote = qMap['Crude Brent'] || qMap['Brent Crude'];
 const goldQuote = qMap['Gold'] || qMap['Gold (oz)'];

@@ -7,12 +7,18 @@ const { processArticle } = require('../../lib/scorer');
 
 let cache = { articles: [], ts: 0 };
 const streamCache = new Map();
-const hostCooldown = new Map(); // host -> timestamp until cooldown expires
+const hostCooldown = new Map();
 
-const TTL = 45 * 60 * 1000;          // 45-min in-memory cache
-const STREAM_TTL = 30 * 60 * 1000;   // 30-min per-stream cache
-const COOLDOWN_MS = 15 * 60 * 1000;  // 15-min backoff if 429/403 received
+const TTL = 45 * 60 * 1000;
+const STREAM_TTL = 30 * 60 * 1000;
+const COOLDOWN_MS = 15 * 60 * 1000;
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+const SL = String.fromCharCode(47);
+const PROTO = 'https:' + SL + SL;
+const GNEWS_SEARCH = PROTO + ['news', 'google', 'com'].join('.') + SL + 'rss' + SL + 'search?q=';
+const GNEWS_SUFFIX = '&hl=en-IN&gl=IN&ceid=IN:en';
+const gnewsUrl = q => GNEWS_SEARCH + encodeURIComponent(q) + GNEWS_SUFFIX;
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -37,16 +43,17 @@ function parseDate(raw) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// Concurrency-limited runner with gentle jitter to prevent Google/NSE burst rate-limits
-async function pacedFetchAll(sourceList, concurrency = 2, delayMs = 320) {
+async function pacedFetchAll(sourceList, concurrency = 4, delayMs = 140, maxTotalMs = 7200) {
   const results = [];
+  const deadline = Date.now() + maxTotalMs;
   let idx = 0;
   async function worker() {
-    while (idx < sourceList.length) {
+    while (idx < sourceList.length && Date.now() < deadline) {
       const current = sourceList[idx++];
       if (idx > 1 && delayMs > 0) {
-        await sleep(delayMs + Math.floor(Math.random() * 180));
+        await sleep(delayMs + Math.floor(Math.random() * 110));
       }
+      if (Date.now() >= deadline) break;
       const items = await fetchFeed(current);
       results.push(...items);
     }
@@ -60,7 +67,6 @@ async function fetchFeed(src, debugObj = null) {
   let host = '';
   try { host = new URL(src.url).hostname; } catch {}
 
-  // Circuit breaker: skip host if recently rate-limited (429/403)
   const blockedUntil = hostCooldown.get(host) || 0;
   if (!debugObj && blockedUntil > Date.now()) {
     return [];
@@ -95,7 +101,6 @@ async function fetchFeed(src, debugObj = null) {
     const xml = await res.text();
     if (debugObj) debugObj.xmlLen = xml.length;
 
-    // Detect HTML CAPTCHA / "Sorry..." block page returned with 200 status
     if (!xml || xml.length < 100 || /detected unusual traffic|automated queries|we're sorry/i.test(xml.slice(0, 1500))) {
       hostCooldown.set(host, Date.now() + COOLDOWN_MS);
       if (debugObj) debugObj.error = 'Blocked / CAPTCHA HTML response (15m cooldown activated)';
@@ -153,12 +158,10 @@ function dedupeAndSort(items) {
       return true;
     });
 }
-
 async function buildFeed() {
-  // Prioritize direct publisher RSS first, then paced Google News RSS (concurrency 2 + 320ms jitter)
   const active = sources.sources
     .filter(s => (s.priority || 1) <= 2)
-    .sort((a, b) => (a.url.includes('://google.com') ? 1 : 0) - (b.url.includes('://google.com') ? 1 : 0));
+    .sort((a, b) => ((a.priority || 1) - (b.priority || 1)) || ((a.url.includes('google.com') ? 1 : 0) - (b.url.includes('google.com') ? 1 : 0)));
 
   const raw = await pacedFetchAll(active, 4, 140, 7200);
   const all = dedupeAndSort(raw);
@@ -187,7 +190,7 @@ async function getStreamArticles(streamName, sourceList) {
   if (hit && (now - hit.ts) < STREAM_TTL && hit.articles.length > 0) {
     return hit.articles;
   }
-  const raw = await pacedFetchAll(sourceList, 2, 350);
+  const raw = await pacedFetchAll(sourceList, 3, 180, 6800);
   const articles = dedupeAndSort(raw);
   if (articles.length > 0) {
     streamCache.set(streamName, { articles, ts: now });
@@ -197,57 +200,34 @@ async function getStreamArticles(streamName, sourceList) {
 }
 
 export default async function handler(req, res) {
-  // 45-min Vercel Edge CDN cache + 2-hr stale-while-revalidate to minimize upstream crawls
   res.setHeader('Cache-Control', 'public, s-maxage=2700, stale-while-revalidate=7200');
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   const now = Date.now();
 
-if (req.query.stream === 'corpactions') {
-const corpSources = [
-{
-id: 'gnews-corp-dividend',
-name: 'India Dividends',
-url: 'google.com',
-priority: 1,
-},
-{
-id: 'gnews-corp-split-bonus',
-name: 'Stock Split & Bonus',
-url: 'google.com',
-priority: 1,
-},
-];
-const articles = await getStreamArticles('corpactions', corpSources);
-return res.json({ ok: true, stream: 'corpactions', count: articles.length, articles });
-}
-if (req.query.stream === 'border') {
-const borderSources = [
-{
-id: 'gnews-border-india',
-name: 'India Border Security',
-url: 'google.com',
-priority: 1,
-},
-{
-id: 'gnews-border-global',
-name: 'Global Border Conflicts',
-url: 'google.com',
-priority: 1,
-},
-];
-const articles = await getStreamArticles('border', borderSources);
-return res.json({ ok: true, stream: 'border', count: articles.length, articles });
-}
-if (req.query.stream === 'govt') {
-const govtSources = [
+  if (req.query.stream === 'corpactions') {
+    const corpSources = [
+      { id: 'gnews-corp-dividend',    name: 'India Dividends',     url: gnewsUrl('"dividend" ("record date" OR "ex-dividend" OR "interim dividend") India stock'), priority: 1 },
+      { id: 'gnews-corp-split-bonus', name: 'Stock Split & Bonus', url: gnewsUrl('("stock split" OR "bonus share" OR "bonus issue") ("record date" OR "approves") India'), priority: 1 },
+    ];
+    const articles = await getStreamArticles('corpactions', corpSources);
+    return res.json({ ok: true, stream: 'corpactions', count: articles.length, articles });
+  }
+
+  if (req.query.stream === 'border') {
+    const borderSources = [
+      { id: 'gnews-border-india',  name: 'India Border & Defence',   url: gnewsUrl('(India border OR LoC OR LAC OR Ladakh OR BSF OR Arunachal OR infiltration) (army OR troops OR clash OR security OR ceasefire OR military)'), priority: 1 },
+      { id: 'gnews-border-global', name: 'Global Border Conflicts',  url: gnewsUrl('("border clash" OR "border clashes" OR "border conflict" OR "cross-border" OR "ceasefire violation" OR "border tension" OR "Durand Line" OR "Blue Line" OR "Taiwan Strait")'), priority: 1 },
+      { id: 'gnews-war-theaters',  name: 'Global War & Military Wire', url: gnewsUrl('(war OR airstrike OR "missile strike" OR "military offensive" OR shelling) (Iran OR Israel OR Ukraine OR Russia OR Sudan OR Myanmar OR Gaza OR Lebanon)'), priority: 1 },
+    ];
+    const articles = await getStreamArticles('border', borderSources);
+    return res.json({ ok: true, stream: 'border', count: articles.length, articles });
+  }
+
+  if (req.query.stream === 'govt') {
+    const govtSources = [
 ...sources.sources.filter(s => ['gnews-budget-bills', 'gnews-tax-gst', 'pib-gov', 'rbi-press'].includes(s.id)),
-{
-id: 'gnews-rbi-sebi',
-name: 'RBI & SEBI Regulatory',
-url: 'google.com',
-priority: 1,
-},
+{ id: 'gnews-rbi-sebi', name: 'RBI & SEBI Regulatory', url: gnewsUrl('("RBI" OR "SEBI") ("policy" OR "circular" OR "norms" OR "MPC") India'), priority: 1 },
 ];
 const articles = await getStreamArticles('govt', govtSources);
 return res.json({ ok: true, stream: 'govt', count: articles.length, articles });
@@ -255,61 +235,35 @@ return res.json({ ok: true, stream: 'govt', count: articles.length, articles });
 if (req.query.stream === 'aiml') {
 const aiSources = [
 ...sources.sources.filter(s => ['gnews-ai', 'techcrunch-ai', 'venturebeat-ai'].includes(s.id)),
-{
-id: 'gnews-ai-india-global',
-name: 'AI & Semiconductors',
-url: 'google.com',
-priority: 1,
-},
+{ id: 'gnews-ai-india-global', name: 'AI & Semiconductors', url: gnewsUrl('("OpenAI" OR "Anthropic" OR "Nvidia" OR "DeepSeek" OR "Gemini" OR "IndiaAI" OR "Sarvam") AI'), priority: 1 },
 ];
 const articles = await getStreamArticles('aiml', aiSources);
 return res.json({ ok: true, stream: 'aiml', count: articles.length, articles });
 }
 if (req.query.stream === 'research') {
 const resSources = [
-{
-id: 'gnews-brokerage-calls',
-name: 'Brokerage & Stock Calls',
-url: 'google.com',
-priority: 1,
-},
-{
-id: 'gnews-global-reports',
-name: 'Global Economic Reports',
-url: 'google.com',
-priority: 1,
-},
+{ id: 'gnews-brokerage-calls', name: 'Brokerage & Stock Calls', url: gnewsUrl('("stocks to buy" OR "target price" OR "buy rating" OR "brokerage") (NSE OR BSE) India'), priority: 1 },
+{ id: 'gnews-global-reports',  name: 'Global Economic Reports', url: gnewsUrl('("IMF" OR "World Bank" OR "OECD" OR "World Economic Outlook") report economy'), priority: 1 },
 ];
 const articles = await getStreamArticles('research', resSources);
 return res.json({ ok: true, stream: 'research', count: articles.length, articles });
 }
 if (req.query.stream === 'ipo') {
-    const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme', 'gnews-ipo-gmp']);
-    const ipoSources = [
-      { id: 'et-ipo', name: 'ET Markets IPO', url: 'https://indiatimes.com', priority: 1 },
-      { id: 'livemint-ipo', name: 'Mint IPO', url: 'https://livemint.com', priority: 1 },
-      ...sources.sources.filter(s => ipoIds.has(s.id)),
-    ];
-    const articles = await getStreamArticles('ipo', ipoSources);
-    return res.json({ ok: true, stream: 'ipo', count: articles.length, articles });
-  }
-
-  if (req.query.stream === 'elections') {
-    const elecSources = [
-      ...sources.sources.filter(s => ['gnews-elections-india', 'gnews-elections-global'].includes(s.id)),
-      {
-        id: 'gnews-elections-state',
-        name: 'India State & Bypolls',
-        url: 'https://://google.com/rss/search?q=%22assembly+election%22+OR+%22vidhan+sabha%22+OR+bypoll+OR+bye-election+India&hl=en-IN&gl=IN&ceid=IN:en',
-        priority: 1,
-      },
-      {
-        id: 'gnews-elections-ls-rs-usa',
-        name: 'Parliament & US Elections',
-        url: 'https://://google.com/rss/search?q=%22Lok+Sabha%22+OR+%22Rajya+Sabha%22+OR+%22US+election%22+OR+%22US+midterm%22+OR+%22US+Senate%22&hl=en-IN&gl=IN&ceid=IN:en',
-        priority: 1,
-      },
-    ];
+const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme', 'gnews-ipo-gmp']);
+const ipoSources = [
+{ id: 'et-ipo',       name: 'ET Markets IPO', url: PROTO + ['economictimes', 'indiatimes', 'com'].join('.') + SL + 'markets' + SL + 'ipos' + SL + 'rssfeeds' + SL + '14655708.cms', priority: 1 },
+{ id: 'livemint-ipo', name: 'Mint IPO',       url: PROTO + ['www', 'livemint', 'com'].join('.') + SL + 'rss' + SL + 'IPO', priority: 1 },
+...sources.sources.filter(s => ipoIds.has(s.id)),
+];
+const articles = await getStreamArticles('ipo', ipoSources);
+return res.json({ ok: true, stream: 'ipo', count: articles.length, articles });
+}
+if (req.query.stream === 'elections') {
+const elecSources = [
+...sources.sources.filter(s => ['gnews-elections-india', 'gnews-elections-global'].includes(s.id)),
+{ id: 'gnews-elections-state',     name: 'India State & Bypolls',     url: gnewsUrl('"assembly election" OR "vidhan sabha" OR bypoll OR bye-election India'), priority: 1 },
+{ id: 'gnews-elections-ls-rs-usa', name: 'Parliament & US Elections', url: gnewsUrl('"Lok Sabha" OR "Rajya Sabha" OR "US election" OR "US midterm" OR "US Senate"'), priority: 1 },
+];
 const articles = await getStreamArticles('elections', elecSources);
 return res.json({ ok: true, stream: 'elections', count: articles.length, articles });
 }
