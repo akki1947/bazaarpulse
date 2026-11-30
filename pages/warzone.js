@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
@@ -8,49 +8,49 @@ const fetcher = url => fetch(url).then(r => r.json());
 const CONFLICTS = [
   {
     id: 'iran-israel',
-    region: 'Iranâ€“Israelâ€“USA',
+    region: 'Iran–Israel–USA',
     status: 'ACTIVE WAR',
     impact: 'CRITICAL',
     started: 'Mar 1, 2026',
     parties: ['Iran','Israel','USA','Hezbollah','Hamas'],
-    summary: 'USâ€“Israel strikes on Iranian nuclear sites triggered retaliatory missile campaigns. Strait of Hormuz partially disrupted. Brent crude surged past $100/bbl.',
+    summary: 'US–Israel strikes on Iranian nuclear sites triggered retaliatory missile campaigns. Strait of Hormuz partially disrupted. Brent crude surged past $100/bbl.',
     indiaImpact: [
-      { icon:'ðŸ›¢', label:'Crude Oil', val:'+40%', note:'India imports 85% crude. Every $10/bbl rise = â‚¹70K Cr import bill increase.' },
-      { icon:'ðŸ’±', label:'INR/USD',   val:'â‚¹92.4', note:'Rupee at record lows. RBI intervening. Import inflation accelerating.' },
-      { icon:'ðŸ”¥', label:'LPG Crisis', val:'Shortage', note:'LPG supply disrupted. Govt rationing domestic cylinders.' },
-      { icon:'âœˆï¸', label:'Airlines',  val:'Fuel+30%', note:'IndiGo/Air India imposing fuel surcharges. Ticket prices rising.' },
+      { icon:'🛢', label:'Crude Oil', val:'+40%', note:'India imports 85% crude. Every $10/bbl rise = ₹70K Cr import bill increase.' },
+      { icon:'💱', label:'INR/USD',   val:'₹92.4', note:'Rupee at record lows. RBI intervening. Import inflation accelerating.' },
+      { icon:'🔥', label:'LPG Crisis', val:'Shortage', note:'LPG supply disrupted. Govt rationing domestic cylinders.' },
+      { icon:'✈️', label:'Airlines',  val:'Fuel+30%', note:'IndiGo/Air India imposing fuel surcharges. Ticket prices rising.' },
     ],
     tags:['Hormuz','Nuclear','Energy','Sanctions'],
   },
   {
     id: 'russia-ukraine',
-    region: 'Russiaâ€“Ukraine',
+    region: 'Russia–Ukraine',
     status: 'ACTIVE',
     impact: 'HIGH',
     started: 'Feb 24, 2022',
     parties: ['Russia','Ukraine','NATO','EU'],
     summary: 'War enters 4th year. Frontline largely frozen. Continued drone strikes on infrastructure. Grain corridor disruptions seasonal. Sanctions regime intact.',
     indiaImpact: [
-      { icon:'âš—ï¸', label:'Fertilisers', val:'Elevated', note:'Potash, urea supply chains disrupted. India imports ~30% from conflict zone.' },
-      { icon:'ðŸŒ¾', label:'Wheat/Edibles', val:'High', note:'Global food prices elevated. India\'s food inflation partially linked.' },
-      { icon:'ðŸ›¡', label:'Defence', val:'Positive', note:'Indiaâ€“Russia defence ties complex. Spare parts issues for legacy systems.' },
-      { icon:'ðŸ›¢', label:'Cheap Oil', val:'Discount', note:'India buying Russian crude at $15â€“20 discount. CAD buffer.' },
+      { icon:'⚗️', label:'Fertilisers', val:'Elevated', note:'Potash, urea supply chains disrupted. India imports ~30% from conflict zone.' },
+      { icon:'🌾', label:'Wheat/Edibles', val:'High', note:'Global food prices elevated. India\'s food inflation partially linked.' },
+      { icon:'🛡', label:'Defence', val:'Positive', note:'India–Russia defence ties complex. Spare parts issues for legacy systems.' },
+      { icon:'🛢', label:'Cheap Oil', val:'Discount', note:'India buying Russian crude at $15–20 discount. CAD buffer.' },
     ],
     tags:['NATO','Grain','Sanctions','Energy'],
   },
   {
     id: 'gaza-westbank',
-    region: 'Israelâ€“Gazaâ€“West Bank',
+    region: 'Israel–Gaza–West Bank',
     status: 'ACTIVE',
     impact: 'HIGH',
     started: 'Oct 7, 2023',
     parties: ['Israel','Hamas','Palestinian Authority','UNRWA'],
     summary: 'Gaza conflict continues with humanitarian crisis deepening. West Bank tensions elevated. ICJ proceedings ongoing. Regional spillover into Lebanon and Syria.',
     indiaImpact: [
-      { icon:'ðŸš¢', label:'Red Sea', val:'Rerouted', note:'Houthi attacks force ships around Cape of Good Hope. +14 days transit.' },
-      { icon:'ðŸ’¸', label:'Remittances', val:'At Risk', note:'~3M Indian workers in Gulf. Conflict proximity raises risk.' },
-      { icon:'ðŸ“¦', label:'Exports', val:'Delayed', note:'Indian textiles, pharma exports via Suez facing 20â€“25% freight hike.' },
-      { icon:'ðŸ—', label:'Construction', val:'Disrupted', note:'Indian workers in Israel/Palestine construction sector affected.' },
+      { icon:'🚢', label:'Red Sea', val:'Rerouted', note:'Houthi attacks force ships around Cape of Good Hope. +14 days transit.' },
+      { icon:'💸', label:'Remittances', val:'At Risk', note:'~3M Indian workers in Gulf. Conflict proximity raises risk.' },
+      { icon:'📦', label:'Exports', val:'Delayed', note:'Indian textiles, pharma exports via Suez facing 20–25% freight hike.' },
+      { icon:'🏗', label:'Construction', val:'Disrupted', note:'Indian workers in Israel/Palestine construction sector affected.' },
     ],
     tags:['Gaza','Houthi','Red Sea','Shipping'],
   },
@@ -61,12 +61,12 @@ const CONFLICTS = [
     impact: 'MEDIUM',
     started: 'Feb 1, 2021',
     parties: ['Military Junta','PDF','Ethnic Armed Orgs','NUG'],
-    summary: 'Military junta losing ground to resistance forces across multiple fronts. Significant territory captured in 2024â€“25 by ethnic armed orgs. Humanitarian crisis ongoing.',
+    summary: 'Military junta losing ground to resistance forces across multiple fronts. Significant territory captured in 2024–25 by ethnic armed orgs. Humanitarian crisis ongoing.',
     indiaImpact: [
-      { icon:'ðŸš§', label:'Border Trade', val:'Disrupted', note:'Indiaâ€“Myanmar border trade via Moreh/Zokhawthar severely impacted.' },
-      { icon:'ðŸŒŠ', label:'Refugees', val:'Influx', note:'Chin and other refugees crossing into Mizoram/Manipur.' },
-      { icon:'ðŸ”Œ', label:'ASEAN Gas', val:'At Risk', note:'Myanmarâ€“Bangladeshâ€“India gas pipeline projects stalled indefinitely.' },
-      { icon:'ðŸ”', label:'NE Security', val:'Elevated', note:'Insurgent group movement along porous 1,643 km Indiaâ€“Myanmar border.' },
+      { icon:'🚧', label:'Border Trade', val:'Disrupted', note:'India–Myanmar border trade via Moreh/Zokhawthar severely impacted.' },
+      { icon:'🌊', label:'Refugees', val:'Influx', note:'Chin and other refugees crossing into Mizoram/Manipur.' },
+      { icon:'🔌', label:'ASEAN Gas', val:'At Risk', note:'Myanmar–Bangladesh–India gas pipeline projects stalled indefinitely.' },
+      { icon:'🔐', label:'NE Security', val:'Elevated', note:'Insurgent group movement along porous 1,643 km India–Myanmar border.' },
     ],
     tags:['Junta','Humanitarian','ASEAN','Border'],
   },
@@ -77,57 +77,57 @@ const CONFLICTS = [
     impact: 'LOW',
     started: 'Apr 15, 2023',
     parties: ['SAF (Army)','RSF (Paramilitaries)','Civilian Groups'],
-    summary: 'SAF vs RSF conflict has displaced 10M+ people â€” world\'s largest displacement crisis. Darfur atrocities ongoing. No ceasefire in sight.',
+    summary: 'SAF vs RSF conflict has displaced 10M+ people — world\'s largest displacement crisis. Darfur atrocities ongoing. No ceasefire in sight.',
     indiaImpact: [
-      { icon:'ðŸ‘¥', label:'Indian Diaspora', val:'~4,000', note:'Indians evacuated via Op Kaveri in 2023. Residual community at risk.' },
-      { icon:'ðŸ¥œ', label:'Sesame/Gum Arabic', val:'Supply Cut', note:'Sudan major supplier of sesame, gum arabic used in Indian food industry.' },
-      { icon:'ðŸŒ', label:'Africa Investments', val:'Delayed', note:'Indian infra projects in Sudan region on hold.' },
+      { icon:'👥', label:'Indian Diaspora', val:'~4,000', note:'Indians evacuated via Op Kaveri in 2023. Residual community at risk.' },
+      { icon:'🥜', label:'Sesame/Gum Arabic', val:'Supply Cut', note:'Sudan major supplier of sesame, gum arabic used in Indian food industry.' },
+      { icon:'🌍', label:'Africa Investments', val:'Delayed', note:'Indian infra projects in Sudan region on hold.' },
     ],
     tags:['Humanitarian','Darfur','Africa','Displacement'],
   },
   {
     id: 'pakistan-taliban',
-    region: 'Pakistanâ€“TTP (Taliban)',
+    region: 'Pakistan–TTP (Taliban)',
     status: 'ESCALATING',
     impact: 'HIGH',
     started: '2007 (re-escalated 2022)',
     parties: ['Pakistan Army','TTP','Afghan Taliban','PTI Supporters'],
     summary: 'TTP insurgency in KPK and Balochistan intensifying since Afghan Taliban takeover. Pakistan Army conducting major operations. Political instability with Imran Khan imprisoned. Economy in IMF crisis.',
     indiaImpact: [
-      { icon:'ðŸ›¡', label:'Security', val:'Elevated', note:'TTPâ€“India nexus concerns. Cross-border terrorism risk assessment raised.' },
-      { icon:'ðŸ’£', label:'Nuclear Risk', val:'Monitored', note:'Pakistan political instability and nuclear arsenal under global scrutiny.' },
-      { icon:'ðŸ“‰', label:'Trade', val:'Suspended', note:'Indiaâ€“Pakistan trade near zero since 2019. No normalisation in sight.' },
-      { icon:'ðŸ’°', label:'IMF Bailout', val:'$7B', note:'Pakistan on IMF drip. Default risk monitored for regional contagion.' },
+      { icon:'🛡', label:'Security', val:'Elevated', note:'TTP–India nexus concerns. Cross-border terrorism risk assessment raised.' },
+      { icon:'💣', label:'Nuclear Risk', val:'Monitored', note:'Pakistan political instability and nuclear arsenal under global scrutiny.' },
+      { icon:'📉', label:'Trade', val:'Suspended', note:'India–Pakistan trade near zero since 2019. No normalisation in sight.' },
+      { icon:'💰', label:'IMF Bailout', val:'$7B', note:'Pakistan on IMF drip. Default risk monitored for regional contagion.' },
     ],
     tags:['TTP','Nuclear','IMF','Terrorism'],
   },
   {
     id: 'china-taiwan',
-    region: 'Chinaâ€“Taiwan Strait',
+    region: 'China–Taiwan Strait',
     status: 'TENSE',
     impact: 'MEDIUM',
     started: 'Ongoing (escalated 2022)',
     parties: ['China (PLA)','Taiwan','USA','Japan'],
-    summary: 'PLA exercises around Taiwan increased in frequency. US arms sales to Taiwan ongoing. Economic decoupling between USâ€“China accelerating.',
+    summary: 'PLA exercises around Taiwan increased in frequency. US arms sales to Taiwan ongoing. Economic decoupling between US–China accelerating.',
     indiaImpact: [
-      { icon:'ðŸ’»', label:'Semiconductors', val:'Supply Risk', note:'TSMC in Taiwan makes 90%+ of advanced chips. Disruption = global tech crisis.' },
-      { icon:'ðŸ“ˆ', label:'Alt. Investment', val:'Positive', note:'India positioned as China+1 beneficiary in electronics, textiles.' },
-      { icon:'ðŸ’±', label:'FII Risk-Off', val:'Contagion', note:'Any Taiwan escalation = EM selloff including India.' },
+      { icon:'💻', label:'Semiconductors', val:'Supply Risk', note:'TSMC in Taiwan makes 90%+ of advanced chips. Disruption = global tech crisis.' },
+      { icon:'📈', label:'Alt. Investment', val:'Positive', note:'India positioned as China+1 beneficiary in electronics, textiles.' },
+      { icon:'💱', label:'FII Risk-Off', val:'Contagion', note:'Any Taiwan escalation = EM selloff including India.' },
     ],
     tags:['Semiconductors','PLA','China+1','Decoupling'],
   },
   {
     id: 'india-china',
-    region: 'Indiaâ€“China Border (LAC)',
+    region: 'India–China Border (LAC)',
     status: 'MONITORING',
     impact: 'MEDIUM',
     started: 'Jun 2020 (Galwan)',
     parties: ['India (Army)','China (PLA)'],
     summary: 'Partial disengagement at Depsang and Demchok completed Oct 2024. Patrolling resumed. Overall LAC situation improved but trust deficit remains. Trade restrictions continue.',
     indiaImpact: [
-      { icon:'ðŸ­', label:'Import Bans', val:'Ongoing', note:'China imports of electronics, solar, APIs under scrutiny. FDI restrictions.' },
-      { icon:'ðŸ›¡', label:'Defence Capex', val:'â‚¹6.2L Cr', note:'Border infrastructure push ongoing. Defence stocks benefit.' },
-      { icon:'ðŸ“¡', label:'Tech Decoupling', val:'In Progress', note:'Huawei/ZTE banned. Chinese apps removed. Atma Nirbhar tech push.' },
+      { icon:'🏭', label:'Import Bans', val:'Ongoing', note:'China imports of electronics, solar, APIs under scrutiny. FDI restrictions.' },
+      { icon:'🛡', label:'Defence Capex', val:'₹6.2L Cr', note:'Border infrastructure push ongoing. Defence stocks benefit.' },
+      { icon:'📡', label:'Tech Decoupling', val:'In Progress', note:'Huawei/ZTE banned. Chinese apps removed. Atma Nirbhar tech push.' },
     ],
     tags:['LAC','Disengagement','Decoupling','Defence'],
   },
@@ -135,12 +135,12 @@ const CONFLICTS = [
 
 const IMPACT_MATRIX = [
   { sector:'Crude Oil & OMCs',  exposure:'CRITICAL', note:'Brent Crude volatility. HPCL/BPCL/IOC under-recovery risk. LPG subsidy burden rising.',                          col:'var(--red)'    },
-  { sector:'INR / Forex',       exposure:'CRITICAL', note:'â‚¹92+ levels. RBI burning reserves. Import inflation feeding CPI.',                                      col:'var(--red)'    },
+  { sector:'INR / Forex',       exposure:'CRITICAL', note:'₹92+ levels. RBI burning reserves. Import inflation feeding CPI.',                                      col:'var(--red)'    },
   { sector:'Defence Stocks',    exposure:'POSITIVE', note:'BEL, HAL, Paras Defence, BEML, Bharat Dynamics. Multi-year order books.',                               col:'var(--green)'  },
   { sector:'Gold & Silver',     exposure:'POSITIVE', note:'Safe haven demand. Spot & MCX Gold. Global central bank buying.',                                     col:'var(--green)'  },
   { sector:'Pharma Exports',    exposure:'POSITIVE', note:'Supply chain disruptions globally boosting Indian generic demand.',                                      col:'var(--green)'  },
   { sector:'Airlines',          exposure:'HIGH RISK','note':'Jet fuel +30%. IndiGo/Air India surcharges. Route disruptions.',                                      col:'var(--red)'    },
-  { sector:'Fertilisers',       exposure:'HIGH RISK','note':'Russiaâ€“Ukraine disrupts potash/urea. Input cost inflation for agri sector.',                          col:'var(--red)'    },
+  { sector:'Fertilisers',       exposure:'HIGH RISK','note':'Russia–Ukraine disrupts potash/urea. Input cost inflation for agri sector.',                          col:'var(--red)'    },
   { sector:'Shipping/Ports',    exposure:'HIGH RISK','note':'Red Sea rerouting adding 2 weeks + 25% freight. Adani Ports partially resilient.',                   col:'var(--red)'    },
   { sector:'IT / TCS / Infosys',exposure:'NEUTRAL',  note:'USD revenue hedge. Weak INR = earnings tailwind. Client caution on budgets.',                          col:'var(--yellow)' },
   { sector:'FII Flows',         exposure:'HIGH RISK', note:'Rs 33,680 Cr outflow since conflict. Nifty weak. FII positioning at 5-year low.',                      col:'var(--red)'    },
@@ -214,14 +214,14 @@ export default function WarzonePage() {
                     </div>
                     <div style={{fontSize:'var(--fs-sm)',color:'var(--muted)',lineHeight:1.55}}>{c.summary}</div>
                     <div style={{display:'flex',flexWrap:'wrap',gap:4,marginTop:6}}>
-                      <span style={{fontSize:'var(--fs-label)',color:'var(--muted)'}}>Since {c.started} Â·</span>
+                      <span style={{fontSize:'var(--fs-label)',color:'var(--muted)'}}>Since {c.started} ·</span>
                       {c.parties.map(p => (
                         <span key={p} style={{fontSize:'var(--fs-label)',background:'var(--raised)',color:'var(--muted)',
                           padding:'1px 5px',borderRadius:2}}>{p}</span>
                       ))}
                     </div>
                   </div>
-                  <span style={{fontSize:'var(--fs-sm)',color:'var(--muted)',flexShrink:0,marginTop:2}}>{isOpen?'â–²':'â–¼'}</span>
+                  <span style={{fontSize:'var(--fs-sm)',color:'var(--muted)',flexShrink:0,marginTop:2}}>{isOpen?'▲':'▼'}</span>
                 </div>
 
                 {isOpen && (
@@ -256,7 +256,7 @@ export default function WarzonePage() {
                     <div className="slbl" style={{marginTop:24}}>
             <span className="slbl-dot" style={{background:"var(--red)"}}/>
             Live Humanitarian & Displacement Tracker
-            <span className="slbl-count">UNHCR Â· OCHA</span>
+            <span className="slbl-count">UNHCR · OCHA</span>
           </div>
           {humLoading ? (
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:10,marginBottom:24}}>
@@ -286,7 +286,7 @@ export default function WarzonePage() {
                     <div key={h.id} style={{background:"var(--surface)",border:"1px solid var(--border)",borderLeft:"3px solid var(--red)",padding:"14px"}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
                         <span style={{fontSize:"var(--fs-md)",fontWeight:700,color:"var(--bright)",fontFamily:"var(--font-sans)"}}>{h.region}</span>
-                        <a href={h.url} target="_blank" rel="noreferrer noopener" referrerPolicy="no-referrer" style={{fontSize:"var(--fs-label)",color:"var(--blue)",textTransform:"uppercase"}}>UNHCR â†—</a>
+                        <a href={h.url} target="_blank" rel="noreferrer noopener" referrerPolicy="no-referrer" style={{fontSize:"var(--fs-label)",color:"var(--blue)",textTransform:"uppercase"}}>UNHCR ↗</a>
                       </div>
                       <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6,marginBottom:8}}>
                         <div style={{background:"var(--raised)",padding:"7px 8px",borderRadius:3}}>
@@ -310,15 +310,15 @@ export default function WarzonePage() {
               {humData?.reports?.length > 0 && (
                 <div style={{background:"var(--surface)",border:"1px solid var(--border)",padding:"12px 14px",marginBottom:28}}>
                   <div style={{fontSize:"var(--fs-label)",fontWeight:700,color:"var(--red)",textTransform:"uppercase",marginBottom:10}}>
-                    ðŸš¨ Latest UN OCHA / ReliefWeb Field Dispatches (Casualties, Displacement & Aid)
+                    🚨 Latest UN OCHA / ReliefWeb Field Dispatches (Casualties, Displacement & Aid)
                   </div>
                   {humData.reports.map(r => (
                     <div key={r.id} style={{padding:"8px 0",borderBottom:"1px solid var(--border)",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}}>
                       <div>
                         <a href={r.url} target="_blank" rel="noreferrer noopener" referrerPolicy="no-referrer" style={{fontSize:"var(--fs-sm)",fontWeight:600,color:"var(--bright)",fontFamily:"var(--font-sans)"}}>{r.title}</a>
-                        <div style={{fontSize:"var(--fs-label)",color:"var(--muted)",marginTop:3}}>{r.country} Â· {r.source} Â· {new Date(r.date).toLocaleDateString()}</div>
+                        <div style={{fontSize:"var(--fs-label)",color:"var(--muted)",marginTop:3}}>{r.country} · {r.source} · {new Date(r.date).toLocaleDateString()}</div>
                       </div>
-                      <a href={r.url} target="_blank" rel="noreferrer noopener" referrerPolicy="no-referrer" style={{fontSize:"var(--fs-label)",color:"var(--blue)",flexShrink:0}}>Report â†—</a>
+                      <a href={r.url} target="_blank" rel="noreferrer noopener" referrerPolicy="no-referrer" style={{fontSize:"var(--fs-label)",color:"var(--blue)",flexShrink:0}}>Report ↗</a>
                     </div>
                   ))}
                 </div>
@@ -344,15 +344,15 @@ export default function WarzonePage() {
             ))}
           </div>
 
-          {/* Live war impact panel â€” moved from Macro */}
+          {/* Live war impact panel — moved from Macro */}
           <div style={{padding:'14px 16px',background:'var(--raised)',border:'1px solid var(--border)',
             borderLeft:'3px solid var(--red)',marginBottom:24}}>
             <div style={{fontSize:'var(--fs-label)',fontWeight:700,letterSpacing:'0.12em',textTransform:'uppercase',
-              color:'var(--red)',marginBottom:12}}>âš  Middle East War â€” Live Market Watch</div>
+              color:'var(--red)',marginBottom:12}}>⚠ Middle East War — Live Market Watch</div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:10}}>
               {[
                 { label:'Crude Brent',    val: qMap['Brent Crude'] ? ('USD ' + qMap['Brent Crude'].price) : 'Live', note:'Live Brent benchmark', col:'var(--red)'    },
-                { label:'INR/USD',        val: qMap['USD/INR'] ? ('â‚¹' + qMap['USD/INR'].price) : 'Live',       note:'Live FX spot rate',    col:'var(--red)'    },
+                { label:'INR/USD',        val: qMap['USD/INR'] ? ('₹' + qMap['USD/INR'].price) : 'Live',       note:'Live FX spot rate',    col:'var(--red)'    },
                 { label:'FII Flows',      val:'Live FII Feed', note:'Tracked via NSE/NSDL feed', col:'var(--red)'    },
                 { label:'Gold (Spot)',    val: qMap['Gold (oz)'] ? ('USD ' + qMap['Gold (oz)'].price) : 'Live',   note:'Safe haven demand',    col:'var(--green)'  },
                 { label:'LPG',            val:'Shortage',  note:'Domestic rationing in place',col:'var(--red)'    },
@@ -386,7 +386,7 @@ export default function WarzonePage() {
         {/* Aside */}
         <div className="shell-aside">
           <div className="widget">
-            <div className="w-head" style={{color:'var(--red)'}}>âš  Conflict Risk Monitor</div>
+            <div className="w-head" style={{color:'var(--red)'}}>⚠ Conflict Risk Monitor</div>
             <div className="w-body" style={{padding:0}}>
               {CONFLICTS.map(c => {
                 const col = statusCols[c.status]||'var(--dim)';
@@ -410,12 +410,12 @@ export default function WarzonePage() {
           </div>
 
           <div className="widget">
-            <div className="w-head">ðŸ›¢ Commodities Watch</div>
+            <div className="w-head">🛢 Commodities Watch</div>
             <div className="w-body" style={{padding:0}}>
               {[
                 { label:'Brent Crude', val: qMap['Brent Crude'] ? ('USD ' + qMap['Brent Crude'].price) : 'Live', note:'Live Brent benchmark', col:'var(--red)'    },
                 { label:'Gold (oz)',   val: qMap['Gold (oz)'] ? ('USD ' + qMap['Gold (oz)'].price) : 'Live',   note:'Safe haven demand',    col:'var(--green)'  },
-                { label:'INR/USD',     val: qMap['USD/INR'] ? ('â‚¹' + qMap['USD/INR'].price) : 'Live',       note:'Live FX spot rate',    col:'var(--red)'    },
+                { label:'INR/USD',     val: qMap['USD/INR'] ? ('₹' + qMap['USD/INR'].price) : 'Live',       note:'Live FX spot rate',    col:'var(--red)'    },
                 { label:'Nat. Gas',    val:'Elevated',  note:'LNG supply at risk',   col:'var(--yellow)' },
               ].map((w,i) => (
                 <div key={i} style={{padding:'8px 12px',borderBottom:'1px solid var(--border)'}}>
@@ -440,4 +440,3 @@ export default function WarzonePage() {
     </Layout>
   );
 }
-

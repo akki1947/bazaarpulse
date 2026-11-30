@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
@@ -38,7 +38,7 @@ export default function GovernmentPage() {
       return a.sourceId === 'gnews-tax-gst' || /\bgst\b|income tax|direct tax|indirect tax|tax collection|\bcbdt\b|\bcbic\b|customs duty|excise|\btds\b|\btcs\b|capital gains|\bltcg\b|\bstcg\b|\bstt\b|taxpayer|\bitr\b/i.test(txt);
     };
 
-    // Strict Ministries filter: executive ministry/cabinet updates ONLY â€” never Budget & Bills
+    // Strict Ministries filter: executive ministry/cabinet updates ONLY — never Budget & Bills
     const isMin = a => {
       if (isBudget(a)) return false;
       const txt = textOf(a);
@@ -98,13 +98,12 @@ export default function GovernmentPage() {
       ),
       E('div', { className: 'shell-aside' },
         E('div', { className: 'widget' },
-          E('div', { className: 'w-head' }, 'ðŸ“‹ Budget & Official Portals'),
+          E('div', { className: 'w-head' }, '📋 Budget & Official Portals'),
           E('div', { className: 'w-body', style: { padding: 0 } },
-            portals.map((b, i) => E('a', { key: i, href: b.href, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, b.name + ' Â· ' + b.full), E('span', { style: { color: 'var(--blue)' } }, 'â†—')))
+            portals.map((b, i) => E('a', { key: i, href: b.href, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, b.name + ' · ' + b.full), E('span', { style: { color: 'var(--blue)' } }, '↗')))
           )
         )
       )
     )
   );
 }
-
