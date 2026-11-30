@@ -7,26 +7,36 @@ const fetcher = url => fetch(url).then(r => r.json());
 const SL = String.fromCharCode(47);
 const PROTO = 'https:' + SL + SL;
 
+// Strip trailing " - Publisher Name" so "India Today" never falsely tags foreign elections as India
+function coreHeadline(title) {
+  return (title || '')
+    .replace(/\s+-\s+[^-]+$/, '')
+    .replace(/^(EXPLAINED|WATCH|LIVE|UPDATE|EXCLUSIVE)\s*[|:-]\s*/i, '')
+    .trim();
+}
+
+const INDIA_SUBJECT_RX = /\b(lok sabha|rajya sabha|vidhan sabha|assembly election|assembly polls|bypoll|bypolls|by-poll|election commission of india|\beci\b|electoral roll|\bsir\b|bihar|maharashtra|bengal|delhi|tamil nadu|kerala|assam|gujarat|karnataka|uttar pradesh|j&k|jammu|kashmir|madras hc|panchayat|municipal polls)\b/i;
+
 const ELEC_TABS = [
-  { id: 'ALL',    label: 'All Results',            rx: null },
-  { id: 'india',  label: 'India State & Bypolls',  rx: /\bindia\b|assembly|vidhan sabha|bypoll|by-poll|state election|municipal|panchayat|maharashtra|bihar|delhi|bengal|tamil nadu|kerala|assam|gujarat|karnataka/i },
-  { id: 'lsrs',   label: 'Lok Sabha & Rajya Sabha',rx: /lok sabha|rajya sabha|general election|parliamentary poll|mp seat|constituency/i },
-  { id: 'global', label: 'Global Elections',       rx: /president|prime minister|parliament|senate|congress|spain|france|uk |us |germany|japan|brazil|canada|china|italy|europe|referendum/i },
-  { id: 'eci',    label: 'ECI & Voter Updates',    rx: /\beci\b|election commission|voter|electoral roll|evm|vvpat|model code|polling|turnout|schedule/i },
+  { id: 'ALL',    label: 'All Results',            fn: () => true },
+  { id: 'india',  label: 'India State & Bypolls',  fn: h => INDIA_SUBJECT_RX.test(h) && !/lok sabha|rajya sabha/i.test(h) },
+  { id: 'lsrs',   label: 'Lok Sabha & Rajya Sabha',fn: h => /lok sabha|rajya sabha|parliamentary poll|mp seat|constituency/i.test(h) },
+  { id: 'global', label: 'Global Elections',       fn: h => !INDIA_SUBJECT_RX.test(h) && /\b(election|elections|poll defeat|poll victory|wins election|vote count|hung parliament|coalition|referendum|senate|midterm|president|prime minister)\b/i.test(h) },
+  { id: 'eci',    label: 'ECI & Voter Updates',    fn: h => /\b(eci|election commission|voter|electoral roll|evm|vvpat|model code|turnout|sir appeals|ssr timeline)\b/i.test(h) },
 ];
 
-// India priority + Top 10 world economies
+// India priority + Top 10 world economies (strictly matched against core headline without publisher suffix)
 const REGIONS = [
-  { id: 'india',   flag: '🇮🇳', region: 'India',          type: 'Assembly / Bypolls / ECI', priority: 1,  rx: /\bindia\b|assembly|vidhan sabha|bypoll|by-poll|maharashtra|bihar|delhi|bengal|tamil nadu|kerala|assam|gujarat|karnataka|\beci\b|election commission/i },
-  { id: 'usa',     flag: '🇺🇸', region: 'United States',  type: 'Federal / Midterm',        priority: 2,  rx: /\bu\.?s\.?\b|\bunited states\b|midterm|senate|congress|white house/i },
-  { id: 'china',   flag: '🇨🇳', region: 'China',          type: 'National People’s Congress',priority: 3, rx: /\bchina\b|chinese|beijing|npc/i },
-  { id: 'germany', flag: '🇩🇪', region: 'Germany',        type: 'Bundestag',                priority: 4,  rx: /\bgermany\b|german|bundestag|merz|scholz/i },
-  { id: 'japan',   flag: '🇯🇵', region: 'Japan',          type: 'Diet / General',           priority: 5,  rx: /\bjapan\b|japanese|ishiba/i },
-  { id: 'uk',      flag: '🇬🇧', region: 'United Kingdom', type: 'Parliamentary',            priority: 6,  rx: /\bu\.?k\.?\b|britain|british|westminster|starmer/i },
-  { id: 'france',  flag: '🇫🇷', region: 'France',         type: 'National Assembly',        priority: 7,  rx: /\bfrance\b|french|macron/i },
-  { id: 'italy',   flag: '🇮🇹', region: 'Italy',          type: 'Parliamentary',            priority: 8,  rx: /\bitaly\b|italian|meloni/i },
-  { id: 'brazil',  flag: '🇧🇷', region: 'Brazil',         type: 'Presidential / Congress',  priority: 9,  rx: /\bbrazil\b|brazilian|lula/i },
-  { id: 'canada',  flag: '🇨🇦', region: 'Canada',         type: 'Federal Election',         priority: 10, rx: /\bcanada\b|canadian|carney|trudeau/i },
+  { id: 'india',   code: 'IND', region: 'India',          type: 'Assembly / Bypolls / ECI',  priority: 1,  rx: INDIA_SUBJECT_RX },
+  { id: 'usa',     code: 'USA', region: 'United States',  type: 'Federal / Midterm',         priority: 2,  rx: /\b(u\.?s\.?\s+election|united states\s+election|midterm|u\.?s\.?\s+senate|congressional\s+election)\b/i },
+  { id: 'china',   code: 'CHN', region: 'China',          type: 'National People’s Congress',priority: 3,  rx: /\b(china\s+election|chinese\s+election|national people's congress)\b/i },
+  { id: 'germany', code: 'DEU', region: 'Germany',        type: 'Bundestag',                 priority: 4,  rx: /\b(germany\s+election|german\s+election|bundestag)\b/i },
+  { id: 'japan',   code: 'JPN', region: 'Japan',          type: 'Diet / General',            priority: 5,  rx: /\b(japan\s+election|japanese\s+election|diet\s+election)\b/i },
+  { id: 'uk',      code: 'GBR', region: 'United Kingdom', type: 'Parliamentary',             priority: 6,  rx: /\b(u\.?k\.?\s+election|british\s+election|westminster\s+election|by-election)\b/i },
+  { id: 'france',  code: 'FRA', region: 'France',         type: 'National Assembly',         priority: 7,  rx: /\b(france\s+election|french\s+election|national assembly\s+election)\b/i },
+  { id: 'italy',   code: 'ITA', region: 'Italy',          type: 'Parliamentary',             priority: 8,  rx: /\b(italy\s+election|italian\s+election|italian\s+referendum)\b/i },
+  { id: 'brazil',  code: 'BRA', region: 'Brazil',         type: 'Presidential / Congress',   priority: 9,  rx: /\b(brazil\s+election|brazilian\s+election)\b/i },
+  { id: 'canada',  code: 'CAN', region: 'Canada',         type: 'Federal Election',          priority: 10, rx: /\b(canada\s+election|canadian\s+election)\b/i },
 ];
 
 const ECI_PORTALS = [
@@ -40,30 +50,25 @@ const ECI_PORTALS = [
 function buildElectionCards(articles) {
   const cards = [];
   for (const reg of REGIONS) {
-    const hit = articles.find(a => reg.rx.test((a.title || '') + ' ' + (a.desc || '')));
+    const hit = articles.find(a => reg.rx.test(coreHeadline(a.title)));
     if (!hit) continue;
-    const rawTitle = (hit.title || '').replace(/^(EXPLAINED|WATCH|LIVE|UPDATE|EXCLUSIVE)\s*[|:-]\s*/i, '').trim();
-    const isLive = /counting|leads|leading|trends|live|underway|voting/i.test(rawTitle);
-    const isDone = /wins|won|victory|defeat|lost|elected|results|verdict|mandate/i.test(rawTitle);
-    const status = isLive ? 'LIVE / COUNTING' : isDone ? 'RESULTS OUT' : 'ACTIVE WATCH';
+    const h = coreHeadline(hit.title);
+    const isLive = /\b(counting|leads|leading|trends|live|underway|voting|bypolls)\b/i.test(h);
+    const isDone = /\b(wins|won|victory|defeat|lost|elected|results|verdict|mandate|hung parliament)\b/i.test(h);
+    const status = isLive ? 'LIVE / COUNTING' : isDone ? 'RESULTS OUT' : 'ECI / SCHEDULE';
 
-    const winMatch = rawTitle.match(/([A-Z][A-Za-z0-9&.\s-]{2,28})\s+(?:wins|won|leads|leading|defeats|sweeps|secures|bags)/i);
-    const lossMatch = rawTitle.match(/([A-Z][A-Za-z0-9&.\s-]{2,24})'s\s+(?:election\s+)?defeat/i);
-    const keyMetric = winMatch
-      ? winMatch.at(0).trim()
-      : lossMatch
-        ? lossMatch.at(1).trim() + ' Defeat'
-        : rawTitle.split(/[-|–:]/).at(0).slice(0, 42).trim();
-
+    // Clean concise summary label without mid-word apostrophe cuts
+    const cleanSnippet = h.length > 54 ? h.slice(0, 52).replace(/\s+\S*$/, '') + '…' : h;
     const dateStr = hit.pub ? new Date(hit.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Latest';
+
     cards.push({
       id: reg.id,
-      flag: reg.flag,
+      code: reg.code,
       region: reg.region,
       type: reg.type,
       priority: reg.priority,
       status,
-      keyMetric,
+      keyMetric: cleanSnippet,
       dateStr,
       source: hit.source,
       link: hit.link,
@@ -80,11 +85,9 @@ export default function ElectionsPage() {
   const elecBase = useMemo(() => {
     return articles.filter(a => {
       if (a.sourceId === 'gnews-budget-bills' || a.source === 'Union Budget & Parliament Bills') return false;
-      // Strictly exclude Budget & Parliament Bills stream items from Elections
-      if (a.sourceId === 'gnews-budget-bills' || a.source === 'Union Budget & Parliament Bills') return false;
+      const h = coreHeadline(a.title);
       if (['gnews-elections-india', 'gnews-elections-global'].includes(a.sourceId)) return true;
-      const txt = (a.title || '') + ' ' + (a.desc || '');
-      return /\belection\b|\belections\b|election result|vote count|counting of votes|bypoll|by-poll|\beci\b|election commission|wins election|poll defeat|poll victory|voter turnout/i.test(txt);
+      return /\b(election|elections|election result|vote count|counting of votes|bypoll|bypolls|by-poll|eci|election commission|wins election|poll defeat|poll victory|voter turnout|hung parliament)\b/i.test(h);
     });
   }, [articles]);
 
@@ -93,7 +96,7 @@ export default function ElectionsPage() {
   const counts = useMemo(() => {
     const c = { ALL: elecBase.length };
     for (const t of ELEC_TABS.slice(1)) {
-      c[t.id] = elecBase.filter(a => t.rx.test((a.title || '') + ' ' + (a.desc || ''))).length;
+      c[t.id] = elecBase.filter(a => t.fn(coreHeadline(a.title))).length;
     }
     return c;
   }, [elecBase]);
@@ -101,7 +104,7 @@ export default function ElectionsPage() {
   const filtered = useMemo(() => {
     if (tab === 'ALL') return elecBase;
     const def = ELEC_TABS.find(t => t.id === tab);
-    return def?.rx ? elecBase.filter(a => def.rx.test((a.title || '') + ' ' + (a.desc || ''))) : elecBase;
+    return def ? elecBase.filter(a => def.fn(coreHeadline(a.title))) : elecBase;
   }, [elecBase, tab]);
 
   const statusCol = st => st === 'LIVE / COUNTING' ? 'var(--green)' : st === 'RESULTS OUT' ? 'var(--blue)' : 'var(--yellow)';
@@ -113,12 +116,12 @@ export default function ElectionsPage() {
         E('div', { className: 'slbl' },
           E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
           'Ongoing & Recent Elections',
-          E('span', { className: 'slbl-count' }, scoreboardCards.length + ' countries')
+          E('span', { className: 'slbl-count' }, scoreboardCards.length + ' active')
         ),
         isLoading
           ? E('div', { className: 'skel', style: { height: 110, marginBottom: 20 } })
           : scoreboardCards.length > 0
-            ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(235px,1fr))', gap: 10, marginBottom: 24 } },
+            ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 10, marginBottom: 24 } },
                 scoreboardCards.map(c => E('a', {
                   key: c.id,
                   href: c.link,
@@ -133,21 +136,23 @@ export default function ElectionsPage() {
                   }
                 },
                   E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 } },
-                    E('span', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', fontFamily: 'var(--font-sans)' } }, c.flag + ' ' + c.region),
+                    E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', fontFamily: 'var(--font-sans)' } },
+                      E('span', { style: { fontSize: 'var(--fs-label)', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--blue)', background: 'rgba(88,166,255,0.12)', border: '1px solid rgba(88,166,255,0.35)', padding: '1px 5px', borderRadius: 2 } }, c.code),
+                      c.region
+                    ),
                     E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, color: statusCol(c.status), border: '1px solid ' + statusCol(c.status), padding: '1px 5px', borderRadius: 2, whiteSpace: 'nowrap' } }, c.status)
                   ),
                   E('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)', fontFamily: 'var(--font-mono)', marginBottom: 6 } }, c.type),
-                  E('div', { style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--yellow)', fontFamily: 'var(--font-mono)', marginBottom: 8 } }, c.keyMetric),
+                  E('div', { style: { fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--bright)', lineHeight: 1.4, marginBottom: 8 } }, c.keyMetric),
                   E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-label)', color: 'var(--muted)', paddingTop: 6, borderTop: '1px solid var(--border)' } },
                     E('span', null, '📅 ' + c.dateStr),
                     E('span', { style: { color: 'var(--blue)' } }, c.source + ' ↗')
                   )
                 ))
               )
-            : E('div', { style: { padding: 16, background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginBottom: 20 } }, 'No active election scoreboard entries in current feed window — verify directly on results.eci.gov.in.'),
-
-        E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }), 'Election Coverage & Counting Feed', E('span', { className: 'slbl-count' }, filtered.length + ' reports')),
-        E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
+: E('div', { style: { padding: 16, background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginBottom: 20 } }, 'No active election scoreboard entries in current feed window — verify directly on results.eci.gov.in.'),
+E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }), 'Election Coverage & Counting Feed', E('span', { className: 'slbl-count' }, filtered.length + ' reports')),
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 ELEC_TABS.map(t => E('button', { key: t.id, onClick: () => setTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id), className: 'fchip ' + (tab === t.id ? 'on' : '') }, t.label + ' (' + (counts[t.id] || 0) + ')'))
 ),
 isLoading
