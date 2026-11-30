@@ -118,10 +118,10 @@ function getOngoingNationalPolls(articles) {
 export default function ElectionsPage() {
 const [tab, setTab] = useState('ALL');
 const [fallbackArticles, setFallbackArticles] = useState(null);
-const { data, error, isLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+const { data, error, isLoading } = useSWR('/api/feed?stream=elections', fetcher, { revalidateOnFocus: false });
 useEffect(() => {
 if (!isLoading && Array.isArray(data?.articles) && data.articles.length === 0 && !fallbackArticles) {
-fetch('/api/feed?refresh=1').then(r => r.json()).then(d => {
+fetch('/api/feed').then(r => r.json()).then(d => {
 if (Array.isArray(d?.articles) && d.articles.length > 0) setFallbackArticles(d.articles);
 }).catch(() => {});
 }
@@ -215,4 +215,5 @@ ECI_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 
 )
 );
 }
+
 

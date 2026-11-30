@@ -26,7 +26,7 @@ function parseDate(raw) {
 
 async function fetchFeed(src, debugObj = null) {
   const ctrl = new AbortController();
-  const t    = setTimeout(() => ctrl.abort(), 12000);
+  const t    = setTimeout(() => ctrl.abort(), 5000);
   try {
     const res = await fetch(src.url, {
       signal: ctrl.signal,
@@ -131,6 +131,24 @@ export default async function handler(req, res) {
 
   const now = Date.now();
 
+  if (req.query.stream === 'elections') {
+    const elecSources = sources.sources.filter(s => ['gnews-elections-india', 'gnews-elections-global'].includes(s.id));
+    const results = await Promise.allSettled(elecSources.map(s => fetchFeed(s)));
+    const seen = new Set();
+    const articles = results
+      .filter(r => r.status === 'fulfilled')
+      .flatMap(r => r.value)
+      .filter(Boolean)
+      .sort((a, b) => new Date(b.pub) - new Date(a.pub))
+      .filter(a => {
+        const k = a.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    return res.json({ ok: true, stream: 'elections', count: articles.length, articles });
+  }
+
   if (req.query.debug === '1') {
     const src = sources.sources.find(s => s.id === req.query.src);
     if (!src) return res.json({ sources: sources.sources.map(s => ({id:s.id, priority:s.priority})) });
@@ -167,4 +185,5 @@ export default async function handler(req, res) {
 }
 
 export const config = { api: { responseLimit:'8mb' } };
+
 
