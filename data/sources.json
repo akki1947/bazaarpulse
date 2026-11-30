@@ -9,6 +9,13 @@
       "priority": 1
     },
     {
+      "id": "gnews-tax-gst",
+      "name": "Tax, CBDT & GST Desk",
+      "url": "https://news.google.com/rss/search?q=%22GST%22+OR+%22Income+Tax%22+OR+%22CBDT%22+OR+%22CBIC%22+India&hl=en-IN&gl=IN&ceid=IN:en",
+      "lang": "en",
+      "priority": 1
+    },
+    {
       "id": "gnews-budget-bills",
       "name": "Union Budget & Parliament Bills",
       "url": "https://news.google.com/rss/search?q=%22Union+Budget%22+OR+%22Finance+Bill%22+OR+%22Lok+Sabha%22+bill+OR+%22Rajya+Sabha%22+bill+India&hl=en-IN&gl=IN&ceid=IN:en",

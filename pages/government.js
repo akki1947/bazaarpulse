@@ -14,11 +14,37 @@ export default function GovernmentPage() {
   const articles = data?.articles || [];
 
   const streams = useMemo(() => {
-    const isRbi    = a => /\brbi\b|repo rate|monetary policy|mpc|governor|crr|slr/i.test((a.title || '') + ' ' + (a.desc || ''));
-    const isSebi   = a => /\bsebi\b|ipo|f&o|margin|mutual fund|amfi|insider|regulator/i.test((a.title || '') + ' ' + (a.desc || ''));
-    const isBudget = a => a.sourceId === 'gnews-budget-bills' || /union budget|budget session|finance bill|\bbill\b|parliament|lok sabha|rajya sabha|ordinance|amendment|standing committee|legislative|prs/i.test((a.title || '') + ' ' + (a.desc || ''));
-    const isTax    = a => /\bgst\b|income tax|direct tax|indirect tax|tax collection|cbdt|cbic|customs duty|excise|tds|tcs|capital gains|ltcg|stcg|stt/i.test((a.title || '') + ' ' + (a.desc || ''));
-    const isMin    = a => a.category === 'government' || /ministry|cabinet|pli|centre|govt policy|dpiit|mca/i.test((a.title || '') + ' ' + (a.desc || ''));
+    const textOf = a => (a.title || '') + ' ' + (a.desc || '');
+
+    const isRbi = a => /\brbi\b|repo rate|monetary policy|\bmpc\b|rbi governor|\bcrr\b|\bslr\b/i.test(textOf(a));
+
+    // Strict SEBI regulatory filter: must explicitly involve SEBI/chairman AND regulatory/policy action, never stock picks or MF scheme launches
+    const isSebi = a => {
+      const txt = textOf(a);
+      if (!/\bsebi\b|tuhin kanta pandey|tk pandey|sebi chief|sebi chairman/i.test(txt)) return false;
+      if (/stocks to buy|share price|target price|files draft documents|files sid|receives sebi nod|gets sebi approval|among \d+ companies to receive sebi/i.test(txt)) return false;
+      return /\bsebi\b/i.test(a.title || '');
+    };
+
+    // Strict Budget & Parliamentary Bills filter
+    const isBudget = a => {
+      const txt = textOf(a);
+      return a.sourceId === 'gnews-budget-bills' || /union budget|budget session|finance bill|\bbill\b|parliament|lok sabha|rajya sabha|ordinance|amendment|standing committee|legislative|\bprs\b/i.test(txt);
+    };
+
+    // Strict Tax & GST filter
+    const isTax = a => {
+      const txt = textOf(a);
+      return a.sourceId === 'gnews-tax-gst' || /\bgst\b|income tax|direct tax|indirect tax|tax collection|\bcbdt\b|\bcbic\b|customs duty|excise|\btds\b|\btcs\b|capital gains|\bltcg\b|\bstcg\b|\bstt\b|taxpayer|\bitr\b/i.test(txt);
+    };
+
+    // Strict Ministries filter: executive ministry/cabinet updates ONLY — never Budget & Bills
+    const isMin = a => {
+      if (isBudget(a)) return false;
+      const txt = textOf(a);
+      return /ministry of|union minister|cabinet approves|cabinet committee|\bpli\b|\bdpiit\b|\bmca\b|\bfinmin\b|\bpib\b|commerce ministry|defence ministry|railways ministry|it ministry|meity/i.test(txt);
+    };
+
     const all = articles.filter(a => isRbi(a) || isSebi(a) || isBudget(a) || isMin(a) || isTax(a));
     return {
       all,

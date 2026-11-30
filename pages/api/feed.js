@@ -110,8 +110,9 @@ async function buildFeed() {
   const reservedIpo = all.filter(a => ipoIds.has(a.sourceId)).slice(0, 32);
   const leaderIds = new Set(['gnews-leaders-social', 'gnews-leaders-interviews', 'gnews-leaders-speeches']);
   const reservedLeaders = all.filter(a => leaderIds.has(a.sourceId)).slice(0, 36);
-  const reservedBudget = all.filter(a => a.sourceId === 'gnews-budget-bills').slice(0, 15);
-  const rest = all.filter(a => !ipoIds.has(a.sourceId) && !leaderIds.has(a.sourceId) && a.sourceId !== 'gnews-budget-bills').slice(0, 135);
+  const govtIds = new Set(['gnews-budget-bills', 'gnews-tax-gst']);
+  const reservedBudget = all.filter(a => govtIds.has(a.sourceId)).slice(0, 26);
+  const rest = all.filter(a => !ipoIds.has(a.sourceId) && !leaderIds.has(a.sourceId) && !govtIds.has(a.sourceId)).slice(0, 135);
   return [...reservedIpo, ...reservedLeaders, ...reservedBudget, ...rest].sort((a, b) => new Date(b.pub) - new Date(a.pub));
 
 }
