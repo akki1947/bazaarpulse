@@ -9,6 +9,13 @@
       "priority": 1
     },
     {
+      "id": "gnews-budget-bills",
+      "name": "Union Budget & Parliament Bills",
+      "url": "https://news.google.com/rss/search?q=%22Union+Budget%22+OR+%22Finance+Bill%22+OR+%22Lok+Sabha%22+bill+OR+%22Rajya+Sabha%22+bill+India&hl=en-IN&gl=IN&ceid=IN:en",
+      "lang": "en",
+      "priority": 1
+    },
+    {
       "id": "gnews-leaders-social",
       "name": "World Leaders Social Posts",
       "url": "https://news.google.com/rss/search?q=%22posted+on+X%22+OR+%22posts+on+X%22+OR+%22Truth+Social%22+OR+tweeted+Modi+OR+Trump+OR+Macron+OR+Starmer&hl=en-IN&gl=IN&ceid=IN:en",
