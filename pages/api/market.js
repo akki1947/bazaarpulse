@@ -1,9 +1,11 @@
+﻿const { safeFetch, pacedMap } = require('../../lib/safeFetch');
+
 let memCache = { data: null, ts: 0 };
-const MEM_TTL = 5 * 60 * 1000;
+const MEM_TTL = 10 * 60 * 1000;
 const u = (h, p) => 'https:/' + '/' + h + p;
 
 async function fetchForexFree() {
-  const res = await fetch(u('api.frankfurter.app', '/latest?from=USD&to=INR,EUR,GBP'), { signal: AbortSignal.timeout(7000) });
+  const res = await safeFetch(u('api.frankfurter.app', '/latest?from=USD&to=INR,EUR,GBP'), { timeout: 6500 });
   if (!res.ok) throw new Error('ECB ' + res.status);
   const d = await res.json();
   const inr = d?.rates?.INR;
@@ -17,18 +19,18 @@ async function fetchForexFree() {
 
 async function fetchMetalsFree() {
   const metals = [{ sym: 'XAU', name: 'Gold (oz)' }, { sym: 'XAG', name: 'Silver (oz)' }];
-  const out = await Promise.allSettled(metals.map(async m => {
-    const res = await fetch(u('://gold-api.com', '/price/' + m.sym), { signal: AbortSignal.timeout(7000) });
+  const out = await pacedMap(metals, async m => {
+    const res = await safeFetch(u('://gold-api.com', '/price/' + m.sym), { timeout: 6500 });
     if (!res.ok) throw new Error('GoldAPI ' + res.status);
     const d = await res.json();
     if (!d?.price) throw new Error('No price');
     return { name: m.name, type: 'commodity', price: Number(Number(d.price).toFixed(2)), change: 0, changePct: 0, up: true, source: 'gold-api' };
-  }));
+  }, 2, 200);
   return out.filter(r => r.status === 'fulfilled').map(r => r.value);
 }
 
 async function fetchKrakenCrypto() {
-  const res = await fetch(u('api.kraken.com', '/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD'), { signal: AbortSignal.timeout(7000) });
+  const res = await safeFetch(u('://kraken.com', '/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD'), { timeout: 6500 });
   if (!res.ok) throw new Error('Kraken ' + res.status);
   const json = await res.json();
   const r = json?.result || {};
@@ -43,9 +45,8 @@ async function fetchKrakenCrypto() {
 }
 
 async function fetchYahooChart(item) {
-  const res = await fetch(u('://yahoo.com', '/v8/finance/chart/' + encodeURIComponent(item.sym) + '?interval=1d&range=2d'), {
-    signal: AbortSignal.timeout(7000),
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+  const res = await safeFetch(u('://yahoo.com', '/v8/finance/chart/' + encodeURIComponent(item.sym) + '?interval=1d&range=2d'), {
+    timeout: 6500,
   });
   if (!res.ok) throw new Error('Yahoo ' + res.status);
   const json = await res.json();
@@ -74,33 +75,39 @@ async function fetchAllFree(errors = []) {
     { sym: '^NSEI',    name: 'NIFTY 50',    type: 'index'     },
     { sym: '^BSESN',   name: 'SENSEX',      type: 'index'     },
     { sym: '^NSEBANK', name: 'NIFTY Bank',  type: 'index'     },
+    { sym: '^CNXIT',   name: 'NIFTY IT',    type: 'index'     },
     { sym: '^GSPC',    name: 'S&P 500',     type: 'index'     },
     { sym: '^IXIC',    name: 'NASDAQ',      type: 'index'     },
-    { sym: 'BZ=F',     name: 'Brent Crude', type: 'commodity' },
+    { sym: 'BZ=F',     name: 'Crude Brent', type: 'commodity' },
   ];
   const [idxRes, forex, metals, crypto] = await Promise.all([
-    Promise.allSettled(indicesList.map(fetchYahooChart)),
+    pacedMap(indicesList, fetchYahooChart, 2, 260),
     fetchForexFree().catch(e => { errors.push('forex: ' + e.message); return []; }),
     fetchMetalsFree().catch(e => { errors.push('metals: ' + e.message); return []; }),
     fetchKrakenCrypto().catch(e => { errors.push('crypto: ' + e.message); return []; }),
   ]);
-  const indices = idxRes.filter((r, i) => { if (r.status === 'rejected') errors.push(indicesList.at(i).name + ': ' + r.reason?.message); return r.status === 'fulfilled'; }).map(r => r.value);
+  const indices = idxRes.filter((r, i) => {
+    if (r.status === 'rejected') errors.push(indicesList.at(i).name + ': ' + r.reason?.message);
+    return r.status === 'fulfilled';
+  }).map(r => r.value);
+
   const quotes = [...indices, ...forex, ...metals, ...crypto];
   return { quotes, session: getSession(), fetched: new Date().toISOString(), meta: { loaded: quotes.length } };
 }
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800');
   const now = Date.now();
   const errors = [];
   if (req.query.refresh === '1' || req.query.debug === '1') {
     const data = await fetchAllFree(errors);
     if (data.quotes.length > 0) memCache = { data, ts: now };
-    return res.json({ ok: true, refreshed: true, errors, ...data });
+    return res.json({ ok: true, refreshed: true, errors, ...(data.quotes.length ? data : (memCache.data || data)) });
   }
   if (memCache.data && now - memCache.ts < MEM_TTL) return res.json({ ok: true, cached: true, ...memCache.data });
   const data = await fetchAllFree(errors);
   if (data.quotes.length > 0) memCache = { data, ts: now };
-  return res.json({ ok: true, cached: false, errors: data.quotes.length ? [] : errors, ...data });
+  const payload = data.quotes.length > 0 ? data : (memCache.data || data);
+  return res.json({ ok: true, cached: false, errors: payload.quotes.length ? [] : errors, ...payload });
 }

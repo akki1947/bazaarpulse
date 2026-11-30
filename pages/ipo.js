@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
@@ -52,16 +52,16 @@ function extractCompanyIpos(articles) {
     const full = title + ' ' + (a.desc || '');
     if (POLICY_NOISE_RX.test(title)) continue;
 
-    const bandMatch = full.match(/(?:price\s*band|priced\s*at|at)\s*(?:of|:)?\s*(?:rs\.?|₹)\s*([\d,]+(?:\s*(?:-|to|–)\s*(?:rs\.?|₹)?\s*[\d,]+)?)/i);
+    const bandMatch = full.match(/(?:price\s*band|priced\s*at|at)\s*(?:of|:)?\s*(?:rs\.?|â‚¹)\s*([\d,]+(?:\s*(?:-|to|â€“)\s*(?:rs\.?|â‚¹)?\s*[\d,]+)?)/i);
     const hasSebiNod = /sebi nod|sebi approval|gets sebi|receives sebi|drhp/i.test(full);
     const priceBand = bandMatch
-      ? '₹' + bandMatch.at(1).replace(/rs\.?|₹/gi, '').replace(/\s*to\s*/gi, '–').replace(/\s+/g, '')
+      ? 'â‚¹' + bandMatch.at(1).replace(/rs\.?|â‚¹/gi, '').replace(/\s*to\s*/gi, 'â€“').replace(/\s+/g, '')
       : hasSebiNod ? 'SEBI Approved' : 'TBA';
 
-    const gmpMatch = full.match(/(?:gmp|grey market premium)[^0-9₹+-]{0,25}([+-]?\s*(?:rs\.?|₹)\s*[\d,]+|[+-]?\s*\d+(?:\.\d+)?\s*%)/i);
-    const gmpVal = gmpMatch ? gmpMatch.at(1).replace(/rs\.?/gi, '₹').replace(/\s+/g, '') : null;
+    const gmpMatch = full.match(/(?:gmp|grey market premium)[^0-9â‚¹+-]{0,25}([+-]?\s*(?:rs\.?|â‚¹)\s*[\d,]+|[+-]?\s*\d+(?:\.\d+)?\s*%)/i);
+    const gmpVal = gmpMatch ? gmpMatch.at(1).replace(/rs\.?/gi, 'â‚¹').replace(/\s+/g, '') : null;
 
-    const dateMatch = full.match(/(?:opens?\s*(?:on)?|from|closes?\s*(?:on)?|listing\s*(?:on)?|between)\s*([A-Z][a-z]{2,8}\s+\d{1,2}(?:\s*(?:-|to|–)\s*(?:[A-Z][a-z]{2,8}\s+)?\d{1,2})?|\d{1,2}\s+[A-Z][a-z]{2,8})/i);
+    const dateMatch = full.match(/(?:opens?\s*(?:on)?|from|closes?\s*(?:on)?|listing\s*(?:on)?|between)\s*([A-Z][a-z]{2,8}\s+\d{1,2}(?:\s*(?:-|to|â€“)\s*(?:[A-Z][a-z]{2,8}\s+)?\d{1,2})?|\d{1,2}\s+[A-Z][a-z]{2,8})/i);
     const pubDate = a.pub ? new Date(a.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : 'TBA';
     const issueDate = dateMatch ? dateMatch.at(1).trim() : (hasSebiNod ? 'DRHP Filed (' + pubDate + ')' : pubDate);
     const segment = /\bsme\b|nse emerge|bse sme/i.test(full) ? 'SME' : 'Mainboard';
@@ -76,7 +76,7 @@ function extractCompanyIpos(articles) {
 
     // Pattern 2: "IPO Update: X issue to open...; Y, Z to debut"
     if (/ipo update:/i.test(title)) {
-      const parts = title.replace(/^ipo update:\s*/i, '').split(/[;–-]/);
+      const parts = title.replace(/^ipo update:\s*/i, '').split(/[;â€“-]/);
       for (const p of parts) {
         const openM = p.match(/([A-Z][A-Za-z0-9&.'\s]+?)\s+(?:issue|ipo)\s+to\s+open/i);
         if (openM) pushCompany(openM.at(1), 'ONGOING', 'Opens ' + pubDate, priceBand, gmpVal, segment, a.link);
@@ -167,7 +167,7 @@ export default function IpoPage() {
   return E(Layout, { title: 'IPO & Primary Market', desc: 'Ongoing, Upcoming & Listed company IPOs with price bands, SME issues, and live GMP updates' },
     E('div', { className: 'shell' },
       E('div', { className: 'shell-main' },
-        E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }), 'Company IPO Tracker (Ongoing · Upcoming · Listed)', E('span', { className: 'slbl-count' }, visibleList.length + ' issues')),
+        E('div', { className: 'slbl' }, E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }), 'Company IPO Tracker (Ongoing Â· Upcoming Â· Listed)', E('span', { className: 'slbl-count' }, visibleList.length + ' issues')),
         E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 } },
 ['ALL', 'ONGOING', 'UPCOMING', 'LISTED'].map(st => E('button', { key: st, onClick: () => setStatusFilter(st), className: 'fchip ' + (statusFilter === st ? 'on' : '') }, st === 'ALL' ? 'All (' + structuredList.length + ')' : st + ' (' + structuredList.filter(x => x.status === st).length + ')'))
 ),
@@ -179,11 +179,11 @@ E('span', null, 'WINDOW / STAGE'),
 E('span', null, 'PRICE BAND'),
 E('span', { style: { textAlign: 'right' } }, 'STATUS')
 ),
-isLoading ? E('div', { className: 'skel', style: { height: 110 } }) : visibleList.length > 0 ? visibleList.map((r, i) => E('a', { key: r.id, href: r.link, target: '_blank', rel: 'noopener noreferrer', style: { display: 'grid', gridTemplateColumns: '2fr 0.75fr 1.1fr 1fr 0.85fr', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: !(i >= visibleList.length - 1) ? '1px solid var(--border)' : 'none', fontSize: 'var(--fs-xs)' } },
-E('span', { style: { fontWeight: 700, color: 'var(--bright)', fontFamily: 'var(--font-sans)' } }, r.name + (r.gmpVal ? ' · GMP ' + r.gmpVal : '') + ' ↗'),
+isLoading ? E('div', { className: 'skel', style: { height: 110 } }) : visibleList.length > 0 ? visibleList.map((r, i) => E('a', { key: r.id, href: r.link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { display: 'grid', gridTemplateColumns: '2fr 0.75fr 1.1fr 1fr 0.85fr', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: !(i >= visibleList.length - 1) ? '1px solid var(--border)' : 'none', fontSize: 'var(--fs-xs)' } },
+E('span', { style: { fontWeight: 700, color: 'var(--bright)', fontFamily: 'var(--font-sans)' } }, r.name + (r.gmpVal ? ' Â· GMP ' + r.gmpVal : '') + ' â†—'),
 E('span', { style: { fontSize: 'var(--fs-label)', color: r.segment === 'SME' ? 'var(--cyan)' : 'var(--muted)', fontFamily: 'var(--font-mono)', fontWeight: r.segment === 'SME' ? 700 : 400 } }, r.segment),
 E('span', { style: { color: 'var(--body)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-label)' } }, r.issueDate),
-E('span', { style: { color: r.priceBand.startsWith('₹') ? 'var(--yellow)' : 'var(--cyan)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-label)', fontWeight: 700 } }, r.priceBand),
+E('span', { style: { color: r.priceBand.startsWith('â‚¹') ? 'var(--yellow)' : 'var(--cyan)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-label)', fontWeight: 700 } }, r.priceBand),
 E('span', { style: { textAlign: 'right' } }, E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, color: badgeCol(r.status), border: '1px solid ' + badgeCol(r.status), padding: '2px 6px', borderRadius: 2 } }, r.status))
 )) : E('div', { style: { padding: 18, color: 'var(--muted)', fontSize: 'var(--fs-xs)' } }, 'No matching issues in this status window.')
 ),
@@ -192,7 +192,7 @@ E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 
 FEED_TABS.map(t => E('button', { key: t.id, onClick: () => setTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id), className: 'fchip ' + (tab === t.id ? 'on' : '') }, t.label + ' (' + (counts[t.id] || 0) + ')'))
 ),
 tab === 'gmp' && gmpIssues.length > 0 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 8, marginBottom: 16 } },
-gmpIssues.map(g => E('a', { key: g.id, href: g.link, target: 'blank', rel: 'noopener noreferrer', style: { background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '3px solid var(--green)', padding: '10px 12px' } },
+gmpIssues.map(g => E('a', { key: g.id, href: g.link, target: 'blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '3px solid var(--green)', padding: '10px 12px' } },
 E('div', { style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', marginBottom: 4 } }, g.name),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-label)', fontFamily: 'var(--font-mono)' } },
 E('span', { style: { color: 'var(--green)', fontWeight: 700 } }, 'Current GMP: ' + g.gmpVal),
@@ -204,15 +204,15 @@ isLoading ? Array.from({ length: 4 }).map((item, i) => E('div', { key: i, classN
 ),
 E('div', { className: 'shell-aside' },
 E('div', { className: 'widget' },
-E('div', { className: 'w-head' }, '📊 Segments'),
+E('div', { className: 'w-head' }, 'ðŸ“Š Segments'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 FEED_TABS.slice(1).map(t => E('div', { key: t.id, className: 'aside-row ' + (tab === t.id ? 'active' : ''), onClick: () => setTab(prev => prev === t.id ? 'ALL' : t.id), style: { padding: '8px 12px', margin: 0 } }, E('span', null, t.label), E('span', null, counts[t.id] || 0)))
 )
 ),
 E('div', { className: 'widget' },
-E('div', { className: 'w-head' }, '🔗 IPO Official Portals'),
+E('div', { className: 'w-head' }, 'ðŸ”— IPO Official Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
-IPO_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 'noopener noreferrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, p.name), E('span', { style: { color: 'var(--blue)' } }, '↗')))
+IPO_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, p.name), E('span', { style: { color: 'var(--blue)' } }, 'â†—')))
 )
 )
 )

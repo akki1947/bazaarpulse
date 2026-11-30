@@ -237,7 +237,7 @@ isLoading
 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10, marginBottom: 22 } }, Array.from({ length: 2 }).map((_, i) => E('div', { key: i, className: 'skel', style: { height: 82, borderRadius: 6 } })))
 : recentWinners.length > 0
 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10, marginBottom: 22 } },
-recentWinners.map(w => E('a', { key: w.id, href: w.link, target: 'blank', rel: 'noopener noreferrer', style: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid var(--green)', borderRadius: 6, padding: '12px 14px', textDecoration: 'none' } },
+recentWinners.map(w => E('a', { key: w.id, href: w.link, target: 'blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid var(--green)', borderRadius: 6, padding: '12px 14px', textDecoration: 'none' } },
 E('div', { style: { fontSize: 'var(--fs-label)', fontWeight: 600, letterSpacing: '0.04em', color: 'var(--muted)', fontFamily: 'var(--font-mono)', marginBottom: 4 } }, (w.flag + ' ' + w.country).toUpperCase()),
 E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', lineHeight: 1.3, marginBottom: 4, fontFamily: 'var(--font-sans)' } }, w.winner),
 E('div', { style: { fontSize: 'var(--fs-label)', fontWeight: 600, color: 'var(--yellow)', fontFamily: 'var(--font-mono)' } }, w.party)
@@ -249,7 +249,7 @@ isLoading
 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10, marginBottom: 24 } }, Array.from({ length: 2 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 82, borderRadius: 6 } })))
 : ongoingPolls.length > 0
 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10, marginBottom: 24 } },
-ongoingPolls.map(o => E('a', { key: o.id, href: o.link, target: 'blank', rel: 'noopener noreferrer', style: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid var(--blue)', borderRadius: 6, padding: '12px 14px', textDecoration: 'none' } },
+ongoingPolls.map(o => E('a', { key: o.id, href: o.link, target: 'blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid var(--blue)', borderRadius: 6, padding: '12px 14px', textDecoration: 'none' } },
 E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', fontFamily: 'var(--font-sans)', marginBottom: 4 } }, o.flag + ' ' + o.country),
 E('div', { style: { fontSize: 'var(--fs-label)', fontWeight: 600, color: 'var(--green)', fontFamily: 'var(--font-mono)', marginBottom: 3 } }, 'Date: ' + o.date),
 E('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)', fontFamily: 'var(--font-mono)' } }, o.incumbent)
@@ -278,13 +278,14 @@ FEED_TABS.slice(1).map(t => E('div', { key: t.id, className: 'aside-row ' + (tab
 E('div', { className: 'widget' },
 E('div', { className: 'w-head' }, 'Official ECI Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
-ECI_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 'noopener noreferrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, p.name + ' · ' + p.desc), E('span', { style: { color: 'var(--blue)' } }, '↗')))
+ECI_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, p.name + ' · ' + p.desc), E('span', { style: { color: 'var(--blue)' } }, '↗')))
 )
 )
 )
 )
 );
 }
+
 
 
 

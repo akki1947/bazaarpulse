@@ -1,3 +1,5 @@
+﻿const { safeFetch } = require('../../lib/safeFetch');
+
 let cache = { data: null, ts: 0 };
 const TTL = 72 * 60 * 60 * 1000;
 
@@ -15,7 +17,7 @@ async function fetchUnhcrTotals() {
 
   for (const yr of [currentYear - 1, currentYear - 2]) {
     const url = ['https:/', 'api.unhcr.org', 'population', 'v1', 'population', '?limit=300&year=' + yr + '&coo_all=true'].join('/');
-    const res = await fetch(url, { signal: AbortSignal.timeout(9000) });
+    const res = await safeFetch(url, { timeout: 9000 });
     if (res.ok) {
       const json = await res.json();
       if (json?.items?.length > 10) {
@@ -76,7 +78,7 @@ async function fetchUnhcrTotals() {
 
 async function fetchReliefWebReports() {
   const url = ['https:/', 'api.reliefweb.int', 'v2', 'reports?appname=bazaarpulse&limit=6&preset=latest&query[value]=casualties+OR+killed+OR+displaced+OR+humanitarian'].join('/');
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  const res = await safeFetch(url, { timeout: 8000 });
   if (!res.ok) throw new Error('ReliefWeb ' + res.status);
   const json = await res.json();
   return (json?.data || []).map(item => ({
