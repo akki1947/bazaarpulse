@@ -9,6 +9,20 @@
       "priority": 1
     },
     {
+      "id": "gnews-elections-global",
+      "name": "Global Election Results",
+      "url": "https://news.google.com/rss/search?q=%22election+results%22+OR+%22wins+election%22+OR+%22vote+count%22+parliament+OR+president&hl=en-IN&gl=IN&ceid=IN:en",
+      "lang": "en",
+      "priority": 1
+    },
+    {
+      "id": "gnews-elections-india",
+      "name": "India Election Results & ECI",
+      "url": "https://news.google.com/rss/search?q=%22election+results%22+OR+%22Election+Commission%22+OR+bypoll+OR+%22assembly+election%22+India&hl=en-IN&gl=IN&ceid=IN:en",
+      "lang": "en",
+      "priority": 1
+    },
+    {
       "id": "gnews-tax-gst",
       "name": "Tax, CBDT & GST Desk",
       "url": "https://news.google.com/rss/search?q=%22GST%22+OR+%22Income+Tax%22+OR+%22CBDT%22+OR+%22CBIC%22+India&hl=en-IN&gl=IN&ceid=IN:en",

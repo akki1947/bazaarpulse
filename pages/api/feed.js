@@ -110,13 +110,18 @@ async function buildFeed() {
   const reservedIpo = all.filter(a => ipoIds.has(a.sourceId)).slice(0, 32);
   const leaderIds = new Set(['gnews-leaders-social', 'gnews-leaders-interviews', 'gnews-leaders-speeches']);
   const reservedLeaders = all.filter(a => leaderIds.has(a.sourceId)).slice(0, 36);
+  const elecIds = new Set(['gnews-elections-india', 'gnews-elections-global']);
+  const reservedElections = [
+    ...all.filter(a => a.sourceId === 'gnews-elections-india').slice(0, 12),
+    ...all.filter(a => a.sourceId === 'gnews-elections-global').slice(0, 10),
+  ];
   const govtIds = new Set(['gnews-budget-bills', 'gnews-tax-gst']);
   const reservedBudget = [
     ...all.filter(a => a.sourceId === 'gnews-budget-bills').slice(0, 15),
     ...all.filter(a => a.sourceId === 'gnews-tax-gst').slice(0, 15),
   ];
-  const rest = all.filter(a => !ipoIds.has(a.sourceId) && !leaderIds.has(a.sourceId) && !govtIds.has(a.sourceId)).slice(0, 135);
-  return [...reservedIpo, ...reservedLeaders, ...reservedBudget, ...rest].sort((a, b) => new Date(b.pub) - new Date(a.pub));
+  const rest = all.filter(a => !ipoIds.has(a.sourceId) && !leaderIds.has(a.sourceId) && !govtIds.has(a.sourceId) && !elecIds.has(a.sourceId)).slice(0, 135);
+  return [...reservedIpo, ...reservedLeaders, ...reservedBudget, ...reservedElections, ...rest].sort((a, b) => new Date(b.pub) - new Date(a.pub));
 
 }
 
