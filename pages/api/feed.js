@@ -1,4 +1,4 @@
-/**
+﻿/**
  * BazaarPulse News Feed API v6 (Zero-Cost + Verbose Debug)
  */
 const xml2js  = require('xml2js');
@@ -31,7 +31,7 @@ async function fetchFeed(src, debugObj = null) {
     const res = await fetch(src.url, {
       signal: ctrl.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://google.com)',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
         'Accept': 'application/rss+xml, application/xml, text/xml, */*',
       },
     });
@@ -167,3 +167,4 @@ export default async function handler(req, res) {
 }
 
 export const config = { api: { responseLimit:'8mb' } };
+
