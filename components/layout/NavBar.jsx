@@ -2,22 +2,23 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 
 const TABS = [
-  { href:'/',            en:'News',          hi:'समाचार'       },
-  { href:'/macro',       en:'Macro',         hi:'मैक्रो'        },
-  { href:'/micro',       en:'Micro',         hi:'माइक्रो'       },
-  { href:'/ipo',         en:'IPO',           hi:'आईपीओ'         },
-  { href:'/government',  en:'Govt & Policy', hi:'सरकार'        },
-  { href:'/world-leaders',en:'World Leaders',hi:'विश्व नेता'    },
-  { href:'/warzone',     en:'War Zone',      hi:'युद्ध क्षेत्र'  },
-  { href:'/ai',          en:'AI & ML',       hi:'एआई'          },
-  { href:'/knowledge',   en:'Knowledge',     hi:'ज्ञान'         },
-  { href:'/utilities',   en:'Utilities',     hi:'उपकरण'        },
-  { href:'/research',    en:'Research Report',hi:'शोध रिपोर्ट'   },
+  { href:'/',              en:'News',           hi:'\u0938\u092e\u093e\u091a\u093e\u0930' },
+  { href:'/macro',         en:'Macro',          hi:'\u092e\u0948\u0915\u094d\u0930\u094b' },
+  { href:'/micro',         en:'Micro',          hi:'\u092e\u093e\u0907\u0915\u094d\u0930\u094b' },
+  { href:'/stock-market',  en:'Stock Market',   hi:'\u0936\u0947\u092f\u0930 \u092c\u093e\u091c\u093e\u0930' },
+  { href:'/elections',     en:'Elections',      hi:'\u091a\u0941\u0928\u093e\u0935' },
+  { href:'/government',    en:'Govt & Policy',  hi:'\u0938\u0930\u0915\u093e\u0930' },
+  { href:'/world-leaders', en:'World Leaders',  hi:'\u0935\u093f\u0936\u094d\u0935 \u0928\u0947\u0924\u093e' },
+  { href:'/warzone',       en:'War Zone',       hi:'\u092f\u0941\u0926\u094d\u0927 \u0915\u094d\u0937\u0947\u0924\u094d\u0930' },
+  { href:'/ai',            en:'AI & ML',        hi:'\u090f\u0906\u0908' },
+  { href:'/knowledge',     en:'Knowledge',      hi:'\u091c\u094d\u091e\u093e\u0928' },
+  { href:'/utilities',     en:'Utilities',      hi:'\u0909\u092a\u0915\u0930\u0923' },
+  { href:'/research',      en:'Research Report',hi:'\u0936\u094b\u0927 \u0930\u093f\u092a\u094b\u0930\u094d\u091f' },
 ];
 
 export default function NavBar({ lang='en' }) {
   const { pathname } = useRouter();
-  const active = (href) => href==='/' ? pathname==='/' : pathname.startsWith(href);
+  const active = (href) => href==='/' ? pathname==='/' : (pathname.startsWith(href) || (href==='/stock-market' && pathname.startsWith('/ipo')));
   return (
     <nav className="navbar">
       {TABS.map(t => (

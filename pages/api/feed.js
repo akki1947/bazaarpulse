@@ -1,4 +1,4 @@
-﻿/**
+/**
  * BazaarPulse News Feed API v7 (Anti-Block Concurrency Queue + 429 Circuit Breaker + Edge Cache)
  */
 const xml2js  = require('xml2js');
@@ -67,7 +67,7 @@ async function fetchFeed(src, debugObj = null) {
   }
 
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 5500);
+  const t = setTimeout(() => ctrl.abort(), 3800);
   const ua = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
 
   try {
@@ -160,7 +160,7 @@ async function buildFeed() {
     .filter(s => (s.priority || 1) <= 2)
     .sort((a, b) => (a.url.includes('://google.com') ? 1 : 0) - (b.url.includes('://google.com') ? 1 : 0));
 
-  const raw = await pacedFetchAll(active, 2, 320);
+  const raw = await pacedFetchAll(active, 4, 140, 7200);
   const all = dedupeAndSort(raw);
 
   const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme', 'gnews-ipo-gmp']);
@@ -203,7 +203,87 @@ export default async function handler(req, res) {
 
   const now = Date.now();
 
-  if (req.query.stream === 'ipo') {
+if (req.query.stream === 'corpactions') {
+const corpSources = [
+{
+id: 'gnews-corp-dividend',
+name: 'India Dividends',
+url: 'google.com',
+priority: 1,
+},
+{
+id: 'gnews-corp-split-bonus',
+name: 'Stock Split & Bonus',
+url: 'google.com',
+priority: 1,
+},
+];
+const articles = await getStreamArticles('corpactions', corpSources);
+return res.json({ ok: true, stream: 'corpactions', count: articles.length, articles });
+}
+if (req.query.stream === 'border') {
+const borderSources = [
+{
+id: 'gnews-border-india',
+name: 'India Border Security',
+url: 'google.com',
+priority: 1,
+},
+{
+id: 'gnews-border-global',
+name: 'Global Border Conflicts',
+url: 'google.com',
+priority: 1,
+},
+];
+const articles = await getStreamArticles('border', borderSources);
+return res.json({ ok: true, stream: 'border', count: articles.length, articles });
+}
+if (req.query.stream === 'govt') {
+const govtSources = [
+...sources.sources.filter(s => ['gnews-budget-bills', 'gnews-tax-gst', 'pib-gov', 'rbi-press'].includes(s.id)),
+{
+id: 'gnews-rbi-sebi',
+name: 'RBI & SEBI Regulatory',
+url: 'google.com',
+priority: 1,
+},
+];
+const articles = await getStreamArticles('govt', govtSources);
+return res.json({ ok: true, stream: 'govt', count: articles.length, articles });
+}
+if (req.query.stream === 'aiml') {
+const aiSources = [
+...sources.sources.filter(s => ['gnews-ai', 'techcrunch-ai', 'venturebeat-ai'].includes(s.id)),
+{
+id: 'gnews-ai-india-global',
+name: 'AI & Semiconductors',
+url: 'google.com',
+priority: 1,
+},
+];
+const articles = await getStreamArticles('aiml', aiSources);
+return res.json({ ok: true, stream: 'aiml', count: articles.length, articles });
+}
+if (req.query.stream === 'research') {
+const resSources = [
+{
+id: 'gnews-brokerage-calls',
+name: 'Brokerage & Stock Calls',
+url: 'google.com',
+priority: 1,
+},
+{
+id: 'gnews-global-reports',
+name: 'Global Economic Reports',
+url: 'google.com',
+priority: 1,
+},
+];
+const articles = await getStreamArticles('research', resSources);
+return res.json({ ok: true, stream: 'research', count: articles.length, articles });
+}
+if (req.query.stream === 'ipo') {
     const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme', 'gnews-ipo-gmp']);
     const ipoSources = [
       { id: 'et-ipo', name: 'ET Markets IPO', url: 'https://indiatimes.com', priority: 1 },

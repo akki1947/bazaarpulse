@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useRouter } from 'next/router';
 import { formatDistanceToNow } from 'date-fns';
 import cats from '../../data/categories.json';
 
@@ -20,7 +21,7 @@ function SentimentBadge({ sentiment }) {
     background: isBull ? 'rgba(63,185,80,0.12)' : 'rgba(248,81,73,0.12)',
     border: '1px solid ' + (isBull ? 'var(--green)' : 'var(--red)'),
   };
-  return React.createElement('span', { style }, isBull ? '▲ BULLISH' : '▼ BEARISH');
+  return React.createElement('span', { style }, isBull ? '\u25b2 BULLISH' : '\u25bc BEARISH');
 }
 
 function TickerPills({ tickers = [], onTickerClick }) {
@@ -62,10 +63,10 @@ function BrandIcon({ d, fill }) {
   );
 }
 
-function ShareBar({ title, link }) {
-    const slug = encodeURIComponent((title || '').replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).slice(0, 5).join(' '));
+function ShareBar({ title }) {
+  const slug = encodeURIComponent((title || '').replace(/[^a-zA-Z0-9\s]/g, ' ').trim().split(/\s+/).slice(0, 5).join(' '));
   const shareUrl = PROTO + ['bazaarpulse','vercel','app'].join('.') + '/?q=' + slug;
-  const text = (title || 'BazaarPulse Market Alert') + ' — via BazaarPulse';
+  const text = (title || 'BazaarPulse Market Alert') + ' \u2014 via BazaarPulse';
   const encUrl = encodeURIComponent(shareUrl);
   const encText = encodeURIComponent(text);
   const encFull = encodeURIComponent(text + ' ' + shareUrl);
@@ -112,7 +113,8 @@ function ShareBar({ title, link }) {
           key: t.id,
           href: t.href,
           target: '_blank',
-          rel: 'noopener noreferrer',
+          rel: 'noreferrer noopener',
+          referrerPolicy: 'no-referrer',
           title: t.label,
           'aria-label': t.label,
           onClick: e => {
@@ -142,32 +144,34 @@ function ShareBar({ title, link }) {
 
 export default function ArticleCard({ article, hero = false, onTickerClick }) {
   const [open, setOpen] = useState(false);
+  const { pathname } = useRouter();
   const { title, desc, link, pub, source, category, severity, impact, tickers, sentiment } = article;
   const cat = catMap[category];
   const ago = pub ? formatDistanceToNow(new Date(pub), { addSuffix: true }) : '';
+  const allowRetailImpact = Boolean(impact) && (pathname === '/macro' || pathname.startsWith('/macro/') || pathname === '/government' || pathname.startsWith('/government/'));
   const E = React.createElement;
 
   if (hero) {
     return E('div', { className: 'hero-card ' + severity },
       E('div', { className: 'hero-eye', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 } },
-        E('span', null, (severity === 'CRITICAL' ? '⚡ Breaking' : '★ Top Story') + ' · ' + (cat?.icon || '') + ' ' + (cat?.label || '')),
+        E('span', null, (severity === 'CRITICAL' ? '\u26a1 Breaking' : '\u2605 Top Story') + ' \u00b7 ' + (cat?.icon || '') + ' ' + (cat?.label || '')),
         E(SentimentBadge, { sentiment })
       ),
-      E('a', { href: link, target: '_blank', rel: 'noopener noreferrer', className: 'hero-title', style: { display: 'block' } }, title),
-      desc && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'hero-desc' }, desc.slice(0, 240) + (desc.length > 240 ? '…' : '')) : null,
+      E('a', { href: link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'hero-title', style: { display: 'block' } }, title),
+      desc && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'hero-desc' }, desc.slice(0, 240) + (desc.length > 240 ? '\u2026' : '')) : null,
       E(TickerPills, { tickers, onTickerClick }),
       E('div', { className: 'hero-footer', style: { marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 } },
         E('span', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
           E('span', { className: 'badge badge-' + severity }, severity),
-          E('span', { style: { color: 'var(--muted)' } }, source + ' · ' + ago)
+          E('span', { style: { color: 'var(--muted)' } }, source + ' \u00b7 ' + ago)
         ),
         E('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-          E(ShareBar, { title, link }),
-          E('a', { href: link, target: '_blank', rel: 'noopener noreferrer', className: 'hero-read' }, 'Full story →')
+          E(ShareBar, { title }),
+          E('a', { href: link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'hero-read' }, 'Full story \u2192')
         )
       ),
-      impact ? E('div', { className: 'impact-box ' + severity, style: { marginTop: 12 } },
-        E('div', { className: 'impact-lbl' }, '💡 Retail Investor Impact'),
+      allowRetailImpact ? E('div', { className: 'impact-box ' + severity, style: { marginTop: 12 } },
+        E('div', { className: 'impact-lbl' }, '\ud83d\udca1 Retail Investor Impact'),
         impact
       ) : null
     );
@@ -178,20 +182,20 @@ export default function ArticleCard({ article, hero = false, onTickerClick }) {
       E('span', { className: 'badge badge-' + severity }, severity),
       E(SentimentBadge, { sentiment }),
       cat ? E('span', { className: 'cat-tag' }, cat.icon + ' ' + cat.label) : null,
-      E('span', { style: { marginLeft: 'auto' }, className: 'acard-meta' }, source + ' · ' + ago)
+      E('span', { style: { marginLeft: 'auto' }, className: 'acard-meta' }, source + ' \u00b7 ' + ago)
     ),
-    E('a', { href: link, target: '_blank', rel: 'noopener noreferrer', className: 'acard-title', style: { display: 'block' } }, title),
-    desc && desc.length > 20 && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'acard-desc' }, desc.slice(0, 160) + (desc.length > 160 ? '…' : '')) : null,
+    E('a', { href: link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'acard-title', style: { display: 'block' } }, title),
+    desc && desc.length > 20 && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'acard-desc' }, desc.slice(0, 160) + (desc.length > 160 ? '\u2026' : '')) : null,
     E(TickerPills, { tickers, onTickerClick }),
     E('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingTop: 6, borderTop: '1px solid var(--border)' } },
-      impact ? E('button', { className: 'impact-toggle', style: { marginTop: 0 }, onClick: () => setOpen(v => !v) },
-        E('span', null, open ? '▲' : '▼'),
+      allowRetailImpact ? E('button', { className: 'impact-toggle', style: { marginTop: 0 }, onClick: () => setOpen(v => !v) },
+        E('span', null, open ? '\u25b2' : '\u25bc'),
         ' Retail Impact'
       ) : E('span', null),
-      E(ShareBar, { title, link })
+      E(ShareBar, { title })
     ),
-    impact && open ? E('div', { className: 'impact-box ' + severity },
-      E('div', { className: 'impact-lbl' }, '💡 What this means for you'),
+    allowRetailImpact && open ? E('div', { className: 'impact-box ' + severity },
+      E('div', { className: 'impact-lbl' }, '\ud83d\udca1 What this means for you'),
       impact
     ) : null
   );
