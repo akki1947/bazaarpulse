@@ -136,8 +136,8 @@ function getRecentWinners(articles) {
       id: country.id,
       flag: country.flag,
       country: country.name,
-      winner: winnerLabel,
-      party: partyMatch ? partyMatch : 'Parliamentary Mandate',
+      winner: String(winnerLabel || ''),
+      party: String(partyMatch ? partyMatch[0] : 'Parliamentary Mandate'),
       link: a.link || '#',
     });
   }
@@ -158,7 +158,7 @@ function getOngoingNationalPolls(articles) {
     const dateMatch = full.match(/\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\s+\d{4})?)\b/i);
     const pubDate = a.pub ? new Date(a.pub).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Ongoing';
     seen.add(country.id);
-    list.push({ id: country.id, flag: country.flag, country: country.name, date: dateMatch ? dateMatch : pubDate, incumbent: country.role + ': ' + country.leader, link: a.link || '#' });
+    list.push({ id: country.id, flag: country.flag, country: country.name, date: String(dateMatch ? dateMatch[0] : pubDate), incumbent: country.role + ': ' + country.leader, link: a.link || '#' });
   }
   return list;
 }
@@ -262,6 +262,7 @@ ECI_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 
 )
 );
 }
+
 
 
 
