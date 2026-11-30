@@ -41,12 +41,13 @@ const COUNTRIES = [
 ];
 
 const FEED_TABS = [
-  { id: 'ALL',        label: 'All' },
-  { id: 'indiaState', label: 'India State & Bypolls' },
-  { id: 'lokSabha',   label: 'Lok Sabha' },
-  { id: 'rajyaSabha', label: 'Rajya Sabha' },
-  { id: 'usa',        label: 'USA' },
-  { id: 'eci',        label: 'Election Commission' },
+  { id: 'ALL',         label: 'All' },
+  { id: 'indiaState',  label: 'India State & Bypolls' },
+  { id: 'lokSabha',    label: 'Lok Sabha' },
+  { id: 'rajyaSabha',  label: 'Rajya Sabha' },
+  { id: 'usa',         label: 'USA' },
+  { id: 'aroundWorld', label: 'Around the World' },
+  { id: 'eci',         label: 'Election Commission' },
 ];
 
 const ECI_PORTALS = [
@@ -131,7 +132,7 @@ const raw = (fallbackArticles && fallbackArticles.length > 0) ? fallbackArticles
 return [...raw].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
 }, [data, fallbackArticles]);
 const grouped = useMemo(() => {
-const buckets = { ALL: [], indiaState: [], lokSabha: [], rajyaSabha: [], usa: [], eci: [] };
+const buckets = { ALL: [], indiaState: [], lokSabha: [], rajyaSabha: [], usa: [], aroundWorld: [], eci: [] };
 const seen = new Set();
 for (const a of sortedArticles) {
 const key = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 55) || (a.link || '').trim();
@@ -215,5 +216,6 @@ ECI_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 
 )
 );
 }
+
 
 
