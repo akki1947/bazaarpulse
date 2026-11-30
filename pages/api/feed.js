@@ -132,7 +132,27 @@ export default async function handler(req, res) {
   const now = Date.now();
 
   if (req.query.stream === 'elections') {
-    const elecSources = sources.sources.filter(s => ['gnews-elections-india', 'gnews-elections-global'].includes(s.id));
+    const elecSources = [
+      ...sources.sources.filter(s => ['gnews-elections-india', 'gnews-elections-global'].includes(s.id)),
+      {
+        id: 'gnews-elections-state',
+        name: 'India State & Bypolls',
+        url: 'https://google.com',
+        priority: 1
+      },
+      {
+        id: 'gnews-elections-ls-rs',
+        name: 'Lok Sabha & Rajya Sabha',
+        url: 'https://google.com',
+        priority: 1
+      },
+      {
+        id: 'gnews-elections-usa',
+        name: 'US Elections',
+        url: 'https://google.com',
+        priority: 1
+      }
+    ];
     const results = await Promise.allSettled(elecSources.map(s => fetchFeed(s)));
     const seen = new Set();
     const articles = results
@@ -185,5 +205,6 @@ export default async function handler(req, res) {
 }
 
 export const config = { api: { responseLimit:'8mb' } };
+
 
 

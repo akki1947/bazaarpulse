@@ -62,18 +62,47 @@ const INDIA_RX = /\bindia\b|indian|maharashtra|bihar|delhi|west bengal|bengal|ta
 const LOCAL_RX = /\b(municipal|civic body|panchayat|mayor|mayoral|council|councillor|ward poll|local body|local government|school board|county|gubernatorial|sarpanch|youth parliament|scba|aaep)\b/i;
 
 function classifyArticle(a) {
-  const txt = ((a.title || '') + ' ' + (a.desc || '')).toLowerCase();
-  const isElec = ['gnews-elections-india', 'gnews-elections-global'].includes(a.sourceId) ||
-    /\belection\b|\belections\b|election result|vote count|counting of votes|bypoll|by-poll|\beci\b|election commission|wins election|poll defeat|poll victory|voter turnout|assembly poll|vidhan sabha|lok sabha|rajya sabha|midterm|senate race/i.test(txt);
-  if (!isElec) return null;
+  const titleRaw = a.title || '';
+  const title = titleRaw.toLowerCase();
+  const txt = (title + ' ' + (a.desc || '')).toLowerCase();
 
-  const isIndia = INDIA_RX.test(txt);
-  if (isIndia && /\beci\b|election commission|chief election commissioner|\bcec\b|electoral roll|voter roll|voter list|\bevm\b|\bvvpat\b|model code of conduct|\bepic\b|\bsir\b|special intensive revision|form 6|form 7|delimitation/i.test(txt)) return 'eci';
-  if (/rajya sabha|council of states/i.test(txt)) return 'rajyaSabha';
-  if (/lok sabha|\bls bypoll\b|general election.*india|\bmp\b seat.*india/i.test(txt)) return 'lokSabha';
-  if (isIndia && /vidhan sabha|assembly election|assembly poll|state assembly|state election|bypoll|by-poll|bye-election|maharashtra|bihar|delhi|west bengal|bengal|tamil nadu|kerala|assam|puducherry|pondicherry|andhra|\bup\b|uttar pradesh|gujarat|karnataka|odisha|haryana|jharkhand|rajasthan|madhya pradesh|punjab|telangana|jammu|kashmir|chhattisgarh|uttarakhand|himachal|\bgoa\b|manipur|meghalaya|mizoram|nagaland|tripura|sikkim|arunachal/i.test(txt)) return 'indiaState';
-  if (/\bu\.?s\.?\b|\bu\.s\.a\.?\b|united states|american election|midterm|u\.?s\.? senate|u\.?s\.? congress|white house|electoral college/i.test(txt)) return 'usa';
-  if (a.sourceId === 'gnews-elections-india') return 'indiaState';
+  const isForeignCountry = /\b(new zealand|nz|kiwi|australia|australian|victoria|spain|spanish|pedro sanchez|uk|britain|british|welsh|scottish|canada|canadian|germany|german|france|french|japan|japanese|brazil|brazilian|south korea|korean|zambia|serbia|israel|israeli|bangladesh|sri lanka|nepal|pakistan|european|eu)\b/i.test(title);
+  const isIndiaSignal = INDIA_RX.test(title) || /\b(india|indian|madras hc|bombay hc|delhi hc|calcutta hc|karnataka hc|allahabad hc|supreme court|gba|abhishek banerjee|bjp|congress|tmc|dmk|tvk|aap|nda|india bloc|cec|eci|sir)\b/i.test(title);
+
+  // 1. Election Commission (Strictly India + ECI only)
+  if (!isForeignCountry && (isIndiaSignal || /\belection commission of india|\beci\b|\bcec\b|\bsir\b/i.test(txt)) &&
+      /\beci\b|election commission|chief election commissioner|\bcec\b|electoral roll|voter roll|voter list|\bevm\b|\bvvpat\b|model code of conduct|\bepic\b|\bsir\b|special intensive revision|form 6|form 7|delimitation|election body/i.test(title)) {
+    return 'eci';
+  }
+
+  // 2. Rajya Sabha (Strictly Indian Upper House)
+  if (!isForeignCountry && /\b(rajya sabha|council of states)\b/i.test(title)) {
+    return 'rajyaSabha';
+  }
+
+  // 3. Lok Sabha (Strictly Indian Lower House / General Election)
+  if (!isForeignCountry && /\b(lok sabha|ls bypoll|general election)\b/i.test(title) && isIndiaSignal) {
+    return 'lokSabha';
+  }
+
+  // 4. USA (Strictly actual US elections — excludes Trump commenting on foreign elections like Spain)
+  const isActualUsElection = /\b(u\.?s\.?\s+(?:election|elections|midterm|mid-term|senate|house|congress|presidential|primary|primaries|vote|voting|ballot)|american\s+(?:election|elections|midterm|voters)|white house\s+(?:race|election)|electoral college)\b/i.test(title);
+  if (!isForeignCountry && !isIndiaSignal && isActualUsElection) {
+    return 'usa';
+  }
+
+  // 5. India State & Bypolls (Strictly Indian state assemblies, state polls & bypolls)
+  const isIndianStateOrBypoll = /\b(vidhan sabha|assembly election|assembly poll|state assembly|state election|bypoll|by-poll|bye-election|constituency|constituencies|maharashtra|bihar|delhi|west bengal|bengal|tamil nadu|kerala|assam|puducherry|pondicherry|andhra|uttar pradesh|gujarat|karnataka|odisha|haryana|jharkhand|rajasthan|madhya pradesh|punjab|telangana|jammu|kashmir|chhattisgarh|uttarakhand|himachal|goa|manipur|meghalaya|mizoram|nagaland|tripura|sikkim|arunachal)\b/i.test(title);
+  if (!isForeignCountry && (isIndianStateOrBypoll || (isIndiaSignal && /\b(election|elections|poll|polls|verdict|mandate)\b/i.test(title)))) {
+    return 'indiaState';
+  }
+
+  // 6. Around the World (Any election coverage outside India and USA)
+  const isElectionTopic = /\b(election|elections|election result|vote count|voting|ballot|parliament|presidential|prime minister|general poll|referendum|hung parliament|bypoll|by-election|midterm|poll defeat|poll victory)\b/i.test(title);
+  if (!isIndiaSignal && !isActualUsElection && isElectionTopic) {
+    return 'aroundWorld';
+  }
+
   return null;
 }
 
@@ -87,13 +116,30 @@ function getRecentWinners(articles) {
     const title = a.title || '';
     const full = title + ' ' + (a.desc || '');
     if (LOCAL_RX.test(full)) continue;
-    const m = title.match(/\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,3})\s+(?:wins|won|elected|re-elected|sweeps|clinches|secures)\b/);
-    if (!m || !/election|presidential|prime minister|parliament|assembly|general poll|national poll|mandate|verdict|seat|senate|house/i.test(full)) continue;
-    const country = COUNTRIES.find(c => c.rx.test(full));
+
+    const isResult = /\b(election results?|vote count|wins|won|elected|re-elected|sweeps|clinches|secures|poll defeat|hung parliament)\b/i.test(title);
+    if (!isResult) continue;
+
+    const country = COUNTRIES.find(c => c.rx.test(title));
     if (!country || seen.has(country.id)) continue;
-    const partyMatch = full.match(/\b(BJP|INC|Congress|NDA|INDIA bloc|TDP|AAP|DMK|AIADMK|TVK|TMC|AITC|JD\(U\)|RJD|SP|BSP|NCP|Shiv Sena|Republican|GOP|Democratic|Democrat|Labour|Conservative|Liberal|National|CDU\/CSU|SPD|AfD|LDP|DPK|PPP|ANC|Morena|PT|Likud)\b/);
+
+    const winMatch = title.match(/\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,3})\s+(?:wins|won|elected|re-elected|sweeps|clinches|secures)\b/);
+    const hungMatch = /hung parliament/i.test(title) ? 'Hung Parliament' : null;
+    const defeatMatch = title.match(/\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2})\s+(?:after\s+)?poll defeat/i);
+
+    const winnerLabel = winMatch ? winMatch.trim() : hungMatch ? hungMatch : defeatMatch ? ('Opposition (Defeated ' + defeatMatch.trim() + ')') : null;
+    if (!winnerLabel) continue;
+
+    const partyMatch = full.match(/\b(BJP|INC|Congress|NDA|INDIA bloc|TDP|AAP|DMK|AIADMK|TVK|TMC|AITC|JD\(U\)|RJD|SP|BSP|NCP|Shiv Sena|Republican|GOP|Democratic|Democrat|Labour|Conservative|Liberal|National|Right-Wing|PP|Vox|CDU\/CSU|SPD|AfD|LDP|DPK|PPP|ANC|Morena|PT|Likud)\b/i);
     seen.add(country.id);
-    list.push({ id: country.id, flag: country.flag, country: country.name, winner: m.trim(), party: partyMatch ? partyMatch : 'Majority Mandate', link: a.link || '#' });
+    list.push({
+      id: country.id,
+      flag: country.flag,
+      country: country.name,
+      winner: winnerLabel,
+      party: partyMatch ? partyMatch : 'Parliamentary Mandate',
+      link: a.link || '#',
+    });
   }
   return list;
 }
@@ -216,6 +262,7 @@ ECI_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 
 )
 );
 }
+
 
 
 
