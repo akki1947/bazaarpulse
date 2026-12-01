@@ -225,6 +225,9 @@ indiaImpact: [
 { icon: '\ud83d\udcbb', label: 'Semiconductors', val: 'Tail Risk', note: 'Any Taiwan Strait blockade threatens global chip supply; drives India semiconductor fab push.' },
 ],
 tags: ['Blue Line', 'Taiwan Strait', 'Semiconductors', 'Maritime'],
+  },
+  { id: 'strait-of-hormuz', region: 'Strait of Hormuz Chokepoint', tier: 'turbulent', riskZone: 'potential-instability', impact: 'CRITICAL', theaterType: 'Strategic Energy Chokepoint', parties: ['Iran (IRGC Navy)', 'US 5th Fleet', 'Commercial Tankers'], summary: 'Naval interdiction alerts and tanker transit risks across the 33 km lane carrying ~20M bpd of crude and Qatari LNG.', indiaImpact: [{ icon: '\ud83d\udee2\ufe0f', label: 'Crude & LNG Lifeline', val: 'Critical', note: 'Over 60% of India crude and ~50% of LNG imports transit Hormuz.' }], tags: ['Strait of Hormuz', 'Persian Gulf', 'Crude Oil', 'LNG'] },
+  { id: 'bab-al-mandeb', region: 'Bab al-Mandeb & Red Sea Corridor', tier: 'turbulent', riskZone: 'potential-instability', impact: 'HIGH', theaterType: '26 km Maritime Chokepoint', parties: ['Houthi Forces', 'Coalition Navies', 'Indian Navy Escorts'], summary: 'Anti-ship missile and drone threats at the Red Sea entrance forcing container and tanker fleets around Africa.', indiaImpact: [{ icon: '\ud83d\udea2', label: 'India-Europe Trade', val: '+14 Days', note: 'Rerouting via Cape of Good Hope raises container freight and transit times.' }], tags: ['Bab al-Mandeb', 'Red Sea', 'Houthi', 'Gulf of Aden']
 },
 ];
 const IMPACT_MATRIX = [
@@ -241,6 +244,8 @@ const WAR_FEED_TABS = [
 { id: 'ALL',    label: 'All Geopolitical' },
 { id: 'india',  label: 'India' },
 { id: 'border', label: 'Border Conflicts' },
+  { id: 'hormuz', label: 'Strait of Hormuz' },
+  { id: 'mandeb', label: 'Bab al-Mandeb' },
 { id: 'global', label: 'Global Wars & Sanctions' },
 ];export default function WarzonePage() {
 const [expanded, setExpanded] = useState({});
@@ -277,11 +282,11 @@ const groupedWarFeed = useMemo(() => {
       ...(Array.isArray(data?.articles) ? data.articles : []),
     ].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
 
-    const buckets = { ALL: [], india: [], border: [], global: [] };
+    const buckets = { ALL: [], india: [], border: [], hormuz: [], mandeb: [], global: [] };
     const seen = new Set();
 
     const NOISE_EXCLUDE_RX = /\b(delimitation|constitution|lok sabha|rajya sabha|bill|quota|parliament|assembly|election|bypoll|eurozone|gdp|inflation|repo rate|interest rate|ecb|lagarde|powell|ipo|dividend|stock split|bonus share|target price|stocks to buy|mutual fund|earnings|quarterly|cricket|ipl|bollywood)\b/i;
-    const TITLE_WAR_BORDER_RX = /\b(war|wars|warfare|border|borders|cross-border|ceasefire|line of control|\bloc\b|\blac\b|line of actual control|infiltration|shelling|skirmish|clash|clashes|military|army|navy|air force|\biaf\b|\bbsf\b|itbp|troops|soldier|soldiers|missile|missiles|airstrike|airstrikes|drone strike|artillery|insurgency|militant|militants|terror|sanctions|blockade|hormuz|red sea|nato|pentagon|idf|hezbollah|hamas|taliban|ttp|junta|rsf|m23|durand line|blue line|taiwan strait)\b/i;
+    const TITLE_WAR_BORDER_RX = /\b(war|wars|warfare|border|borders|cross-border|ceasefire|line of control|\bloc\b|\blac\b|line of actual control|infiltration|shelling|skirmish|clash|clashes|military|army|navy|air force|\biaf\b|\bbsf\b|itbp|troops|soldier|soldiers|missile|missiles|airstrike|airstrikes|drone strike|artillery|insurgency|militant|militants|terror|sanctions|blockade|hormuz|bab al-mandeb|bab el-mandeb|mandeb|red sea|houthi|gulf of aden|nato|pentagon|idf|hezbollah|hamas|taliban|ttp|junta|rsf|m23|durand line|blue line|taiwan strait)\b/i;
     const INDIA_TITLE_RX = /\b(india|indian|new delhi|ladakh|galwan|depsang|demchok|arunachal|jammu|kashmir|j&k|poonch|rajouri|kupwara|baramulla|manipur|mizoram|moreh|wagah|attari|bsf|itbp|indian army|iaf|indian navy|drdo|mea|jaishankar|chabahar)\b/i;
     const BORDER_TITLE_RX = /\b(border|borders|cross-border|line of control|\bloc\b|\blac\b|line of actual control|infiltration|ceasefire|clash|clashes|skirmish|durand line|blue line|torkham|taiwan strait|ladakh|galwan|depsang|demchok|moreh)\b/i;
 
@@ -293,12 +298,14 @@ const groupedWarFeed = useMemo(() => {
       if (NOISE_EXCLUDE_RX.test(title)) continue;
       if (!TITLE_WAR_BORDER_RX.test(title)) continue;
 
+      const isHormuz = a.sourceId === 'gnews-chokepoint-hormuz' || /\b(strait of hormuz|hormuz|bandar abbas|persian gulf tanker|gulf of oman tanker)\b/i.test(title);
+      const isMandeb = a.sourceId === 'gnews-chokepoint-mandeb' || /\b(bab al-mandeb|bab el-mandeb|mandeb|red sea|houthi|houthis|gulf of aden|hodeidah)\b/i.test(title);
       const isIndia = a.sourceId === 'gnews-border-india' || INDIA_TITLE_RX.test(title);
       const isBorder = a.sourceId === 'gnews-border-global' || BORDER_TITLE_RX.test(title);
 
       seen.add(k);
 
-      if (isIndia) {
+      if (isHormuz) { buckets.hormuz.push(a); } else if (isMandeb) { buckets.mandeb.push(a); } else if (isIndia) {
         buckets.india.push(a);
       } else if (isBorder) {
         buckets.border.push(a);

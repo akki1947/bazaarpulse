@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
+import TrendingBoard, { extractTrending, isTrendingArticle } from '../components/ui/TrendingBoard';
 
 const fetcher = url => fetch(url).then(r => r.json());
 
@@ -24,8 +25,25 @@ const AI_ENTITIES = [
 
 export default function AIPage() {
   const [entity, setEntity] = useState('ALL');
-  const { data, isLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
-  const aiNews = useMemo(() => (data?.articles || []).filter(a => a.category === 'aiml'), [data]);
+  const { data: aiStream, isLoading: aiLoading } = useSWR('/api/feed?stream=aiml', fetcher, { revalidateOnFocus: false });
+  const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+
+  const aiNews = useMemo(() => {
+    const combined = [
+      ...(Array.isArray(aiStream?.articles) ? aiStream.articles : []),
+      ...(Array.isArray(mainData?.articles) ? mainData.articles.filter(a => a.category === 'aiml') : []),
+    ].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
+
+    const out = [];
+    const seen = new Set();
+    for (const a of combined) {
+      const k = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50) || (a.link || '').trim();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(a);
+    }
+    return out;
+  }, [aiStream, mainData]);
 
   const entityCounts = useMemo(() => AI_ENTITIES.map(ent => ({
     ...ent,
@@ -39,26 +57,52 @@ export default function AIPage() {
     return aiNews.filter(a => def.keys.some(k => (a.title + ' ' + (a.desc || '')).toLowerCase().includes(k)));
   }, [aiNews, entity]);
 
-  return (
-    <Layout title='AI & ML' desc='Live artificial intelligence, LLM, semiconductor and IndiaAI news stream'>
-      <div className='shell'>
-        <div className='shell-main'>
-          <div className='slbl'><span className='slbl-dot' style={{ background: 'var(--purple)' }} />Live AI & Semiconductor Pulse<span className='slbl-count'>{filtered.length} stories</span></div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
-            {React.createElement('button', { onClick: () => setEntity('ALL'), className: 'fchip ' + (entity === 'ALL' ? 'on' : '') }, 'All AI (' + aiNews.length + ')')}
-            {entityCounts.map(ent => React.createElement('button', { key: ent.id, onClick: () => setEntity(prev => prev === ent.id ? 'ALL' : ent.id), className: 'fchip ' + (entity === ent.id ? 'on' : '') }, ent.label + ' (' + ent.count + ')'))}
-          </div>
-          {isLoading ? Array.from({ length: 5 }).map((_, i) => <div key={i} className='skel' style={{ height: 80, marginBottom: 10 }} />) : filtered.length > 0 ? filtered.map(a => <ArticleCard key={a.id} article={a} />) : <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>No matching AI stories in the current feed window.</div>}
-        </div>
-        <div className='shell-aside'>
-          <div className='widget'>
-            <div className='w-head'>🤖 Live Entity Mentions</div>
-            <div className='w-body' style={{ padding: 0 }}>
-              {entityCounts.map(ent => React.createElement('button', { key: ent.id, type: 'button', className: 'aside-row ' + (entity === ent.id ? 'active' : ''), onClick: () => setEntity(prev => prev === ent.id ? 'ALL' : ent.id), style: { width: '100%', background: 'none', border: 'none', borderBottom: '1px solid var(--border)', padding: '8px 12px', margin: 0 } }, React.createElement('span', null, ent.label), React.createElement('span', null, ent.count)))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </Layout>
+  const trending = useMemo(() => extractTrending(filtered, 4), [filtered]);
+  const feedWithoutTrending = useMemo(() => filtered.filter(a => !isTrendingArticle(a, trending.keys)), [filtered, trending]);
+  const isLoading = aiLoading && mainLoading;
+  const activeEntityLabel = entity === 'ALL' ? 'Trending in AI & ML' : ('Trending in ' + (AI_ENTITIES.find(e => e.id === entity)?.label || 'AI'));
+  const E = React.createElement;
+
+  return E(Layout, { title: 'AI & ML', desc: 'Live artificial intelligence, LLM, semiconductor and IndiaAI news stream' },
+    E('div', { className: 'shell' },
+      E('div', { className: 'shell-main' },
+        E('div', { className: 'slbl' },
+          E('span', { className: 'slbl-dot', style: { background: 'var(--purple)' } }),
+          'Live AI & Semiconductor Pulse',
+          E('span', { className: 'slbl-count' }, filtered.length + ' stories')
+        ),
+        E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
+          E('button', { onClick: () => setEntity('ALL'), className: 'fchip ' + (entity === 'ALL' ? 'on' : '') }, 'All AI (' + aiNews.length + ')'),
+          entityCounts.map(ent => E('button', {
+            key: ent.id,
+            onClick: () => setEntity(prev => prev === ent.id ? 'ALL' : ent.id),
+            className: 'fchip ' + (entity === ent.id ? 'on' : '')
+          }, ent.label + ' (' + ent.count + ')'))
+        ),
+        !isLoading ? E(TrendingBoard, { items: trending.items, label: activeEntityLabel, accent: 'var(--purple)' }) : null,
+        isLoading
+          ? Array.from({ length: 5 }).map((_, i) => E('div', { key: i, className: 'skel', style: { height: 80, marginBottom: 10 } }))
+          : feedWithoutTrending.length > 0
+            ? feedWithoutTrending.map(a => E(ArticleCard, { key: a.id, article: a }))
+            : E('div', { style: { padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No matching AI stories in the current feed window.')
+      ),
+      E('div', { className: 'shell-aside' },
+        E('div', { className: 'widget' },
+          E('div', { className: 'w-head' }, '\ud83e\udd16 Live Entity Mentions'),
+          E('div', { className: 'w-body', style: { padding: 0 } },
+            entityCounts.map(ent => E('button', {
+              key: ent.id,
+              type: 'button',
+              className: 'aside-row ' + (entity === ent.id ? 'active' : ''),
+              onClick: () => setEntity(prev => prev === ent.id ? 'ALL' : ent.id),
+              style: { width: '100%', background: 'none', border: 'none', borderBottom: '1px solid var(--border)', padding: '8px 12px', margin: 0 }
+            },
+              E('span', null, ent.label),
+              E('span', null, ent.count)
+            ))
+          )
+        )
+      )
+    )
   );
 }

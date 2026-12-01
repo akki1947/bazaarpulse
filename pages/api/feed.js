@@ -158,6 +158,7 @@ function dedupeAndSort(items) {
       return true;
     });
 }
+
 async function buildFeed() {
   const active = sources.sources
     .filter(s => (s.priority || 1) <= 2)
@@ -207,8 +208,8 @@ export default async function handler(req, res) {
 
   if (req.query.stream === 'corpactions') {
     const corpSources = [
-      { id: 'gnews-corp-dividend',    name: 'India Dividends',     url: gnewsUrl('"dividend" ("record date" OR "ex-dividend" OR "interim dividend") India stock'), priority: 1 },
-      { id: 'gnews-corp-split-bonus', name: 'Stock Split & Bonus', url: gnewsUrl('("stock split" OR "bonus share" OR "bonus issue") ("record date" OR "approves") India'), priority: 1 },
+      { id: 'gnews-corp-dividend',    name: 'India Dividends',     url: gnewsUrl('"dividend" ("record date" OR "ex-dividend" OR "interim dividend") India stock when:4d'), priority: 1 },
+      { id: 'gnews-corp-split-bonus', name: 'Stock Split & Bonus', url: gnewsUrl('("stock split" OR "bonus share" OR "bonus issue") ("record date" OR "approves") India when:5d'), priority: 1 },
     ];
     const articles = await getStreamArticles('corpactions', corpSources);
     return res.json({ ok: true, stream: 'corpactions', count: articles.length, articles });
@@ -216,21 +217,28 @@ export default async function handler(req, res) {
 
   if (req.query.stream === 'border') {
     const borderSources = [
-      { id: 'gnews-border-india',  name: 'India Border & Defence',   url: gnewsUrl('(India border OR LoC OR LAC OR Ladakh OR BSF OR Arunachal OR infiltration) (army OR troops OR clash OR security OR ceasefire OR military)'), priority: 1 },
-      { id: 'gnews-border-global', name: 'Global Border Conflicts',  url: gnewsUrl('("border clash" OR "border clashes" OR "border conflict" OR "cross-border" OR "ceasefire violation" OR "border tension" OR "Durand Line" OR "Blue Line" OR "Taiwan Strait")'), priority: 1 },
-      { id: 'gnews-war-theaters',  name: 'Global War & Military Wire', url: gnewsUrl('(war OR airstrike OR "missile strike" OR "military offensive" OR shelling) (Iran OR Israel OR Ukraine OR Russia OR Sudan OR Myanmar OR Gaza OR Lebanon)'), priority: 1 },
-    ];
-    const articles = await getStreamArticles('border', borderSources);
-    return res.json({ ok: true, stream: 'border', count: articles.length, articles });
-  }
-
-  if (req.query.stream === 'govt') {
-    const govtSources = [
+      { id: 'gnews-border-india',      name: 'India Border & Defence',     url: gnewsUrl('(India border OR LoC OR LAC OR Ladakh OR BSF OR Arunachal OR infiltration) (army OR troops OR clash OR security OR ceasefire OR military)'), priority: 1 },
+      { id: 'gnews-border-global',     name: 'Global Border Conflicts',    url: gnewsUrl('("border clash" OR "border clashes" OR "border conflict" OR "cross-border" OR "ceasefire violation" OR "border tension" OR "Durand Line" OR "Blue Line" OR "Taiwan Strait")'), priority: 1 },
+      { id: 'gnews-chokepoint-hormuz', name: 'Strait of Hormuz Monitor',   url: gnewsUrl('("Strait of Hormuz" OR "Hormuz") (shipping OR tanker OR missile OR navy OR blockade OR Iran OR oil OR vessel)'), priority: 1 },
+      { id: 'gnews-chokepoint-mandeb', name: 'Bab al-Mandeb & Red Sea',    url: gnewsUrl('("Bab al-Mandeb" OR "Bab el-Mandeb" OR "Red Sea" OR "Gulf of Aden") (Houthi OR shipping OR missile OR vessel OR navy OR attack)'), priority: 1 },
+{ id: 'gnews-war-theaters',      name: 'Global War & Military Wire', url: gnewsUrl('(war OR airstrike OR "missile strike" OR "military offensive" OR shelling) (Iran OR Israel OR Ukraine OR Russia OR Sudan OR Myanmar OR Gaza OR Lebanon)'), priority: 1 },
+];
+const articles = await getStreamArticles('border', borderSources);
+return res.json({ ok: true, stream: 'border', count: articles.length, articles });
+}
+if (req.query.stream === 'govt') {
+const govtSources = [
 ...sources.sources.filter(s => ['gnews-budget-bills', 'gnews-tax-gst', 'pib-gov', 'rbi-press'].includes(s.id)),
 { id: 'gnews-rbi-sebi', name: 'RBI & SEBI Regulatory', url: gnewsUrl('("RBI" OR "SEBI") ("policy" OR "circular" OR "norms" OR "MPC") India'), priority: 1 },
 ];
 const articles = await getStreamArticles('govt', govtSources);
 return res.json({ ok: true, stream: 'govt', count: articles.length, articles });
+}
+if (req.query.stream === 'leaders') {
+const leaderIds = new Set(['gnews-leaders-social', 'gnews-leaders-interviews', 'gnews-leaders-speeches']);
+const leaderSources = sources.sources.filter(s => leaderIds.has(s.id));
+const articles = await getStreamArticles('leaders', leaderSources);
+return res.json({ ok: true, stream: 'leaders', count: articles.length, articles });
 }
 if (req.query.stream === 'aiml') {
 const aiSources = [
@@ -242,7 +250,7 @@ return res.json({ ok: true, stream: 'aiml', count: articles.length, articles });
 }
 if (req.query.stream === 'research') {
 const resSources = [
-{ id: 'gnews-brokerage-calls', name: 'Brokerage & Stock Calls', url: gnewsUrl('("stocks to buy" OR "target price" OR "buy rating" OR "brokerage") (NSE OR BSE) India'), priority: 1 },
+{ id: 'gnews-brokerage-calls', name: 'Brokerage & Stock Calls', url: gnewsUrl('("stocks to buy" OR "target price" OR "buy rating" OR "brokerage") (NSE OR BSE) India when:3d'), priority: 1 },
 { id: 'gnews-global-reports',  name: 'Global Economic Reports', url: gnewsUrl('("IMF" OR "World Bank" OR "OECD" OR "World Economic Outlook") report economy'), priority: 1 },
 ];
 const articles = await getStreamArticles('research', resSources);
@@ -251,7 +259,9 @@ return res.json({ ok: true, stream: 'research', count: articles.length, articles
 if (req.query.stream === 'ipo') {
 const ipoIds = new Set(['gnews-ipo', 'gnews-ipo-main', 'gnews-ipo-sme', 'gnews-ipo-gmp']);
 const ipoSources = [
-{ id: 'et-ipo',       name: 'ET Markets IPO', url: PROTO + ['economictimes', 'indiatimes', 'com'].join('.') + SL + 'markets' + SL + 'ipos' + SL + 'rssfeeds' + SL + '14655708.cms', priority: 1 },
+{ id: 'gnews-ipo-fresh', name: 'Live India IPO Wire', url: gnewsUrl('(IPO OR DRHP OR GMP OR "price band" OR "NSE Emerge" OR "BSE SME") India when:4d'), priority: 1 },
+      { id: 'gnews-ipo-listed', name: 'IPO Allotment & Listing', url: gnewsUrl('("IPO allotment" OR "allotment status" OR "basis of allotment" OR "IPO listing" OR "lists at" OR "listed at" OR "debuts at" OR "listing day") India when:5d'), priority: 1 },
+      { id: 'et-ipo',       name: 'ET Markets IPO', url: PROTO + ['economictimes', 'indiatimes', 'com'].join('.') + SL + 'markets' + SL + 'ipos' + SL + 'rssfeeds' + SL + '14655708.cms', priority: 1 },
 { id: 'livemint-ipo', name: 'Mint IPO',       url: PROTO + ['www', 'livemint', 'com'].join('.') + SL + 'rss' + SL + 'IPO', priority: 1 },
 ...sources.sources.filter(s => ipoIds.has(s.id)),
 ];
@@ -275,21 +285,21 @@ const articles = await fetchFeed(src, debugInfo);
 return res.json({ source: src.id, debugInfo, count: articles.length, sample: articles.slice(0, 2) });
 }
 if (req.query.refresh === '1') {
-    const expectedSecret = process.env.REFRESH_SECRET || 'bp-refresh-2026';
-    const providedSecret = String(req.query.key || req.headers['x-refresh-key'] || '');
-    if (providedSecret !== expectedSecret) {
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(403).json({ ok: false, error: 'Unauthorized refresh request' });
-    }
-    res.setHeader('Cache-Control', 'no-store');
-    try {
-      const articles = await buildFeed();
-      if (articles.length > 0) cache = { articles, ts: now };
-      return res.json({ ok: true, refreshed: true, count: cache.articles.length, articles: cache.articles });
-    } catch (e) {
-      return res.status(500).json({ ok: false, error: e.message });
-    }
-  }
+const expectedSecret = process.env.REFRESH_SECRET || 'bp-refresh-2026';
+const providedSecret = String(req.query.key || req.headers['x-refresh-key'] || '');
+if (providedSecret !== expectedSecret) {
+res.setHeader('Cache-Control', 'no-store');
+return res.status(403).json({ ok: false, error: 'Unauthorized refresh request' });
+}
+res.setHeader('Cache-Control', 'no-store');
+try {
+const articles = await buildFeed();
+if (articles.length > 0) cache = { articles, ts: now };
+return res.json({ ok: true, refreshed: true, count: cache.articles.length, articles: cache.articles });
+} catch (e) {
+return res.status(500).json({ ok: false, error: e.message });
+}
+}
 if (cache.ts && now - cache.ts < TTL && cache.articles.length > 0) {
 const age = Math.round((now - cache.ts) / 1000);
 return res.json({ ok: true, cached: true, age, count: cache.articles.length, articles: cache.articles });
