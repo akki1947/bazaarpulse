@@ -1,3 +1,4 @@
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 
@@ -18,10 +19,24 @@ const TABS = [
 
 export default function NavBar({ lang='en' }) {
   const { pathname } = useRouter();
-  const active = (href) => href==='/' ? pathname==='/' : (pathname.startsWith(href) || (href==='/stock-market' && pathname.startsWith('/ipo')));
-  return (
-    <nav className="navbar">
-      {TABS.map(t => {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  const active = href => href === '/' ? pathname === '/' : (pathname.startsWith(href) || (href === '/stock-market' && pathname.startsWith('/ipo')));
+  const E = React.createElement;
+
+  return E('div', { className: 'navbar-wrap' },
+    E('nav', { className: 'navbar' },
+      E('button', {
+        type: 'button',
+        className: 'mob-menu-btn',
+        onClick: () => setMenuOpen(prev => !prev),
+        'aria-expanded': menuOpen,
+      }, (menuOpen ? '\u2715 Close' : '\u2630 Sections')),
+      TABS.map(t => {
         const isActive = active(t.href);
         const warStyle = t.alert ? {
           background: isActive ? 'rgba(248, 81, 73, 0.22)' : 'rgba(248, 81, 73, 0.11)',
@@ -30,12 +45,24 @@ export default function NavBar({ lang='en' }) {
           borderRadius: '4px 4px 0 0',
           fontWeight: 800,
         } : undefined;
-        return (
-          <Link key={t.href} href={t.href} className={`nav-tab ${isActive?'active':''}`} style={warStyle}>
-            {lang==='hi' ? t.hi : t.en}
-          </Link>
-        );
-      })}
-    </nav>
+        return E(Link, {
+          key: t.href,
+          href: t.href,
+          className: 'nav-tab ' + (isActive ? 'active' : ''),
+          style: warStyle,
+        }, lang === 'hi' ? t.hi : t.en);
+      })
+    ),
+    menuOpen ? E('div', { className: 'mob-drawer' },
+      TABS.map(t => {
+        const isActive = active(t.href);
+        return E(Link, {
+          key: t.href,
+          href: t.href,
+          onClick: () => setMenuOpen(false),
+          className: 'mob-drawer-item ' + (isActive ? 'active' : '') + (t.alert ? ' alert' : ''),
+        }, lang === 'hi' ? t.hi : t.en);
+      })
+    ) : null
   );
 }

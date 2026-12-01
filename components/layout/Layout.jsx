@@ -11,7 +11,6 @@ export default function Layout({ children, title='BazaarPulse', desc='India-cent
   const [isDark, setIsDark] = useState(true);
   const [lang,   setLang]   = useState('en');
 
-  // Prefetch articles for instant Topbar search
   const { data } = useSWR('/api/feed', fetcher, { revalidateOnFocus:false, refreshInterval:0 });
   const articles = data?.articles || [];
 
@@ -44,20 +43,23 @@ export default function Layout({ children, title='BazaarPulse', desc='India-cent
       <Head>
         <title>{title} — BazaarPulse</title>
         <meta name="description" content={desc}/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta property="og:title" content={`${title} — BazaarPulse`}/>
         <meta property="og:description" content={desc}/>
-              <link rel="manifest" href="/manifest.json" />
+        <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#05080c" />
       </Head>
-      <Topbar isDark={isDark} onThemeToggle={toggleTheme} lang={lang} onLangToggle={toggleLang} articles={articles}/>
-      <TickerStrip/>
-      <NavBar lang={lang}/>
-      <main style={{marginTop:'var(--shell-top)',minHeight:'calc(100vh - var(--shell-top))'}}>
+      <div className="sticky-chrome">
+        <Topbar isDark={isDark} onThemeToggle={toggleTheme} lang={lang} onLangToggle={toggleLang} articles={articles}/>
+        <TickerStrip/>
+        <NavBar lang={lang}/>
+      </div>
+      <main className="main-shell-wrap">
         {children}
       </main>
       <footer className="site-footer">
         <div style={{maxWidth:1440,margin:'0 auto',display:'flex',flexWrap:'wrap',justifyContent:'space-between',gap:10}}>
-          <span style={{color:'var(--body)',fontWeight:600}}>BazaarPulse v3.0</span>
+          <span style={{color:'var(--body)',fontWeight:600}}>BazaarPulse v3.9</span>
           <span>Not SEBI registered · Not financial advice · Informational only · © 2026</span>
         </div>
       </footer>

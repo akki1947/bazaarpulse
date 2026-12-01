@@ -282,3 +282,92 @@ line-height: 1.35 !important;
 .topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
 .tb-search { order: 3; flex: 1 1 100% !important; max-width: 100% !important; }
 }
+/* ── Unified Sticky Chrome & Mobile Drawer Fix ── */
+.sticky-chrome { position: sticky; top: 0; z-index: 100; width: 100%; background: var(--surface); }
+.sticky-chrome .topbar { position: relative !important; top: auto !important; left: auto !important; right: auto !important; z-index: 102 !important; }
+.sticky-chrome .ticker-bar { position: relative !important; top: auto !important; left: auto !important; right: auto !important; z-index: 101 !important; }
+.sticky-chrome .navbar { position: relative !important; top: auto !important; left: auto !important; right: auto !important; z-index: 100 !important; }
+.main-shell-wrap { margin-top: 0 !important; min-height: calc(100vh - 134px); }
+.navbar-wrap { position: relative; width: 100%; background: var(--surface); }
+.mob-menu-btn { display: none; }
+.mob-drawer { display: none; }
+
+@media (max-width: 960px) {
+  .topbar { flex-wrap: nowrap !important; height: 48px !important; padding: 0 12px !important; gap: 8px !important; }
+  .topbar > div[style*="border-left: 2px solid var(--green)"] { display: none !important; }
+  .tb-search { order: 0 !important; flex: 1 1 auto !important; max-width: 210px !important; }
+  .mob-menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    margin: 5px 8px 5px 0;
+    padding: 0 11px;
+    background: var(--blue);
+    color: var(--accent-fg);
+    border: none;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .mob-drawer {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border2);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+  .mob-drawer-item {
+    display: flex;
+    align-items: center;
+    padding: 9px 12px;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--bright);
+  }
+  .mob-drawer-item.active {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: rgba(198, 248, 6, 0.12);
+  }
+  html.light .mob-drawer-item.active {
+    background: rgba(43, 127, 255, 0.1);
+  }
+  .mob-drawer-item.alert {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(248, 81, 73, 0.12);
+  }
+}/* ── World Leaders Mobile Sub-Tabs & Quick Leader Selector ── */
+.wl-tabs-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.wl-mob-leader-select { display: none; margin-bottom: 16px; }
+.wl-mob-leader-select select {
+width: 100%;
+padding: 9px 12px;
+background: var(--surface);
+color: var(--bright);
+border: 1px solid var(--border2);
+border-radius: 6px;
+font-family: var(--font-sans);
+font-size: 0.80rem;
+font-weight: 700;
+}
+@media (max-width: 1100px) {
+.wl-tabs-row {
+flex-wrap: nowrap;
+overflow-x: auto;
+scrollbar-width: none;
+padding-bottom: 4px;
+-webkit-overflow-scrolling: touch;
+}
+.wl-tabs-row::-webkit-scrollbar { display: none; }
+.wl-tabs-row .fchip { flex-shrink: 0; }
+.wl-mob-leader-select { display: block; }
+}
