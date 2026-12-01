@@ -206,6 +206,17 @@ export default async function handler(req, res) {
 
   const now = Date.now();
 
+  if (req.query.stream === 'startups') {
+    const startupSources = [
+      { id: 'gnews-startups-seed',    name: 'Seed & Early Funding',   url: gnewsUrl('("seed round" OR "pre-seed" OR "angel round" OR "seed funding") (startup OR India) when:5d'), priority: 1 },
+      { id: 'gnews-startups-unicorn', name: 'Unicorns & Startup M&A', url: gnewsUrl('("unicorn" OR "acquires" OR "acquisition" OR "merger" OR "valuation") (startup OR SaaS OR fintech) India when:5d'), priority: 1 },
+      { id: 'gnews-startups-vc',      name: 'VC Funds & Investors',   url: gnewsUrl('("Peak XV" OR "Accel" OR "Blume Ventures" OR "Lightspeed" OR "Elevation Capital" OR "Nexus Venture" OR "Y Combinator" OR "venture capital fund") India when:5d'), priority: 1 },
+      { id: 'gnews-startups-general', name: 'India Startup Funding',  url: gnewsUrl('(startup OR startups) ("raises" OR "funding" OR "Series A" OR "Series B" OR "Series C") India when:5d'), priority: 1 },
+    ];
+    const articles = await getStreamArticles('startups', startupSources);
+    return res.json({ ok: true, stream: 'startups', count: articles.length, articles });
+  }
+
   if (req.query.stream === 'corpactions') {
     const corpSources = [
       { id: 'gnews-corp-dividend',    name: 'India Dividends',     url: gnewsUrl('"dividend" ("record date" OR "ex-dividend" OR "interim dividend") India stock when:4d'), priority: 1 },

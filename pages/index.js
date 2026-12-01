@@ -51,19 +51,13 @@ export default function NewsPage() {
     return out;
   }, [data]);
 
-  const { counts, mood } = useMemo(() => {
+  const counts = useMemo(() => {
     const c = { ALL: articles.length, CRITICAL: 0, MAJOR: 0, MINOR: 0 };
-    let bull = 0;
-    let bear = 0;
-
     articles.forEach(a => {
       c[a.severity] = (c[a.severity] || 0) + 1;
       c[a.category] = (c[a.category] || 0) + 1;
-      if (a.sentiment === 'BULLISH') bull++;
-      if (a.sentiment === 'BEARISH') bear++;
     });
-
-    return { counts: c, mood: { bull, bear } };
+    return c;
   }, [articles]);
 
   const filtered = useMemo(() =>
@@ -74,13 +68,52 @@ export default function NewsPage() {
       (!sharedQuery || ((a.title || '') + ' ' + (a.desc || '')).toLowerCase().includes(sharedQuery.toLowerCase()))
     ), [articles, sev, cat, ticker, sharedQuery]);
 
+  const sentimentPulse = useMemo(() => {
+    const marketCats = new Set(['markets', 'corporate', 'banking', 'economy', 'commodities', 'forex', 'aiml', 'mfsip']);
+    const scope = (cat !== 'ALL' || ticker || sharedQuery)
+      ? filtered
+      : filtered.filter(a => marketCats.has(a.category));
+
+    let bull = 0;
+    let bear = 0;
+    let neut = 0;
+    let topBull = null;
+    let topBear = null;
+
+    for (const a of scope) {
+      if (a.sentiment === 'BULLISH') {
+        bull++;
+        if (!topBull) topBull = a;
+      } else if (a.sentiment === 'BEARISH') {
+        bear++;
+        if (!topBear) topBear = a;
+      } else {
+        neut++;
+      }
+    }
+
+    const directional = bull + bear;
+    const bullPct = directional > 0 ? Math.round((bull / directional) * 100) : 50;
+    const bearPct = directional > 0 ? (100 - bullPct) : 50;
+
+    let regime = 'BALANCED / MIXED';
+    let regimeCol = 'var(--yellow)';
+    if (directional >= 3) {
+      if (bullPct >= 68) { regime = 'STRONG BULLISH'; regimeCol = 'var(--green)'; }
+      else if (bullPct >= 56) { regime = 'CAUTIOUS BULLISH'; regimeCol = 'var(--green)'; }
+      else if (bearPct >= 68) { regime = 'RISK-OFF BEARISH'; regimeCol = 'var(--red)'; }
+      else if (bearPct >= 56) { regime = 'CAUTIOUS BEARISH'; regimeCol = 'var(--red)'; }
+    }
+
+    return { bull, bear, neut, total: scope.length, bullPct, bearPct, regime, regimeCol, topBull, topBear };
+  }, [filtered, cat, ticker, sharedQuery]);
+
   const trending = useMemo(() => extractTrending(filtered, 4), [filtered]);
   const feedWithoutTrending = useMemo(() => filtered.filter(a => !isTrendingArticle(a, trending.keys)), [filtered, trending]);
 
   const hasActiveFilter = sev !== 'ALL' || cat !== 'ALL' || Boolean(ticker) || Boolean(sharedQuery);
   const hero = feedWithoutTrending.at(0);
   const rest = feedWithoutTrending.slice(1);
-  const bullPct = (mood.bull + mood.bear) ? Math.round((mood.bull / (mood.bull + mood.bear)) * 100) : 50;
 
   const resetAll = () => {
     setSev('ALL');
@@ -137,89 +170,112 @@ export default function NewsPage() {
         error ? E('div', {
           style: {
             padding: 14,
-            background: 'var(--raised)',
-            border: '1px solid var(--border)',
-            borderLeft: '3px solid var(--red)',
-            color: 'var(--red)',
-            fontSize: 'var(--fs-sm)',
-            marginBottom: 16,
-          }
-        }, '\u26a0 Feed failed to load. Try refreshing.') : null,
-
-        isLoading
-          ? Array.from({ length: 8 }).map((_, i) => E(SkeletonCard, { key: i }))
-          : E(React.Fragment, null,
-              hero ? E(ArticleCard, {
-                article: hero,
-                hero: true,
-                onTickerClick: t => setTicker(prev => prev === t ? null : t),
-              }) : null,
-              rest.map(a => E(ArticleCard, {
-                key: a.id || a.link,
-                article: a,
-                onTickerClick: t => setTicker(prev => prev === t ? null : t),
-              })),
-              !isLoading && filtered.length === 0 ? E('div', { style: { padding: 36, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } },
-                'No stories match current filters.',
-                E('div', { style: { marginTop: 10 } },
-                  E('button', { className: 'tb-btn', onClick: resetAll }, 'Show All Stories')
-                )
-              ) : null
-            )
-      ),
-
-      E('div', { className: 'shell-aside' },
-        E('div', { className: 'widget' },
-          E('div', { className: 'w-head' }, '\ud83e\udde0 AI Sentiment Pulse'),
-          E('div', { className: 'w-body' },
-            E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: 8 } },
-              E('span', { style: { color: 'var(--green)' } }, '\u25b2 BULL: ' + mood.bull),
-              E('span', { style: { color: 'var(--red)' } }, '\u25bc BEAR: ' + mood.bear)
-            ),
-            E('div', { style: { height: 6, background: 'var(--raised)', borderRadius: 3, overflow: 'hidden', display: 'flex' } },
-              E('div', { style: { width: bullPct + '%', background: 'var(--green)' } }),
-              E('div', { style: { flex: 1, background: 'var(--red)' } })
-            )
-          )
-        ),
-
-        E('div', { className: 'widget' },
-          E('div', { className: 'w-head' }, '\ud83d\udcca Priority Breakdown'),
-          E('div', { className: 'w-body' },
-            [['CRITICAL', 'var(--red)'], ['MAJOR', 'var(--yellow)'], ['MINOR', 'var(--muted)']].map(([s, col]) =>
-              E('div', {
-                key: s,
-                className: 'aside-row ' + (sev === s ? 'active' : ''),
-                onClick: () => setSev(prev => prev === s ? 'ALL' : s),
-              },
-                E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: col } }, s),
-                E('span', { style: { fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--bright)', fontSize: 'var(--fs-sm)' } }, counts[s] || 0)
-              )
-            )
-          )
-        ),
-
-        E('div', { className: 'widget' },
-          E('div', { className: 'w-head' }, '\ud83c\uddee\ud83c\uddf3 Top Sectors'),
-          E('div', { className: 'w-body' },
-            Object.entries(counts)
-              .filter(([k]) => !['ALL', 'CRITICAL', 'MAJOR', 'MINOR', 'sports'].includes(k))
-              .sort((a, b) => b.at(1) - a.at(1))
-              .slice(0, 8)
-              .map(([id, cnt]) => {
-                const c = catsData.categories.find(x => x.id === id);
-                return c ? E('div', {
-                  key: id,
-                  className: 'aside-row ' + (cat === id ? 'active' : ''),
-                  onClick: () => setCat(prev => prev === id ? 'ALL' : id),
-                },
-                  E('span', { style: { fontSize: 'var(--fs-xs)', color: 'var(--body)', fontWeight: 500 } }, c.icon + ' ' + c.label),
-                  E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 600 } }, cnt)
-                ) : null;
-              })
-          )
-        )
-      )
-    )
-  );
+background: 'var(--raised)',
+border: '1px solid var(--border)',
+borderLeft: '3px solid var(--red)',
+color: 'var(--red)',
+fontSize: 'var(--fs-sm)',
+marginBottom: 16,
+}
+}, '\u26a0 Feed failed to load. Try refreshing.') : null,
+isLoading
+? Array.from({ length: 8 }).map((_, i) => E(SkeletonCard, { key: i }))
+: E(React.Fragment, null,
+hero ? E(ArticleCard, {
+article: hero,
+hero: true,
+onTickerClick: t => setTicker(prev => prev === t ? null : t),
+}) : null,
+rest.map(a => E(ArticleCard, {
+key: a.id || a.link,
+article: a,
+onTickerClick: t => setTicker(prev => prev === t ? null : t),
+})),
+!isLoading && filtered.length === 0 ? E('div', { style: { padding: 36, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } },
+'No stories match current filters.',
+E('div', { style: { marginTop: 10 } },
+E('button', { className: 'tb-btn', onClick: resetAll }, 'Show All Stories')
+)
+) : null
+)
+),
+E('div', { className: 'shell-aside' },
+E('div', { className: 'widget' },
+E('div', { className: 'w-head', style: { justifyContent: 'space-between' } },
+E('span', null, '\ud83e\udde0 AI Sentiment Pulse'),
+E('span', { style: { fontSize: 'var(--fs-label)', color: sentimentPulse.regimeCol, fontWeight: 800 } }, sentimentPulse.regime)
+),
+E('div', { className: 'w-body' },
+E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: 6 } },
+E('span', { style: { color: 'var(--green)' } }, '\u25b2 BULL: ' + sentimentPulse.bull + ' (' + sentimentPulse.bullPct + '%)'),
+E('span', { style: { color: 'var(--red)' } }, '\u25bc BEAR: ' + sentimentPulse.bear + ' (' + sentimentPulse.bearPct + '%)')
+),
+E('div', { style: { height: 7, background: 'var(--raised)', borderRadius: 4, overflow: 'hidden', display: 'flex', marginBottom: 8 } },
+E('div', { style: { width: sentimentPulse.bullPct + '%', background: 'var(--green)', transition: 'width 0.3s' } }),
+E('div', { style: { flex: 1, background: 'var(--red)' } })
+),
+E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-label)', color: 'var(--muted)', marginBottom: (sentimentPulse.topBull || sentimentPulse.topBear) ? 10 : 0 } },
+E('span', null, 'Neutral: ' + sentimentPulse.neut),
+E('span', null, 'Market Scope: ' + sentimentPulse.total + ' stories')
+),
+sentimentPulse.topBull ? E('a', {
+href: sentimentPulse.topBull.link,
+target: '_blank',
+rel: 'noreferrer noopener',
+referrerPolicy: 'no-referrer',
+style: { display: 'block', padding: '7px 9px', background: 'var(--raised)', borderLeft: '2px solid var(--green)', borderRadius: 4, marginBottom: 6, fontSize: 'var(--fs-label)', color: 'var(--body)', lineHeight: 1.4 }
+},
+E('span', { style: { color: 'var(--green)', fontWeight: 800 } }, 'TOP BULLISH: '),
+sentimentPulse.topBull.title
+) : null,
+sentimentPulse.topBear ? E('a', {
+href: sentimentPulse.topBear.link,
+target: '_blank',
+rel: 'noreferrer noopener',
+referrerPolicy: 'no-referrer',
+style: { display: 'block', padding: '7px 9px', background: 'var(--raised)', borderLeft: '2px solid var(--red)', borderRadius: 4, fontSize: 'var(--fs-label)', color: 'var(--body)', lineHeight: 1.4 }
+},
+E('span', { style: { color: 'var(--red)', fontWeight: 800 } }, 'TOP BEARISH: '),
+sentimentPulse.topBear.title
+) : null
+)
+),
+E('div', { className: 'widget' },
+E('div', { className: 'w-head' }, '\ud83d\udcca Priority Breakdown'),
+E('div', { className: 'w-body' },
+[['CRITICAL', 'var(--red)'], ['MAJOR', 'var(--yellow)'], ['MINOR', 'var(--muted)']].map(([s, col]) =>
+E('div', {
+key: s,
+className: 'aside-row ' + (sev === s ? 'active' : ''),
+onClick: () => setSev(prev => prev === s ? 'ALL' : s),
+},
+E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: col } }, s),
+E('span', { style: { fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--bright)', fontSize: 'var(--fs-sm)' } }, counts[s] || 0)
+)
+)
+)
+),
+E('div', { className: 'widget' },
+E('div', { className: 'w-head' }, '\ud83c\uddee\ud83c\uddf3 Top Sectors'),
+E('div', { className: 'w-body' },
+Object.entries(counts)
+.filter(([k]) => !['ALL', 'CRITICAL', 'MAJOR', 'MINOR', 'sports'].includes(k))
+.sort((a, b) => b.at(1) - a.at(1))
+.slice(0, 8)
+.map(([id, cnt]) => {
+const c = catsData.categories.find(x => x.id === id);
+return c ? E('div', {
+key: id,
+className: 'aside-row ' + (cat === id ? 'active' : ''),
+onClick: () => setCat(prev => prev === id ? 'ALL' : id),
+},
+E('span', { style: { fontSize: 'var(--fs-xs)', color: 'var(--body)', fontWeight: 500 } }, c.icon + ' ' + c.label),
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 600 } }, cnt)
+) : null;
+})
+)
+)
+)
+)
+);
 }
