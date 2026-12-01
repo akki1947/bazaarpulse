@@ -51,13 +51,13 @@ const POLICY_NOISE_RX = /\bsebi\b.*\bexchange\b|\bsebi chief\b|\bpre ipo\b|\bpre
 const CALL_RX = /stocks to buy|shares to buy|top.stocks|stock list|top picks|target price|stop loss|stop-loss|buy rating|sell rating|upside|downside|brokerage|jpmorgan|goldman sachs|morgan stanley|motilal oswal|jm financial|elara capital|hsbc|jefferies|nomura|clsa|ubs|emkay|icici securities|kotak|axis securities|anand rathi|choice broking|ganesh dongre|chandan taparia|sumeet bagadia|vijay kedia|rajeev thakkar|s\. naren|nilesh shah|ridham desai/i;
 
 const MARKET_PORTALS = [
-  { name: 'NSE Current & Upcoming Issues', href: PROTO + W3 + 'nseindia.com' },
-  { name: 'BSE Corporate Actions',         href: PROTO + W3 + '://bseindia.com' },
-  { name: 'BSE Public Issues (IPO)',       href: PROTO + W3 + '://bseindia.com' },
-  { name: 'SEBI Draft Offer (DRHP)',       href: PROTO + W3 + 'sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=10' },
-  { name: 'KFinTech Allotment Status',     href: PROTO + '://kfintech.com' },
-  { name: 'MUFG Intime Allotment Status',  href: PROTO + '://mufg.com' },
-  { name: 'Bigshare Allotment Status',     href: PROTO + W3 + '://bigshareonline.com' },
+  { name: 'NSE Current & Upcoming Issues', href: 'https://nseindia.com' },
+  { name: 'BSE Corporate Actions',         href: 'https://bseindia.com' },
+  { name: 'BSE Public Issues (IPO)',       href: 'https://bseindia.com' },
+  { name: 'SEBI Draft Offer (DRHP)',       href: 'https://sebi.gov.insebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=10' },
+  { name: 'KFinTech Allotment Status',     href: 'https://kfintech.com' },
+  { name: 'MUFG Intime Allotment Status',  href: 'https://mufg.com' },
+  { name: 'Bigshare Allotment Status',     href: 'https://bigshareonline.com' },
 ];
 
 function classifyIpoArticle(a) {

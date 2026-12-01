@@ -206,6 +206,16 @@ export default async function handler(req, res) {
 
   const now = Date.now();
 
+  if (req.query.stream === 'editorials') {
+    const editorialSources = [
+      { id: 'gnews-ed-global',   name: 'Global Newspapers & Magazines', url: gnewsUrl('("Financial Times" OR "The Economist" OR "Bloomberg Opinion" OR "Wall Street Journal" OR "Project Syndicate" OR "Breakingviews") (opinion OR editorial OR column OR commentary OR economy OR markets) when:5d'), priority: 1 },
+      { id: 'gnews-ed-india',    name: 'Indian Business Houses',      url: gnewsUrl('("Mint" OR "Business Standard" OR "Economic Times" OR "Indian Express" OR "The Hindu") (editorial OR opinion OR column OR commentary OR "Long Story") (economy OR RBI OR markets OR policy) when:5d'), priority: 1 },
+      { id: 'gnews-ed-columns',  name: 'Macro & Policy Commentary',   url: gnewsUrl('(editorial OR opinion OR commentary OR "op-ed" OR "column:") (inflation OR tariffs OR geopolitics OR "central bank" OR India OR global economy) when:5d'), priority: 1 },
+    ];
+    const articles = await getStreamArticles('editorials', editorialSources);
+    return res.json({ ok: true, stream: 'editorials', count: articles.length, articles });
+  }
+
   if (req.query.stream === 'startups') {
     const startupSources = [
       { id: 'gnews-startups-seed',    name: 'Seed & Early Funding',   url: gnewsUrl('("seed round" OR "pre-seed" OR "angel round" OR "seed funding") (startup OR India) when:5d'), priority: 1 },

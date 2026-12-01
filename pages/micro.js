@@ -44,12 +44,12 @@ const UNICORN_MA_RX = /\b(unicorn|unicorns|decacorn|soonicorn|acquires|acquired|
 const VC_FUNDS_RX = /\b(venture capital|\bvc\b|vc fund|fundraise|closes fund|new fund|peak xv|accel|blume|lightspeed|elevation|nexus|matrix|kalaari|chiratae|3one4|sidbi|fund of funds|limited partners|\blps?\b|angel network)\b/i;
 
 const STARTUP_PORTALS = [
-  { name: 'Startup India (DPIIT)',  href: PROTO + W3 + 'startupindia.gov.in/' },
-  { name: 'SIDBI Official Portal',  href: PROTO + W3 + 'sidbi.in/' },
-  { name: 'SEBI Official Portal',   href: PROTO + W3 + 'sebi.gov.in/' },
-  { name: 'Inc42 Startup News',     href: PROTO + '://inc42.com' },
-  { name: 'Entrackr Funding Wire',  href: PROTO + '://entrackr.com' },
-  { name: 'YourStory Startups',     href: PROTO + '://yourstory.com' },
+  { name: 'Startup India (DPIIT)',  href: 'https://startupindia.gov.in' },
+  { name: 'SIDBI Official Portal',  href: 'https://sidbi.in' },
+  { name: 'SEBI Official Portal',   href: 'https://sebi.gov.in' },
+  { name: 'Inc42 Startup News',     href: 'https://inc42.com' },
+  { name: 'Entrackr Funding Wire',  href: 'https://entrackr.com' },
+  { name: 'YourStory Startups',     href: 'https://yourstory.com' },
 ];
 
 function dedupeAndSortNewest(list) {
