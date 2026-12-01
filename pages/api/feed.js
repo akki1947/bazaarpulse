@@ -275,14 +275,21 @@ const articles = await fetchFeed(src, debugInfo);
 return res.json({ source: src.id, debugInfo, count: articles.length, sample: articles.slice(0, 2) });
 }
 if (req.query.refresh === '1') {
-try {
-const articles = await buildFeed();
-if (articles.length > 0) cache = { articles, ts: now };
-return res.json({ ok: true, refreshed: true, count: cache.articles.length, articles: cache.articles });
-} catch (e) {
-return res.status(500).json({ ok: false, error: e.message });
-}
-}
+    const expectedSecret = process.env.REFRESH_SECRET || 'bp-refresh-2026';
+    const providedSecret = String(req.query.key || req.headers['x-refresh-key'] || '');
+    if (providedSecret !== expectedSecret) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(403).json({ ok: false, error: 'Unauthorized refresh request' });
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const articles = await buildFeed();
+      if (articles.length > 0) cache = { articles, ts: now };
+      return res.json({ ok: true, refreshed: true, count: cache.articles.length, articles: cache.articles });
+    } catch (e) {
+      return res.status(500).json({ ok: false, error: e.message });
+    }
+  }
 if (cache.ts && now - cache.ts < TTL && cache.articles.length > 0) {
 const age = Math.round((now - cache.ts) / 1000);
 return res.json({ ok: true, cached: true, age, count: cache.articles.length, articles: cache.articles });
