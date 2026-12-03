@@ -1,16 +1,16 @@
 {
-  "name": "BazaarPulse — Indian Financial Intelligence Terminal",
-  "short_name": "BazaarPulse",
-  "description": "Zero-cost live Indian stock market, macro economy, regulatory policy, and research terminal.",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#05080c",
-  "theme_color": "#58a6ff",
-  "icons": [
-    {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
-    }
-  ]
+    "name":  "BazaarPulse - Indian Financial Intelligence Terminal",
+    "short_name":  "BazaarPulse",
+    "description":  "Zero-cost live Indian stock market, macro economy, regulatory policy, and research terminal.",
+    "start_url":  "/",
+    "display":  "standalone",
+    "background_color":  "#050505",
+    "theme_color":  "#f59e0b",
+    "icons":  [
+                  {
+                      "src":  "/favicon.ico",
+                      "sizes":  "64x64 32x32 24x24 16x16",
+                      "type":  "image/x-icon"
+                  }
+              ]
 }
