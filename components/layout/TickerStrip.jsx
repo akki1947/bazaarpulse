@@ -1,34 +1,33 @@
+import React from 'react';
 import useSWR from 'swr';
 
 const fetcher = url => fetch(url).then(r => r.json());
 
-// Static placeholders shown before data loads
 const STATIC = [
   'NIFTY 50','SENSEX','NIFTY Bank','NIFTY IT',
   'S&P 500','NASDAQ','USD/INR','Gold','Crude Brent','Bitcoin',
-].map(name => ({ name, price: '—', chg: '—', up: true }));
+].map(name => ({ name, price: '\u2014', chg: '\u2014', up: true }));
 
 function fmtPrice(q) {
   const p = q.price;
-  if (!p) return '—';
-  if (q.type === 'forex')                        return p.toFixed(4);
-  if (q.type === 'crypto')                       return '$' + p.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  if (q.type === 'commodity')                    return '$' + p.toFixed(2);
+  if (!p) return '\u2014';
+  if (q.type === 'forex')     return p.toFixed(4);
+  if (q.type === 'crypto')    return '$' + p.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  if (q.type === 'commodity') return '$' + p.toFixed(2);
   if (p >= 10000) return p.toLocaleString('en-IN', { maximumFractionDigits: 0 });
   if (p >= 100)   return p.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   return p.toFixed(2);
 }
 
 function fmtChg(q) {
-  if (q.changePct == null) return '—';
+  if (q.changePct == null) return '\u2014';
   const sign = q.changePct >= 0 ? '+' : '';
-  return `${sign}${q.changePct.toFixed(2)}%`;
+  return sign + q.changePct.toFixed(2) + '%';
 }
 
 export default function TickerStrip() {
-  // No live polling — data refreshed by cron, just read cache
   const { data } = useSWR('/api/market', fetcher, {
-    refreshInterval: 0,          // no client polling
+    refreshInterval: 0,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
   });
@@ -38,34 +37,21 @@ export default function TickerStrip() {
     : STATIC;
 
   const doubled = [...items, ...items];
+  const E = React.createElement;
 
-  const session = data?.session;
-  const fetched = data?.fetched
-    ? new Date(data.fetched).toLocaleTimeString('en-IN', { timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit' })
-    : null;
-
-  return (
-    <div className="ticker-bar">
-      <div className="ticker-label">
-        <span className="status-dot open" style={{ flexShrink: 0 }} />
-        <span>{session || 'Live'}</span>
-        {fetched && (
-          <span style={{ fontSize: '0.52rem', color: 'var(--dim)', marginLeft: 4 }}>
-            {fetched}
-          </span>
-        )}
-      </div>
-      <div className="ticker-scroll">
-        <div className="ticker-track">
-          {doubled.map((item, i) => (
-            <div key={i} className="t-item">
-              <span className="t-name">{item.name}</span>
-              <span className="t-price">{item.price}</span>
-              <span className={`t-chg ${item.up ? 'up' : 'dn'}`}>{item.chg}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+  return E('div', { className: 'ticker-bar' },
+    E('div', { className: 'ticker-label' },
+      E('span', { className: 'status-dot open', style: { flexShrink: 0 } }),
+      E('span', null, 'MARKETS')
+    ),
+    E('div', { className: 'ticker-scroll' },
+      E('div', { className: 'ticker-track' },
+        doubled.map((item, i) => E('div', { key: i, className: 't-item' },
+          E('span', { className: 't-name' }, item.name),
+          E('span', { className: 't-price' }, item.price),
+          E('span', { className: 't-chg ' + (item.up ? 'up' : 'dn') }, item.chg)
+        ))
+      )
+    )
   );
 }

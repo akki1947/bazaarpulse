@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
@@ -6,6 +7,7 @@ import FilterBar from '../components/ui/FilterBar';
 import MarketBrief from '../components/ui/MarketBrief';
 import TrendingBoard, { extractTrending, isTrendingArticle } from '../components/ui/TrendingBoard';
 import catsData from '../data/categories.json';
+import { normalizeSymbol, matchesWatchedTicker } from '../lib/watchlist';
 
 const fetcher = url => fetch(url).then(r => r.json());
 
@@ -20,17 +22,19 @@ function SkeletonCard() {
 }
 
 export default function NewsPage() {
+  const router = useRouter();
   const [sev, setSev] = useState('ALL');
   const [cat, setCat] = useState('ALL');
   const [ticker, setTicker] = useState(null);
   const [sharedQuery, setSharedQuery] = useState('');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const q = new URLSearchParams(window.location.search).get('q');
-      if (q) setSharedQuery(q.trim());
-    }
-  }, []);
+    if (!router.isReady) return;
+    const qParam = String(router.query?.q || '').trim();
+    const tParam = normalizeSymbol(router.query?.ticker || '');
+    if (qParam) setSharedQuery(qParam);
+    if (tParam) setTicker(tParam);
+  }, [router.isReady, router.query]);
 
   const { data, error, isLoading } = useSWR('/api/feed', fetcher, {
     refreshInterval: 5 * 60 * 1000,
@@ -64,7 +68,7 @@ export default function NewsPage() {
     articles.filter(a =>
       (sev === 'ALL' || a.severity === sev) &&
       (cat === 'ALL' || a.category === cat) &&
-      (!ticker || (a.tickers || []).includes(ticker)) &&
+      (!ticker || matchesWatchedTicker(a, ticker)) &&
       (!sharedQuery || ((a.title || '') + ' ' + (a.desc || '')).toLowerCase().includes(sharedQuery.toLowerCase()))
     ), [articles, sev, cat, ticker, sharedQuery]);
 
@@ -108,18 +112,21 @@ export default function NewsPage() {
     return { bull, bear, neut, total: scope.length, bullPct, bearPct, regime, regimeCol, topBull, topBear };
   }, [filtered, cat, ticker, sharedQuery]);
 
-  const trending = useMemo(() => extractTrending(filtered, 4), [filtered]);
-  const feedWithoutTrending = useMemo(() => filtered.filter(a => !isTrendingArticle(a, trending.keys)), [filtered, trending]);
+  const trending = useMemo(() => extractTrending(!ticker ? filtered : [], 4), [filtered, ticker]);
+  const feedWithoutTrending = useMemo(() => (!ticker ? filtered.filter(a => !isTrendingArticle(a, trending.keys)) : filtered), [filtered, trending, ticker]);
 
   const hasActiveFilter = sev !== 'ALL' || cat !== 'ALL' || Boolean(ticker) || Boolean(sharedQuery);
-  const hero = feedWithoutTrending.at(0);
-  const rest = feedWithoutTrending.slice(1);
+  const hero = !ticker ? feedWithoutTrending.at(0) : null;
+  const rest = !ticker ? feedWithoutTrending.slice(1) : feedWithoutTrending;
 
   const resetAll = () => {
     setSev('ALL');
     setCat('ALL');
     setTicker(null);
     setSharedQuery('');
+    if (router.query?.ticker || router.query?.q) {
+      router.replace('/', undefined, { shallow: true });
+    }
   };
 
   const trendLabel = cat === 'ALL'
@@ -132,18 +139,18 @@ export default function NewsPage() {
     E('div', { className: 'shell' },
       E('div', { className: 'shell-main' },
         E(MarketBrief),
-        E('div', { className: 'slbl' },
+        E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
           E('span', { className: 'slbl-dot' }),
           'Live Intelligence Feed',
           ticker ? E('span', {
             style: {
               fontSize: 'var(--fs-label)',
-              color: 'var(--bright)',
+              color: 'var(--accent-fg)',
               background: 'var(--blue)',
               padding: '2px 8px',
-              borderRadius: 3,
-              marginLeft: 6,
-              fontWeight: 700,
+              borderRadius: 4,
+              marginLeft: 4,
+              fontWeight: 800,
             }
           }, '$' + ticker) : null,
           hasActiveFilter ? E('button', {
@@ -154,22 +161,19 @@ export default function NewsPage() {
               background: 'rgba(88,166,255,0.1)',
               border: '1px solid var(--blue)',
               padding: '2px 8px',
-              borderRadius: 3,
-              marginLeft: 8,
+              borderRadius: 4,
+              marginLeft: 4,
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
             }
-          }, '\u00d7 Reset Filters') : null,
-          E('span', { className: 'slbl-count' }, filtered.length + ' stories')
-        ),
-
-        E(FilterBar, { sev, cat, onSev: setSev, onCat: setCat, counts }),
-
-        !isLoading ? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: 'var(--blue)' }) : null,
-
-        error ? E('div', {
-          style: {
-            padding: 14,
+}, '\u00d7 Reset Filters') : null,
+E('span', { className: 'slbl-count' }, filtered.length + ' stories')
+),
+E(FilterBar, { sev, cat, onSev: setSev, onCat: setCat, counts }),
+(!isLoading && !ticker) ? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: 'var(--blue)' }) : null,
+error ? E('div', {
+style: {
+padding: 14,
 background: 'var(--raised)',
 border: '1px solid var(--border)',
 borderLeft: '3px solid var(--red)',
@@ -179,20 +183,20 @@ marginBottom: 16,
 }
 }, '\u26a0 Feed failed to load. Try refreshing.') : null,
 isLoading
-? Array.from({ length: 8 }).map((_, i) => E(SkeletonCard, { key: i }))
+? Array.from({ length: 8 }).map((item, i) => E(SkeletonCard, { key: i }))
 : E(React.Fragment, null,
 hero ? E(ArticleCard, {
 article: hero,
 hero: true,
 onTickerClick: t => setTicker(prev => prev === t ? null : t),
 }) : null,
-rest.map(a => E(ArticleCard, {
-key: a.id || a.link,
+rest.map((a, idx) => E(ArticleCard, {
+key: a.id || a.link || idx,
 article: a,
 onTickerClick: t => setTicker(prev => prev === t ? null : t),
 })),
 !isLoading && filtered.length === 0 ? E('div', { style: { padding: 36, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } },
-'No stories match current filters.',
+ticker ? ('No live stories mentioning $' + ticker + ' right now.') : 'No stories match current filters.',
 E('div', { style: { marginTop: 10 } },
 E('button', { className: 'tb-btn', onClick: resetAll }, 'Show All Stories')
 )
@@ -201,9 +205,9 @@ E('button', { className: 'tb-btn', onClick: resetAll }, 'Show All Stories')
 ),
 E('div', { className: 'shell-aside' },
 E('div', { className: 'widget' },
-E('div', { className: 'w-head', style: { justifyContent: 'space-between' } },
-E('span', null, '\ud83e\udde0 AI Sentiment Pulse'),
-E('span', { style: { fontSize: 'var(--fs-label)', color: sentimentPulse.regimeCol, fontWeight: 800 } }, sentimentPulse.regime)
+E('div', { className: 'w-head', style: { justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 } },
+E('span', null, '\ud83d\udcca Sentiment Pulse'),
+E('span', { style: { fontSize: '0.68rem', color: sentimentPulse.regimeCol, fontWeight: 800, background: 'var(--bg)', border: '1px solid ' + sentimentPulse.regimeCol, padding: '2px 7px', borderRadius: 4, letterSpacing: '0.05em' } }, sentimentPulse.regime)
 ),
 E('div', { className: 'w-body' },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: 6 } },
