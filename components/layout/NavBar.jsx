@@ -33,13 +33,20 @@ onClick: () => setMenuOpen(prev => !prev),
 }, (menuOpen ? '\u2715 Close' : '\u2630 Sections')),
 TABS.map(t => {
 const isActive = active(t.href);
-const warStyle = t.alert ? {
-background: isActive ? 'rgba(248, 81, 73, 0.22)' : 'rgba(248, 81, 73, 0.11)',
-color: 'var(--red)',
-borderBottom: '2px solid var(--red)',
-borderRadius: '4px 4px 0 0',
+const warStyle = t.alert ? (isActive ? {
+background: '#ef4444',
+color: '#ffffff',
+borderBottom: '2px solid #f59e0b',
+borderRadius: '6px 6px 0 0',
 fontWeight: 800,
-} : undefined;
+boxShadow: '0 0 12px rgba(239, 68, 68, 0.35)',
+} : {
+background: 'rgba(239, 68, 68, 0.14)',
+color: '#f87171',
+borderBottom: '2px solid rgba(239, 68, 68, 0.55)',
+borderRadius: '6px 6px 0 0',
+fontWeight: 800,
+}) : undefined;
 return E(Link, {
 key: t.href,
 href: t.href,
