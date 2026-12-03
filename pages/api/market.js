@@ -80,6 +80,8 @@ async function fetchAllFree(errors = []) {
     { sym: '^NSEI',      name: 'NIFTY 50',     type: 'index'     },
     { sym: '^BSESN',     name: 'SENSEX',       type: 'index'     },
     { sym: '^NSEBANK',   name: 'NIFTY Bank',   type: 'index'     },
+    { sym: '^INDIAVIX',  name: 'India VIX',    type: 'volatility'},
+    { sym: 'INDIAVIX.NS',name: 'India VIX',    type: 'volatility'},
     { sym: '^CNXIT',     name: 'NIFTY IT',     type: 'index'     },
     { sym: '^CNXAUTO',   name: 'NIFTY Auto',   type: 'sector'    },
     { sym: '^CNXPHARMA', name: 'NIFTY Pharma', type: 'sector'    },

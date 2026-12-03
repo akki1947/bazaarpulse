@@ -150,6 +150,7 @@ export default function StockMarketPage() {
   const [calTab, setCalTab] = useState('ALL');
   const [calYear, setCalYear] = useState('upcoming');
   const [buzzTicker, setBuzzTicker] = useState(null);
+  const [activeDrawer, setActiveDrawer] = useState(null);
   const [watchedTickers, setWatchedTickers] = useState([]);
   const [selectedWatchTicker, setSelectedWatchTicker] = useState(null);
   const [newTickerInput, setNewTickerInput] = useState('');
@@ -184,6 +185,8 @@ const { data: ipoData, isLoading: ipoLoading } = useSWR('/api/feed?stream=ipo', 
 const { data: caData, isLoading: caLoading } = useSWR('/api/feed?stream=corpactions', fetcher, { revalidateOnFocus: false });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
+  const { data: flowsData } = useSWR('/api/flows', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+  const { data: marketData } = useSWR('/api/market', fetcher, { revalidateOnFocus: false });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -360,6 +363,9 @@ selectMasterItem(chosen);
 const branchMeta = PRIMARY_TABS.find(b => b.id === branch) || PRIMARY_TABS.at(0);
 const E = React.createElement;
 const maxBuzzCount = trendingIndianTickers.at(0)?.count || 1;
+  const vixQuote = useMemo(() => (Array.isArray(marketData?.quotes) ? marketData.quotes.find(q => q.name === 'India VIX') : null), [marketData]);
+  const flowSummary = flowsData?.latestSummary || null;
+  const blockDealsList = Array.isArray(flowsData?.blockDeals) ? flowsData.blockDeals : [];
 const getBranchCount = id => {
 if (id === 'ipo') return ipoArticles.length;
 if (id === 'catalysts') return catalystArticles.length;
@@ -398,6 +404,131 @@ return { label: 'EARNINGS & F&O', col: 'var(--green)' };
 return E(Layout, { title: 'Stock Market' + MID_DOT + branchMeta.label, desc: 'Unified NSE/BSE IPOs, Corporate Catalysts, Stock Calls, Corporate Actions, NSE/BSE Holiday & Economic Calendar, and Watchlist' },
 E('div', { className: 'shell' },
 E('div', { className: 'shell-main' },
+E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 10 } },
+  E('button', {
+    type: 'button',
+    onClick: () => setActiveDrawer(prev => prev === 'fii' ? null : 'fii'),
+    style: {
+      textAlign: 'left',
+      background: activeDrawer === 'fii' ? 'var(--raised)' : 'var(--surface)',
+      border: '1px solid ' + (activeDrawer === 'fii' ? '#f59e0b' : 'var(--border)'),
+      borderTop: '3px solid #f59e0b',
+      borderRadius: 8,
+      padding: '11px 13px',
+      transition: 'all 0.15s',
+    }
+  },
+    E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 } },
+      E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: activeDrawer === 'fii' ? '#f59e0b' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'FII / FPI vs DII FLOW'),
+      E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: '#f59e0b', flexShrink: 0 } }, activeDrawer === 'fii' ? 'HIDE \u25b2' : 'VIEW \u25bc')
+    ),
+    flowSummary && (flowSummary.fiiNet !== null || flowSummary.diiNet !== null)
+      ? E('div', { style: { fontSize: '0.92rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } },
+          flowSummary.fiiNet !== null
+            ? E('span', { style: { color: flowSummary.fiiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'FII ' + (flowSummary.fiiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(flowSummary.fiiNet).toLocaleString('en-IN') + 'Cr')
+            : null,
+          (flowSummary.fiiNet !== null && flowSummary.diiNet !== null) ? MID_DOT : null,
+          flowSummary.diiNet !== null
+            ? E('span', { style: { color: flowSummary.diiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'DII ' + (flowSummary.diiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(flowSummary.diiNet).toLocaleString('en-IN') + 'Cr')
+            : null
+        )
+      : E('div', { style: { fontSize: '0.92rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'Institutional Cash Flow')
+  ),
+
+  E('div', {
+    style: {
+      textAlign: 'left',
+      background: 'var(--surface)',
+      border: '1px solid var(--border)',
+      borderTop: '3px solid var(--cyan)',
+      borderRadius: 8,
+      padding: '11px 13px',
+    }
+  },
+    E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 } },
+      E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'INDIA VIX VOLATILITY'),
+      E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: 'var(--cyan)', flexShrink: 0 } }, 'NSE VIX')
+    ),
+    E('div', { style: { fontSize: '0.92rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: vixQuote && vixQuote.changePct > 3 ? 'var(--red)' : 'var(--green)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } },
+      vixQuote
+        ? (vixQuote.price.toFixed(2) + ' (' + (vixQuote.changePct >= 0 ? '+' : '') + vixQuote.changePct.toFixed(2) + '%)')
+        : 'Calm Regime'
+    )
+  ),
+
+  E('button', {
+    type: 'button',
+    onClick: () => setActiveDrawer(prev => prev === 'deals' ? null : 'deals'),
+    style: {
+      textAlign: 'left',
+      background: activeDrawer === 'deals' ? 'var(--raised)' : 'var(--surface)',
+      border: '1px solid ' + (activeDrawer === 'deals' ? '#f59e0b' : 'var(--border)'),
+      borderTop: '3px solid ' + (activeDrawer === 'deals' ? '#f59e0b' : 'var(--green)'),
+      borderRadius: 8,
+      padding: '11px 13px',
+      transition: 'all 0.15s',
+    }
+  },
+    E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 } },
+      E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: activeDrawer === 'deals' ? '#f59e0b' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'BULK & BLOCK DEALS'),
+      E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: '#f59e0b', flexShrink: 0 } }, activeDrawer === 'deals' ? 'HIDE \u25b2' : 'VIEW \u25bc')
+    ),
+    E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
+      E('span', { style: { fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'Promoter & MF Deals'),
+      E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: activeDrawer === 'deals' ? '#f59e0b' : 'var(--green)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, blockDealsList.length)
+    )
+  )
+),
+
+activeDrawer === 'fii'
+  ? E('div', { style: { background: 'var(--raised)', border: '1px solid #f59e0b', borderRadius: 8, padding: '14px 16px', marginBottom: 14 } },
+      E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 } },
+        E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'FII / FPI vs DII Institutional Cash & Derivatives Activity'),
+        E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
+      ),
+      (flowsData?.fiiDiiReports || []).length > 0
+        ? (flowsData?.fiiDiiReports || []).slice(0, 6).map((r, i, arr) =>
+            E('div', { key: r.id || i, style: { padding: '8px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 } },
+              E('div', { style: { minWidth: 0 } },
+                E('a', { href: r.link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', display: 'block', lineHeight: 1.4 } }, r.title),
+                E('div', { style: { fontSize: '0.65rem', color: 'var(--muted)', marginTop: 2 } }, r.source + MID_DOT + new Date(r.pub).toLocaleDateString('en-IN'))
+              ),
+              (r.fiiNet !== null || r.diiNet !== null)
+                ? E('div', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 800, flexShrink: 0, textAlign: 'right' } },
+                    r.fiiNet !== null ? E('div', { style: { color: r.fiiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'FII: ' + (r.fiiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(r.fiiNet).toLocaleString('en-IN') + 'Cr') : null,
+                    r.diiNet !== null ? E('div', { style: { color: r.diiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'DII: ' + (r.diiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(r.diiNet).toLocaleString('en-IN') + 'Cr') : null
+                  )
+                : null
+            )
+          )
+        : E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No recent FII/DII flow bulletins in the current window.')
+    )
+  : null,
+
+activeDrawer === 'deals'
+  ? E('div', { style: { background: 'var(--raised)', border: '1px solid #f59e0b', borderRadius: 8, padding: '14px 16px', marginBottom: 14 } },
+      E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 } },
+        E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'NSE / BSE Bulk Deals, Block Deals & Promoter Stake Transactions'),
+        E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
+      ),
+      blockDealsList.length > 0
+        ? blockDealsList.slice(0, 8).map((d, i, arr) =>
+            E('div', { key: d.id || i, style: { padding: '8px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none' } },
+              E('a', { href: d.link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', display: 'block', lineHeight: 1.4 } }, d.title),
+E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5, marginTop: 4 } },
+(d.tickers || []).map(tk => E('button', {
+key: tk,
+type: 'button',
+onClick: () => { setBuzzTicker(tk); setActiveDrawer(null); },
+style: { fontSize: '0.62rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#111827', background: '#f59e0b', borderRadius: 3, padding: '1px 5px' }
+}, '$' + tk)),
+E('span', { style: { fontSize: '0.65rem', color: 'var(--muted)' } }, d.source + MID_DOT + new Date(d.pub).toLocaleDateString('en-IN'))
+)
+)
+)
+: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No recent bulk or block deals reported in the current window.')
+)
+: null,
 E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 22 } },
 PRIMARY_TABS.map(b => {
 const active = branch === b.id && !buzzTicker;
