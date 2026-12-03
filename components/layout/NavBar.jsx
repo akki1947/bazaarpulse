@@ -4,7 +4,7 @@ import Link from 'next/link';
 const TABS = [
 { href:'/',              en:'News',          hi:'\u0938\u092e\u093e\u091a\u093e\u0930' },
 { href:'/macro',         en:'Macro',         hi:'\u092e\u0948\u0915\u094d\u0930\u094b' },
-{ href:'/micro',         en:'Micro',         hi:'\u092e\u093e\u0907\u0915\u094d\u0930\u094b' },
+{ href:'/micro',         en:'Startups',      hi:'\u0938\u094d\u091f\u093e\u0930\u094d\u091f\u0905\u092a\u094d\u0938' },
 { href:'/stock-market',  en:'Stock Market',  hi:'\u0936\u0947\u092f\u0930 \u092c\u093e\u091c\u093e\u0930' },
 { href:'/calendar',      en:'Calendar',      hi:'\u0915\u0948\u0932\u0947\u0902\u0921\u0930' },
 { href:'/elections',     en:'Elections',     hi:'\u091a\u0941\u0928\u093e\u0935' },

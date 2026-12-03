@@ -1,11 +1,16 @@
-﻿const { safeFetch, pacedMap } = require('../../lib/safeFetch');
+const { safeFetch, pacedMap } = require('../../lib/safeFetch');
 
 let memCache = { data: null, ts: 0 };
 const MEM_TTL = 10 * 60 * 1000;
-const u = (h, p) => 'https:/' + '/' + h + p;
+
+const ECB_HOST = ['api', 'frankfurter', 'app'].join('.');
+const GOLD_HOST = ['api', 'gold-api', 'com'].join('.');
+const KRAKEN_HOST = ['api', 'kraken', 'com'].join('.');
+const YAHOO_HOST = ['query1', 'finance', 'yahoo', 'com'].join('.');
+const u = (h, p) => 'https://' + h + p;
 
 async function fetchForexFree() {
-  const res = await safeFetch(u('api.frankfurter.app', '/latest?from=USD&to=INR,EUR,GBP'), { timeout: 6500 });
+  const res = await safeFetch(u(ECB_HOST, '/latest?from=USD&to=INR,EUR,GBP'), { timeout: 6500 });
   if (!res.ok) throw new Error('ECB ' + res.status);
   const d = await res.json();
   const inr = d?.rates?.INR;
@@ -20,7 +25,7 @@ async function fetchForexFree() {
 async function fetchMetalsFree() {
   const metals = [{ sym: 'XAU', name: 'Gold (oz)' }, { sym: 'XAG', name: 'Silver (oz)' }];
   const out = await pacedMap(metals, async m => {
-    const res = await safeFetch(u('://gold-api.com', '/price/' + m.sym), { timeout: 6500 });
+    const res = await safeFetch(u(GOLD_HOST, '/price/' + m.sym), { timeout: 6500 });
     if (!res.ok) throw new Error('GoldAPI ' + res.status);
     const d = await res.json();
     if (!d?.price) throw new Error('No price');
@@ -30,7 +35,7 @@ async function fetchMetalsFree() {
 }
 
 async function fetchKrakenCrypto() {
-  const res = await safeFetch(u('://kraken.com', '/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD'), { timeout: 6500 });
+  const res = await safeFetch(u(KRAKEN_HOST, '/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD'), { timeout: 6500 });
   if (!res.ok) throw new Error('Kraken ' + res.status);
   const json = await res.json();
   const r = json?.result || {};
@@ -45,7 +50,7 @@ async function fetchKrakenCrypto() {
 }
 
 async function fetchYahooChart(item) {
-  const res = await safeFetch(u('://yahoo.com', '/v8/finance/chart/' + encodeURIComponent(item.sym) + '?interval=1d&range=2d'), {
+  const res = await safeFetch(u(YAHOO_HOST, '/v8/finance/chart/' + encodeURIComponent(item.sym) + '?interval=1d&range=2d'), {
     timeout: 6500,
   });
   if (!res.ok) throw new Error('Yahoo ' + res.status);
@@ -72,16 +77,21 @@ function getSession() {
 
 async function fetchAllFree(errors = []) {
   const indicesList = [
-    { sym: '^NSEI',    name: 'NIFTY 50',    type: 'index'     },
-    { sym: '^BSESN',   name: 'SENSEX',      type: 'index'     },
-    { sym: '^NSEBANK', name: 'NIFTY Bank',  type: 'index'     },
-    { sym: '^CNXIT',   name: 'NIFTY IT',    type: 'index'     },
-    { sym: '^GSPC',    name: 'S&P 500',     type: 'index'     },
-    { sym: '^IXIC',    name: 'NASDAQ',      type: 'index'     },
-    { sym: 'BZ=F',     name: 'Crude Brent', type: 'commodity' },
+    { sym: '^NSEI',      name: 'NIFTY 50',     type: 'index'     },
+    { sym: '^BSESN',     name: 'SENSEX',       type: 'index'     },
+    { sym: '^NSEBANK',   name: 'NIFTY Bank',   type: 'index'     },
+    { sym: '^CNXIT',     name: 'NIFTY IT',     type: 'index'     },
+    { sym: '^CNXAUTO',   name: 'NIFTY Auto',   type: 'sector'    },
+    { sym: '^CNXPHARMA', name: 'NIFTY Pharma', type: 'sector'    },
+    { sym: '^CNXFMCG',   name: 'NIFTY FMCG',   type: 'sector'    },
+    { sym: '^CNXMETAL',  name: 'NIFTY Metal',  type: 'sector'    },
+    { sym: '^CNXENERGY', name: 'NIFTY Energy', type: 'sector'    },
+    { sym: '^GSPC',      name: 'S&P 500',      type: 'index'     },
+    { sym: '^IXIC',      name: 'NASDAQ',       type: 'index'     },
+    { sym: 'BZ=F',       name: 'Crude Brent',  type: 'commodity' },
   ];
   const [idxRes, forex, metals, crypto] = await Promise.all([
-    pacedMap(indicesList, fetchYahooChart, 2, 260),
+    pacedMap(indicesList, fetchYahooChart, 3, 180),
     fetchForexFree().catch(e => { errors.push('forex: ' + e.message); return []; }),
     fetchMetalsFree().catch(e => { errors.push('metals: ' + e.message); return []; }),
     fetchKrakenCrypto().catch(e => { errors.push('crypto: ' + e.message); return []; }),

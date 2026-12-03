@@ -19,12 +19,13 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const PRIMARY_TABS = [
-  { id: 'ipo',       label: 'IPO',          badge: 'PRIMARY MARKET',    accent: 'var(--blue)' },
-  { id: 'calls',     label: 'Stock Calls',  badge: 'BUY / SELL / IDEAS',accent: 'var(--green)' },
-  { id: 'dividends', label: 'Dividends',    badge: 'PAYOUTS & EX-DATE', accent: 'var(--cyan)' },
-  { id: 'split',     label: 'Stock Split',  badge: 'FACE VALUE SPLIT',  accent: 'var(--yellow)' },
-  { id: 'bonus',     label: 'Bonus Issue',  badge: 'FREE BONUS SHARES', accent: 'var(--green)' },
-  { id: 'watchlist', label: 'My Watchlist', badge: 'NSE & BSE TRACKER', accent: 'var(--blue)' },
+  { id: 'ipo',       label: 'IPO',          badge: 'PRIMARY MARKET',      accent: 'var(--blue)' },
+  { id: 'catalysts', label: 'Catalysts',    badge: 'EARNINGS, ORDERS & M&A', accent: 'var(--cyan)' },
+  { id: 'calls',     label: 'Stock Calls',  badge: 'BUY / SELL / IDEAS',  accent: 'var(--green)' },
+  { id: 'dividends', label: 'Dividends',    badge: 'PAYOUTS & EX-DATE',   accent: 'var(--cyan)' },
+  { id: 'split',     label: 'Stock Split',  badge: 'FACE VALUE SPLIT',    accent: 'var(--yellow)' },
+  { id: 'bonus',     label: 'Bonus Issue',  badge: 'FREE BONUS SHARES',   accent: 'var(--green)' },
+  { id: 'watchlist', label: 'My Watchlist', badge: 'NSE & BSE TRACKER',   accent: 'var(--blue)' },
 ];
 
 const IPO_SUB_TABS = [
@@ -32,6 +33,14 @@ const IPO_SUB_TABS = [
   { id: 'mainboard', label: 'Mainboard' },
   { id: 'sme',       label: 'SME' },
   { id: 'allotment', label: 'Allotment & Listing' },
+];
+
+const CATALYST_SUB_TABS = [
+  { id: 'ALL',        label: 'All Catalysts' },
+  { id: 'earnings',   label: 'Earnings & Margins' },
+  { id: 'orders',     label: 'Order Wins & Capex' },
+  { id: 'deals',      label: 'M&A & Block Deals' },
+  { id: 'regulatory', label: 'Regulatory & Ratings' },
 ];
 
 const CALLS_SUB_TABS = [
@@ -50,6 +59,15 @@ const DIV_SUB_TABS = [
 ];
 
 const MARKET_PORTALS = portalsData.stockMarketPortals;
+
+const NON_INDIAN_TICKERS = new Set(['NVDA', 'AAPL', 'GOOGL', 'GOOG', 'MSFT', 'META', 'TSLA', 'AMZN', 'AMD', 'INTC', 'NFLX', 'OPENAI']);
+const EXCLUDE_NON_COMPANY_RX = /\b(reservation bill|presidential assent|pentagon|trump|elizabeth warren|white house|senate|congress|datanomics:|what should you do about it|cryptography crisis|crypto,\s*bank shares|vidhan sabha|lok sabha|rajya sabha)\b/i;
+const INDIAN_COMPANY_RX = /\b(tata|reliance|infosys|hdfc|icici|sbi\b|state bank|adani|mahindra|maruti|bajaj|larsen|l&t|hal\b|hindustan aeronautics|bel\b|bharat electronics|bhel|ntpc|ongc|itc\b|zomato|swiggy|airtel|bharti|sun pharma|cipla|dr reddy|lupin|zydus|jsw|vedanta|kotak|axis bank|wipro|hcl|dlf|prestige|oberoi|lodha|titan|asian paints|indigo|interglobe|suzlon|ireda|irctc|irfc|rvnl|coal india|power grid|tvs motor|kalyan jewellers|vodafone idea|union bank|pnb|bank of baroda|canara bank|fii|fpi|dii|nse|bse|sebi|usfda|nifty|sensex)\b/i;
+
+const CATALYST_EARNINGS_RX = /\b(q1|q2|q3|q4|quarterly results|net profit|pat\b|ebitda|margin|margins|revenue jumps|revenue rises|revenue falls|earnings|guidance|sales volume|monthly sales|profit surges|profit drops)\b/i;
+const CATALYST_ORDERS_RX   = /\b(order win|bags order|wins order|letter of award|\bloa\b|contract|capex|expansion|commissioning|joint venture|\bjv\b|mou|new plant|capacity|order book)\b/i;
+const CATALYST_DEALS_RX    = /\b(acquires|acquired|acquisition|merger|demerger|stake sale|block deal|bulk deal|promoter|buyback|fundraise|qip|preferential issue|subsidiary)\b/i;
+const CATALYST_REG_RX      = /\b(usfda|fda|sebi|cci|rbi penalty|show cause|approval|nod|patent|credit rating|upgrade|downgrade|icra|crisil|care ratings|ceo|cfo|resigns|appointed|revises exit|margin trading)\b/i;
 
 const IPO_CORE_RX = /\b(ipo|ipos|initial public offering|drhp|rhp|allotment|subscription|grey market|gmp|listing gain|listing price|issue price|price band|anchor investor|mainboard ipo|sme ipo|nse emerge|bse sme)\b/i;
 const SME_RX = /\b(sme|nse emerge|bse sme)\b/i;
@@ -85,8 +103,10 @@ export default function StockMarketPage() {
   const router = useRouter();
   const [branch, setBranch] = useState('ipo');
   const [ipoTab, setIpoTab] = useState('ALL');
+  const [catalystTab, setCatalystTab] = useState('ALL');
   const [callTab, setCallTab] = useState('ALL');
   const [divTab, setDivTab] = useState('ALL');
+  const [buzzTicker, setBuzzTicker] = useState(null);
   const [watchedTickers, setWatchedTickers] = useState([]);
   const [selectedWatchTicker, setSelectedWatchTicker] = useState(null);
   const [newTickerInput, setNewTickerInput] = useState('');
@@ -102,13 +122,14 @@ export default function StockMarketPage() {
 
   useEffect(() => {
     const q = String(router.query?.tab || '').toLowerCase();
-    if (['ipo', 'calls', 'dividends', 'split', 'bonus', 'watchlist'].includes(q)) {
+    if (['ipo', 'catalysts', 'calls', 'dividends', 'split', 'bonus', 'watchlist'].includes(q)) {
       setBranch(q);
     }
   }, [router.query]);
 
   const selectBranch = id => {
     setBranch(id);
+    setBuzzTicker(null);
     if (id !== 'watchlist') setSelectedWatchTicker(null);
     router.replace({ pathname: router.pathname, query: { tab: id } }, undefined, { shallow: true });
   };
@@ -116,6 +137,8 @@ export default function StockMarketPage() {
   const { data: ipoData, isLoading: ipoLoading } = useSWR('/api/feed?stream=ipo', fetcher, { revalidateOnFocus: false });
   const { data: caData, isLoading: caLoading } = useSWR('/api/feed?stream=corpactions', fetcher, { revalidateOnFocus: false });
   const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+
+  const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 
   const trimmedQuery = newTickerInput.trim();
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -157,56 +180,89 @@ export default function StockMarketPage() {
   const ipoArticles = useMemo(() => {
     return allCombined.filter(a => {
       const full = (a.title || '') + ' ' + (a.desc || '');
-      const isIpoSource = ['gnews-ipo-india', 'gnews-sme-ipo', 'gnews-ipo-allotment', 'chittorgarh-ipo'].includes(a.sourceId);
-      return isIpoSource || IPO_CORE_RX.test(full);
-    });
-  }, [allCombined]);
-
-  const ipoBuckets = useMemo(() => {
-    const res = { ALL: ipoArticles, mainboard: [], sme: [], allotment: [] };
-    for (const a of ipoArticles) {
-      const full = (a.title || '') + ' ' + (a.desc || '');
-      const isSme = a.sourceId === 'gnews-sme-ipo' || SME_RX.test(full);
-      if (isSme) res.sme.push(a);
-      else res.mainboard.push(a);
-      if (a.sourceId === 'gnews-ipo-allotment' || ALLOTMENT_RX.test(full)) res.allotment.push(a);
-    }
-    return res;
-  }, [ipoArticles]);
-
-  const callsArticles = useMemo(() => {
-    return allCombined.filter(a => {
-      const full = (a.title || '') + ' ' + (a.desc || '');
-      if (IPO_CORE_RX.test(a.title || '')) return false;
-      return a.sourceId === 'gnews-stock-calls' || CALLS_CORE_RX.test(full);
-    });
-  }, [allCombined]);
-
-  const callBuckets = useMemo(() => {
-    const res = { ALL: callsArticles, buy: [], sell: [], investing: [], trading: [] };
-    for (const a of callsArticles) {
-      const full = (a.title || '') + ' ' + (a.desc || '');
-      if (CALL_BUY_RX.test(full)) res.buy.push(a);
-      if (CALL_SELL_RX.test(full)) res.sell.push(a);
-      if (CALL_INVESTING_RX.test(full)) res.investing.push(a);
-      if (CALL_TRADING_RX.test(full)) res.trading.push(a);
-    }
-    return res;
-  }, [callsArticles]);
-
-  const divArticles = useMemo(() => {
-    return allCombined.filter(a => {
-      const full = (a.title || '') + ' ' + (a.desc || '');
-      return a.sourceId === 'gnews-dividends' || DIV_RX.test(full);
-    });
-  }, [allCombined]);
-
-  const divBuckets = useMemo(() => {
-    const res = { ALL: divArticles, interim: [], final: [], exdate: [] };
-    for (const a of divArticles) {
-      const full = (a.title || '') + ' ' + (a.desc || '');
-      if (DIV_INTERIM_RX.test(full)) res.interim.push(a);
-      if (DIV_FINAL_RX.test(full)) res.final.push(a);
+      const isIpoSource = ['gnews-ipo-india', 'gnews-sme-ipo', 'gnews-ipo-allotment', 'chittorgarh-ipo', 'et-ipo', 'livemint-ipo', 'gnews-ipo-fresh', 'gnews-ipo-listed'].includes(a.sourceId);
+return isIpoSource || IPO_CORE_RX.test(full);
+});
+}, [allCombined]);
+const ipoBuckets = useMemo(() => {
+const res = { ALL: ipoArticles, mainboard: [], sme: [], allotment: [] };
+for (const a of ipoArticles) {
+const full = (a.title || '') + ' ' + (a.desc || '');
+const isSme = a.sourceId === 'gnews-sme-ipo' || SME_RX.test(full);
+if (isSme) res.sme.push(a);
+else res.mainboard.push(a);
+if (a.sourceId === 'gnews-ipo-allotment' || ALLOTMENT_RX.test(full)) res.allotment.push(a);
+}
+return res;
+}, [ipoArticles]);
+const catalystArticles = useMemo(() => {
+return allCombined.filter(a => {
+const title = String(a.title || '');
+const full = title + ' ' + String(a.desc || '');
+if (EXCLUDE_NON_COMPANY_RX.test(full)) return false;
+if (IPO_CORE_RX.test(title) || CALLS_CORE_RX.test(title)) return false;
+const indTickers = (a.tickers || []).filter(t => !NON_INDIAN_TICKERS.has(t));
+const hasCatalyst = CATALYST_EARNINGS_RX.test(full) || CATALYST_ORDERS_RX.test(full) || CATALYST_DEALS_RX.test(full) || CATALYST_REG_RX.test(full);
+if (indTickers.length > 0) return true;
+return INDIAN_COMPANY_RX.test(title) && hasCatalyst;
+});
+}, [allCombined]);
+const catalystBuckets = useMemo(() => {
+const res = { ALL: catalystArticles, earnings: [], orders: [], deals: [], regulatory: [] };
+for (const a of catalystArticles) {
+const full = (a.title || '') + ' ' + (a.desc || '');
+if (CATALYST_EARNINGS_RX.test(full)) res.earnings.push(a);
+if (CATALYST_ORDERS_RX.test(full)) res.orders.push(a);
+if (CATALYST_DEALS_RX.test(full)) res.deals.push(a);
+if (CATALYST_REG_RX.test(full)) res.regulatory.push(a);
+}
+return res;
+}, [catalystArticles]);
+const trendingIndianTickers = useMemo(() => {
+const stats = {};
+for (const a of catalystArticles) {
+for (const t of (a.tickers || [])) {
+if (NON_INDIAN_TICKERS.has(t)) continue;
+if (!stats[t]) stats[t] = { symbol: t, count: 0, bull: 0, bear: 0 };
+stats[t].count++;
+if (a.sentiment === 'BULLISH') stats[t].bull++;
+if (a.sentiment === 'BEARISH') stats[t].bear++;
+}
+}
+return Object.values(stats)
+.sort((a, b) => b.count - a.count || a.symbol.localeCompare(b.symbol))
+.slice(0, 8);
+}, [catalystArticles]);
+const callsArticles = useMemo(() => {
+return allCombined.filter(a => {
+const full = (a.title || '') + ' ' + (a.desc || '');
+if (IPO_CORE_RX.test(a.title || '')) return false;
+return a.sourceId === 'gnews-stock-calls' || CALLS_CORE_RX.test(full);
+});
+}, [allCombined]);
+const callBuckets = useMemo(() => {
+const res = { ALL: callsArticles, buy: [], sell: [], investing: [], trading: [] };
+for (const a of callsArticles) {
+const full = (a.title || '') + ' ' + (a.desc || '');
+if (CALL_BUY_RX.test(full)) res.buy.push(a);
+if (CALL_SELL_RX.test(full)) res.sell.push(a);
+if (CALL_INVESTING_RX.test(full)) res.investing.push(a);
+if (CALL_TRADING_RX.test(full)) res.trading.push(a);
+}
+return res;
+}, [callsArticles]);
+const divArticles = useMemo(() => {
+return allCombined.filter(a => {
+const full = (a.title || '') + ' ' + (a.desc || '');
+return a.sourceId === 'gnews-dividends' || DIV_RX.test(full);
+});
+}, [allCombined]);
+const divBuckets = useMemo(() => {
+const res = { ALL: divArticles, interim: [], final: [], exdate: [] };
+for (const a of divArticles) {
+const full = (a.title || '') + ' ' + (a.desc || '');
+if (DIV_INTERIM_RX.test(full)) res.interim.push(a);
+if (DIV_FINAL_RX.test(full)) res.final.push(a);
 if (DIV_EXDATE_RX.test(full)) res.exdate.push(a);
 }
 return res;
@@ -267,8 +323,10 @@ selectMasterItem(chosen);
 };
 const branchMeta = PRIMARY_TABS.find(b => b.id === branch) || PRIMARY_TABS.at(0);
 const E = React.createElement;
+const maxBuzzCount = trendingIndianTickers.at(0)?.count || 1;
 const getBranchCount = id => {
 if (id === 'ipo') return ipoArticles.length;
+if (id === 'catalysts') return catalystArticles.length;
 if (id === 'calls') return callsArticles.length;
 if (id === 'dividends') return divArticles.length;
 if (id === 'split') return splitArticles.length;
@@ -280,6 +338,9 @@ let isBranchLoading = false;
 if (branch === 'ipo') {
 activeFeed = ipoBuckets[ipoTab] || [];
 isBranchLoading = ipoLoading && mainLoading && activeFeed.length === 0;
+} else if (branch === 'catalysts') {
+activeFeed = catalystBuckets[catalystTab] || [];
+isBranchLoading = caLoading && mainLoading && activeFeed.length === 0;
 } else if (branch === 'calls') {
 activeFeed = callBuckets[callTab] || [];
 isBranchLoading = caLoading && mainLoading && activeFeed.length === 0;
@@ -296,12 +357,15 @@ isBranchLoading = caLoading && mainLoading && activeFeed.length === 0;
 activeFeed = watchlistArticles;
 isBranchLoading = mainLoading && caLoading && activeFeed.length === 0;
 }
-return E(Layout, { title: 'Stock Market' + MID_DOT + branchMeta.label, desc: 'Date-sorted live NSE/BSE IPOs, Stock Calls, Dividends, Stock Splits, Bonus Issues, and Personal NSE/BSE Watchlist' },
+if (buzzTicker) {
+activeFeed = allCombined.filter(a => matchesWatchedTicker(a, buzzTicker));
+}
+return E(Layout, { title: 'Stock Market' + MID_DOT + branchMeta.label, desc: 'Date-sorted live NSE/BSE IPOs, Corporate Catalysts, Stock Calls, Dividends, Stock Splits, Bonus Issues, and Personal NSE/BSE Watchlist' },
 E('div', { className: 'shell' },
 E('div', { className: 'shell-main' },
-E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 22 } },
+E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10, marginBottom: 22 } },
 PRIMARY_TABS.map(b => {
-const active = branch === b.id;
+const active = branch === b.id && !buzzTicker;
 const count = getBranchCount(b.id);
 const titleLabel = b.id === 'watchlist' ? ('\u2605 ' + b.label) : b.label;
 return E('button', {
@@ -326,13 +390,16 @@ E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: active ? 
 })
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: branchMeta.accent } }),
-(branch === 'watchlist' && selectedWatchTicker)
+E('span', { className: 'slbl-dot', style: { background: buzzTicker ? 'var(--blue)' : branchMeta.accent } }),
+buzzTicker
+? ('Buzzing Stock Focus: $' + buzzTicker + ' (Sorted Newest First)')
+: (branch === 'watchlist' && selectedWatchTicker)
 ? ('Watchlist Focus: $' + selectedWatchTicker + ' (Sorted Newest First)')
 : (branchMeta.label + ' Feed (Sorted Newest First)'),
+buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8 } }, '\u00d7 Clear Stock Filter') : null,
 E('span', { className: 'slbl-count' }, activeFeed.length + ' items')
 ),
-branch === 'watchlist' ? E('div', {
+branch === 'watchlist' && !buzzTicker ? E('div', {
 style: {
 background: 'var(--surface)',
 border: '1px solid var(--border2)',
@@ -395,7 +462,7 @@ padding: '4px 6px',
 )
 : E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No tickers added yet. Search and select a verified NSE or BSE company in the Watchlist box on the right.')
 ) : null,
-branch === 'ipo'
+branch === 'ipo' && !buzzTicker
 ? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 IPO_SUB_TABS.map(t => E('button', {
 key: t.id,
@@ -404,7 +471,16 @@ className: 'fchip ' + (ipoTab === t.id ? 'on' : ''),
 }, t.label + ' (' + (ipoBuckets[t.id]?.length || 0) + ')'))
 )
 : null,
-branch === 'calls'
+branch === 'catalysts' && !buzzTicker
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
+CATALYST_SUB_TABS.map(t => E('button', {
+key: t.id,
+onClick: () => setCatalystTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
+className: 'fchip ' + (catalystTab === t.id ? 'on' : ''),
+}, t.label + ' (' + (catalystBuckets[t.id]?.length || 0) + ')'))
+)
+: null,
+branch === 'calls' && !buzzTicker
 ? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 CALLS_SUB_TABS.map(t => E('button', {
 key: t.id,
@@ -413,7 +489,7 @@ className: 'fchip ' + (callTab === t.id ? 'on' : ''),
 }, t.label + ' (' + (callBuckets[t.id]?.length || 0) + ')'))
 )
 : null,
-branch === 'dividends'
+branch === 'dividends' && !buzzTicker
 ? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 DIV_SUB_TABS.map(t => E('button', {
 key: t.id,
@@ -425,7 +501,7 @@ className: 'fchip ' + (divTab === t.id ? 'on' : ''),
 isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
 : activeFeed.length > 0
-? activeFeed.map((a, idx) => E(ArticleCard, { key: a.id || a.link || idx, article: a }))
+? activeFeed.map((a, idx) => E(ArticleCard, { key: a.id || a.link || idx, article: a, onTickerClick: tk => setBuzzTicker(prev => prev === tk ? null : tk) }))
 : E('div', { style: { padding: 32, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } },
 branch === 'watchlist'
 ? (watchedTickers.length === 0 ? 'Search and select any verified NSE or BSE listed company in the Watchlist box on the right.' : 'No recent announcements or news for your selected watched ticker.')
@@ -435,8 +511,7 @@ branch === 'watchlist'
 E('div', { className: 'shell-aside' },
 E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 } },
-E('span', null, '\u2605 NSE & BSE Watchlist'),
-null
+E('span', null, '\u2605 NSE & BSE Watchlist')
 ),
 E('div', { className: 'w-body' },
 E('form', { onSubmit: handleAddTicker, style: { display: 'flex', gap: 6 } },
@@ -504,6 +579,50 @@ E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: 'var(--blue)',
 ) : null
 )
 ),
+trendingIndianTickers.length > 0 ? E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
+E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+E('span', null, '\ud83d\udd25 Buzzing NSE / BSE Stocks'),
+buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), style: { fontSize: '0.66rem', color: 'var(--blue)', fontWeight: 700 } }, 'Clear') : null
+),
+E('div', { className: 'w-body', style: { padding: 0 } },
+trendingIndianTickers.map((item, idx) => {
+const active = buzzTicker === item.symbol;
+const isWatched = watchedSet.has(item.symbol);
+const barPct = Math.max(14, Math.round((item.count / maxBuzzCount) * 100));
+const moodCol = item.bull > item.bear ? 'var(--green)' : item.bear > item.bull ? 'var(--red)' : 'var(--cyan)';
+const moodGlyph = item.bull > item.bear ? '\u25b2' : item.bear > item.bull ? '\u25bc' : '\u25cf';
+return E('button', {
+key: item.symbol,
+type: 'button',
+onClick: () => setBuzzTicker(prev => prev === item.symbol ? null : item.symbol),
+className: 'aside-row ' + (active ? 'active' : ''),
+style: {
+width: '100%',
+display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+gap: 10,
+padding: '9px 12px',
+margin: 0,
+borderLeft: active ? '3px solid var(--blue)' : '3px solid transparent',
+background: active ? 'rgba(88,166,255,0.12)' : 'transparent',
+}
+},
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
+E('span', { style: { fontSize: '0.66rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--muted)', width: 18, textAlign: 'left' } }, '#' + (idx + 1)),
+E('span', { style: { fontSize: '0.78rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: active || isWatched ? 'var(--blue)' : 'var(--bright)' } }, (isWatched ? '\u2605 ' : '$') + item.symbol),
+E('span', { style: { fontSize: '0.64rem', color: moodCol, fontWeight: 800 } }, moodGlyph)
+),
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
+E('div', { style: { width: 46, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
+E('div', { style: { width: barPct + '%', height: '100%', background: moodCol } })
+),
+E('span', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--body)', minWidth: 22, textAlign: 'right' } }, item.count + 'x')
+)
+);
+})
+)
+) : null,
 E('div', { className: 'widget' },
 E('div', { className: 'w-head' }, '\ud83c\udfdb\ufe0f Official Exchange & Registrar Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
