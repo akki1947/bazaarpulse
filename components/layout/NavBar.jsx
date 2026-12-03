@@ -6,6 +6,7 @@ const TABS = [
 { href:'/macro',         en:'Macro',         hi:'\u092e\u0948\u0915\u094d\u0930\u094b' },
 { href:'/micro',         en:'Micro',         hi:'\u092e\u093e\u0907\u0915\u094d\u0930\u094b' },
 { href:'/stock-market',  en:'Stock Market',  hi:'\u0936\u0947\u092f\u0930 \u092c\u093e\u091c\u093e\u0930' },
+{ href:'/calendar',      en:'Calendar',      hi:'\u0915\u0948\u0932\u0947\u0902\u0921\u0930' },
 { href:'/elections',     en:'Elections',     hi:'\u091a\u0941\u0928\u093e\u0935' },
 { href:'/government',    en:'Govt & Policy', hi:'\u0938\u0930\u0915\u093e\u0930' },
 { href:'/world-leaders', en:'World Leaders', hi:'\u0935\u093f\u0936\u094d\u0935 \u0928\u0947\u0924\u093e' },
