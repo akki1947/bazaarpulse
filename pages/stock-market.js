@@ -4,6 +4,7 @@ import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
 import seedTickers from '../data/nseBseTickers.json';
+import portalsData from '../data/portals.json';
 import {
   normalizeSymbol,
   getTickerInfo,
@@ -48,15 +49,7 @@ const DIV_SUB_TABS = [
   { id: 'exdate',  label: 'Record / Ex-Date' },
 ];
 
-const MARKET_PORTALS = [
-  { name: 'NSE Current & Upcoming Issues', href: 'https://nseindia.com' },
-  { name: 'BSE Corporate Actions',         href: 'https://bseindia.com' },
-  { name: 'BSE Public Issues (IPO)',       href: 'https://bseindia.com' },
-  { name: 'SEBI Draft Offer (DRHP)',       href: 'https://sebi.gov.in' },
-  { name: 'KFinTech Allotment Status',     href: 'https://kfintech.com' },
-  { name: 'MUFG Intime Allotment Status',  href: 'https://mufg.com' },
-  { name: 'Bigshare Allotment Status',     href: 'https://bigshareonline.com' },
-];
+const MARKET_PORTALS = portalsData.stockMarketPortals;
 
 const IPO_CORE_RX = /\b(ipo|ipos|initial public offering|drhp|rhp|allotment|subscription|grey market|gmp|listing gain|listing price|issue price|price band|anchor investor|mainboard ipo|sme ipo|nse emerge|bse sme)\b/i;
 const SME_RX = /\b(sme|nse emerge|bse sme)\b/i;
@@ -125,21 +118,33 @@ export default function StockMarketPage() {
   const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 
   const trimmedQuery = newTickerInput.trim();
-  const { data: masterDirData, isLoading: loadingDirectory } = useSWR('/api/tickers', fetcher, {
-    revalidateOnFocus: false,
-    dedupingInterval: 24 * 60 * 60 * 1000,
-  });
+  const [debouncedQuery, setDebouncedQuery] = useState('');
 
-  const fullMasterList = useMemo(() => {
-    return Array.isArray(masterDirData?.tickers) && masterDirData.tickers.length > 0
-      ? masterDirData.tickers
-      : seedTickers;
-  }, [masterDirData]);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(trimmedQuery), 240);
+    return () => clearTimeout(timer);
+  }, [trimmedQuery]);
+
+  const { data: liveQueryData, isValidating: loadingDirectory } = useSWR(
+    debouncedQuery.length >= 2 ? ('/api/tickers?q=' + encodeURIComponent(debouncedQuery)) : null,
+    fetcher,
+    { revalidateOnFocus: false, dedupingInterval: 15000 }
+  );
 
   const autocompleteResults = useMemo(() => {
     if (!trimmedQuery) return [];
-    return searchMasterTickers(trimmedQuery, fullMasterList, 15);
-  }, [trimmedQuery, fullMasterList]);
+    const local = searchMasterTickers(trimmedQuery, seedTickers, 8);
+    const remote = Array.isArray(liveQueryData?.tickers) ? liveQueryData.tickers : [];
+    const merged = [];
+    const seen = new Set();
+    for (const item of [...remote, ...local]) {
+      const key = item.symbol + '-' + item.exchange;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+    return merged.slice(0, 15);
+  }, [trimmedQuery, liveQueryData]);
 
   const allCombined = useMemo(() => {
     return dedupeAndSortNewest([
@@ -346,7 +351,7 @@ watchedTickers.length > 0
 watchedTickers.map(tk => {
 const active = selectedWatchTicker === tk;
 const cnt = perTickerCounts[tk] || 0;
-const info = getTickerInfo(tk, fullMasterList);
+const info = getTickerInfo(tk, autocompleteResults);
 return E('span', {
 key: tk,
 style: {

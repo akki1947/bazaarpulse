@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
+import portalsData from '../data/portals.json';
 import TrendingBoard, { extractTrending, isTrendingArticle } from '../components/ui/TrendingBoard';
 
 const fetcher = url => fetch(url).then(r => r.json());
@@ -43,14 +44,7 @@ const SEED_RX = /\b(seed|pre-seed|angel|early-stage|early stage|bootstrapped|inc
 const UNICORN_MA_RX = /\b(unicorn|unicorns|decacorn|soonicorn|acquires|acquired|acquisition|buyout|merger|merge|stake sale|valuation)\b/i;
 const VC_FUNDS_RX = /\b(venture capital|\bvc\b|vc fund|fundraise|closes fund|new fund|peak xv|accel|blume|lightspeed|elevation|nexus|matrix|kalaari|chiratae|3one4|sidbi|fund of funds|limited partners|\blps?\b|angel network)\b/i;
 
-const STARTUP_PORTALS = [
-  { name: 'Startup India (DPIIT)',  href: 'https://startupindia.gov.in' },
-  { name: 'SIDBI Official Portal',  href: 'https://sidbi.in' },
-  { name: 'SEBI Official Portal',   href: 'https://sebi.gov.in' },
-  { name: 'Inc42 Startup News',     href: 'https://inc42.com' },
-  { name: 'Entrackr Funding Wire',  href: 'https://entrackr.com' },
-  { name: 'YourStory Startups',     href: 'https://yourstory.com' },
-];
+const STARTUP_PORTALS = portalsData.startupPortals;
 
 function dedupeAndSortNewest(list) {
   const sorted = [...list].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));

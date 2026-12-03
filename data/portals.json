@@ -1,0 +1,146 @@
+{
+    "stockMarketPortals":  [
+                               {
+                                   "name":  "NSE Current \u0026 Upcoming IPOs",
+                                   "href":  "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+                               },
+                               {
+                                   "name":  "BSE Corporate Actions",
+                                   "href":  "https://www.bseindia.com/"
+                               },
+                               {
+                                   "name":  "BSE Public Issues / IPO",
+                                   "href":  "https://www.bseindia.com/publicissue.html"
+                               },
+                               {
+                                   "name":  "SEBI Draft Offer Documents (DRHP)",
+                                   "href":  "https://www.sebi.gov.in/filings/public-issues.html"
+                               },
+                               {
+                                   "name":  "KFintech IPO Allotment",
+                                   "href":  "https://ris.kfintech.com/ipostatus/ipos.aspx"
+                               },
+                               {
+                                   "name":  "MUFG Intime IPO Allotment",
+                                   "href":  "https://in.mpms.mufg.com/Initial_Offer/public-issues.html"
+                               },
+                               {
+                                   "name":  "Bigshare IPO Allotment",
+                                   "href":  "https://ipo.bigshareonline.com/"
+                               }
+                           ],
+    "startupPortals":  [
+                           {
+                               "name":  "Startup India (DPIIT)",
+                               "href":  "https://www.startupindia.gov.in/"
+                           },
+                           {
+                               "name":  "SIDBI Official Portal",
+                               "href":  "https://www.sidbi.in/"
+                           },
+                           {
+                               "name":  "SEBI Official Portal",
+                               "href":  "https://www.sebi.gov.in/"
+                           },
+                           {
+                               "name":  "Inc42 Startup News",
+                               "href":  "https://inc42.com/"
+                           },
+                           {
+                               "name":  "Entrackr Funding News",
+                               "href":  "https://entrackr.com/"
+                           },
+                           {
+                               "name":  "YourStory Startups",
+                               "href":  "https://yourstory.com/"
+                           }
+                       ],
+    "officialReports":  [
+                            {
+                                "name":  "RBI Bulletin \u0026 Reports",
+                                "href":  "https://rbi.org.in/Scripts/BS_ViewBulletin.aspx"
+                            },
+                            {
+                                "name":  "India Economic Survey",
+                                "href":  "https://www.indiabudget.gov.in/economicsurvey/"
+                            },
+                            {
+                                "name":  "Union Budget Documents",
+                                "href":  "https://www.indiabudget.gov.in/"
+                            },
+                            {
+                                "name":  "MoSPI / NSO Macro Data",
+                                "href":  "https://www.mospi.gov.in/"
+                            },
+                            {
+                                "name":  "SEBI Research \u0026 Reports",
+                                "href":  "https://www.sebi.gov.in/reports-and-statistics.html"
+                            },
+                            {
+                                "name":  "NSDL FPI Daily Data",
+                                "href":  "https://pilot.fpi.nsdl.co.in/Reports/ReportsListing.aspx"
+                            },
+                            {
+                                "name":  "World Bank India Overview",
+                                "href":  "https://www.worldbank.org/en/country/india"
+                            },
+                            {
+                                "name":  "IMF World Economic Outlook",
+                                "href":  "https://www.imf.org/en/publications/weo"
+                            }
+                        ],
+    "editorialDesks":  [
+                           {
+                               "name":  "Financial Times Opinion",
+                               "href":  "https://www.ft.com/"
+                           },
+                           {
+                               "name":  "The Economist Leaders",
+                               "href":  "https://www.economist.com/"
+                           },
+                           {
+                               "name":  "Bloomberg Opinion",
+                               "href":  "https://www.bloomberg.com/"
+                           },
+                           {
+                               "name":  "Project Syndicate",
+                               "href":  "https://www.project-syndicate.org/"
+                           },
+                           {
+                               "name":  "Mint Opinion \u0026 Long Story",
+                               "href":  "https://www.livemint.com/"
+                           },
+                           {
+                               "name":  "Business Standard Opinion",
+                               "href":  "https://www.business-standard.com/"
+                           },
+                           {
+                               "name":  "Indian Express Opinion",
+                               "href":  "https://indianexpress.com/section/opinion/"
+                           },
+                           {
+                               "name":  "The Hindu Editorial",
+                               "href":  "https://www.thehindu.com/opinion/"
+                           },
+                           {
+                               "name":  "IMF World Economic Outlook",
+                               "href":  "https://www.imf.org/en/publications/weo"
+                           },
+                           {
+                               "name":  "World Bank Global Reports",
+                               "href":  "https://www.worldbank.org/en/publications"
+                           },
+                           {
+                               "name":  "RBI Bulletin \u0026 Reports",
+                               "href":  "https://rbi.org.in/Scripts/BS_ViewBulletin.aspx"
+                           },
+                           {
+                               "name":  "BIS Economic Research",
+                               "href":  "https://www.bis.org/"
+                           },
+                           {
+                               "name":  "OECD Economic Outlook",
+                               "href":  "https://www.oecd.org/en/publications.html"
+                           }
+                       ]
+}

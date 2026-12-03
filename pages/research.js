@@ -1,3 +1,4 @@
+import portalsData from '../data/portals.json';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import useSWR from 'swr';
@@ -34,24 +35,9 @@ const MACRO_VIEW_RX = /\b(economy|economic|inflation|interest rate|central bank|
 const WORLD_REPORT_RX = /\b(imf|world bank|oecd|world economic forum|\bwef\b|united nations|\bun\b|wto|bis|adb|asian development bank|global economic|world economic outlook|financial stability report|global risk|climate report|energy outlook|\biea\b|\bopec\b|rating agency|moody's|fitch|s&p global)\b/i;
 const HOUSEHOLD_RX = /\b(household|households|cost of living|consumer|consumers|middle class|retail inflation|food inflation|grocery|fuel price|petrol|diesel|lpg|electricity tariff|emi|home loan|interest rate|savings|fixed deposit|\bfd\b|pf|epfo|pension|healthcare|medical inflation|education cost|rent|housing|unemployment|jobs|wage|salary|income tax|gst|taxpayer)\b/i;
 
-const EDITORIAL_DESKS = [
-  { name: 'Financial Times Opinion',   href: 'https://ft.com' },
-  { name: 'The Economist Leaders',     href: 'https://economist.com' },
-  { name: 'Bloomberg Opinion',         href: 'https://bloomberg.com' },
-  { name: 'Project Syndicate',         href: 'https://project-syndicate.org' },
-  { name: 'Mint Opinion & Long Story', href: 'https://livemint.com' },
-  { name: 'Business Standard Opinion', href: 'https://business-standard.com' },
-  { name: 'Indian Express Opinion',    href: 'https://indianexpress.com' },
-  { name: 'The Hindu Editorial',       href: 'https://thehindu.com' },
-];
+const EDITORIAL_DESKS = portalsData.editorialDesks;
 
-const RESEARCH_PORTALS = [
-  { name: 'IMF World Economic Outlook', href: 'https://imf.org' },
-  { name: 'World Bank Global Reports',  href: 'https://worldbank.org' },
-  { name: 'RBI Bulletin & Reports',     href: 'https://rbi.org.in' },
-  { name: 'BIS Economic Research',      href: 'https://bis.org' },
-  { name: 'OECD Economic Outlook',      href: 'https://oecd.org' },
-];
+const RESEARCH_PORTALS = portalsData.officialReports;
 
 function dedupeAndSortNewest(list) {
   const sorted = [...list].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
