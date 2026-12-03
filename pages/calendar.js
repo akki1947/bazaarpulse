@@ -2,7 +2,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
-import anchorEvents from '../data/calendarEvents.json';
 import { getWatchedTickers, subscribeWatchlist } from '../lib/watchlist';
 
 const fetcher = url => fetch(url).then(r => r.json());
@@ -83,7 +82,7 @@ export default function CalendarPage() {
   });
 
   const events = useMemo(() => {
-    const raw = Array.isArray(data?.events) && data.events.length > 0 ? data.events : anchorEvents;
+    const raw = Array.isArray(data?.events) ? data.events : [];
     return raw.map(ev => {
       const daysDiff = diffDaysFromIst(ev.date, todayIso);
       const dateParts = formatEventDate(ev.date);
