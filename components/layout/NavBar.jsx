@@ -6,7 +6,6 @@ const TABS = [
 { href:'/macro',         en:'Macro',         hi:'\u092e\u0948\u0915\u094d\u0930\u094b' },
 { href:'/micro',         en:'Startups',      hi:'\u0938\u094d\u091f\u093e\u0930\u094d\u091f\u0905\u092a\u094d\u0938' },
 { href:'/stock-market',  en:'Stock Market',  hi:'\u0936\u0947\u092f\u0930 \u092c\u093e\u091c\u093e\u0930' },
-{ href:'/calendar',      en:'Calendar',      hi:'\u0915\u0948\u0932\u0947\u0902\u0921\u0930' },
 { href:'/elections',     en:'Elections',     hi:'\u091a\u0941\u0928\u093e\u0935' },
 { href:'/government',    en:'Govt & Policy', hi:'\u0938\u0930\u0915\u093e\u0930' },
 { href:'/world-leaders', en:'World Leaders', hi:'\u0935\u093f\u0936\u094d\u0935 \u0928\u0947\u0924\u093e' },
@@ -22,7 +21,7 @@ const [menuOpen, setMenuOpen] = useState(false);
 useEffect(() => {
 setMenuOpen(false);
 }, [pathname]);
-const active = href => href === '/' ? pathname === '/' : (pathname.startsWith(href) || (href === '/stock-market' && pathname.startsWith('/ipo')) || (href === '/micro' && pathname.startsWith('/startups')));
+const active = href => href === '/' ? pathname === '/' : (pathname.startsWith(href) || (href === '/stock-market' && (pathname.startsWith('/ipo') || pathname.startsWith('/calendar'))) || (href === '/micro' && pathname.startsWith('/startups')));
 const E = React.createElement;
 return E('div', { className: 'navbar-wrap' },
 E('nav', { className: 'navbar' },
