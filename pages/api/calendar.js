@@ -36,7 +36,7 @@ const anchorEvents = [
 ];
 const { extractTickers } = require('../../lib/scorer');
 
-let calCache = { events: null, ts: 0 };
+let calCache = { events: null, ts: 0, ver: '2' };
 const CAL_TTL = 6 * 60 * 60 * 1000;
 
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -174,11 +174,19 @@ const MONTH_MAP = {
 function extractUpcomingEventDate(title, pubIso) {
   const base = pubIso ? new Date(pubIso) : new Date();
   const baseYear = Number.isNaN(base.getTime()) ? new Date().getFullYear() : base.getFullYear();
+  const baseMonth = Number.isNaN(base.getTime()) ? new Date().getMonth() : base.getMonth();
+
+  const resolveYear = (explicitYear, parsedMonth) => {
+    if (explicitYear) return parseInt(explicitYear, 10);
+    if (baseMonth >= 10 && parsedMonth <= 2) return baseYear + 1;
+    return baseYear;
+  };
+
   const m1 = title.match(/\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)\s+(\d{1,2})(?:,?\s*(202\d))?\b/i);
   if (m1) {
     const mo = MONTH_MAP[m1[1].toLowerCase()];
     const day = parseInt(m1[2], 10);
-    const yr = m1[3] ? parseInt(m1[3], 10) : baseYear;
+    const yr = resolveYear(m1[3], mo);
     if (mo != null && day >= 1 && day <= 31) {
       return yr + '-' + String(mo + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
     }
@@ -187,20 +195,23 @@ function extractUpcomingEventDate(title, pubIso) {
   if (m2) {
     const day = parseInt(m2[1], 10);
     const mo = MONTH_MAP[m2[2].toLowerCase()];
-    const yr = m2[3] ? parseInt(m2[3], 10) : baseYear;
+    const yr = resolveYear(m2[3], mo);
     if (mo != null && day >= 1 && day <= 31) {
       return yr + '-' + String(mo + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
     }
   }
-  return toIsoDate(pubIso);
+  return null;
 }
 
 function classifyLiveHeadline(title) {
-  const t = title.toLowerCase();
-  if (/\b(trading holiday|market holiday|nse holiday|bse holiday|stock market closed)\b/.test(t)) return 'holiday';
-  if (/\b(fomc|federal reserve|fed rate|us cpi|non-farm payroll|nfp|powell|ecb|boj)\b/.test(t)) return 'macro-global';
-  if (/\b(rbi|mpc|repo rate|union budget|economic survey|cpi inflation|wpi|iip|gdp|gst council)\b/.test(t)) return 'macro-india';
-  if (/\b(q1|q2|q3|q4|quarterly results|earnings|board meeting|financial results|dividend|record date|stock split|bonus)\b/.test(t)) return 'earnings';
+  const t = String(title || '').toLowerCase();
+  if (/\b(stocks to buy|shares to buy|review|highlights|wrap|top picks|target price|multibagger|penalty|fine|says|warns|podcast|interview|net profit rises|net profit falls|shares jump|shares fall|stock jumps|stock falls)\b/.test(t)) {
+    return null;
+  }
+  if (/\b(trading holiday|market holiday|nse holiday|bse holiday|stock market closed|markets closed on)\b/.test(t)) return 'holiday';
+  if (/\b(fomc meeting|fed rate decision|us cpi data|non-farm payroll|nfp data)\b/.test(t)) return 'macro-global';
+  if (/\b(rbi mpc meeting|monetary policy decision|union budget|economic survey|gst council meeting)\b/.test(t)) return 'macro-india';
+  if (/\b(board meeting on|record date|ex-dividend date|ex-split date|ex-bonus date|q1 results on|q2 results on|q3 results on|q4 results on|quarterly results on|earnings on)\b/.test(t)) return 'earnings';
   return null;
 }
 
@@ -210,7 +221,7 @@ async function fetchLiveCalendarRss() {
     { host: MINT_HOST, path: '/rss/markets', name: 'Mint Markets' },
     { host: RBI_HOST, path: '/pressreleases_rss.xml', name: 'RBI Press' },
     { host: PIB_HOST, path: '/RssMain.aspx?ModId=6&Lang=1&Regid=3', name: 'PIB India' },
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('("quarterly results" OR "board meeting" OR "Q3 results" OR "Q4 results" OR "trading holiday" OR "RBI MPC") India when:7d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'Live Corporate & Macro Wire' },
+    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('board meeting record date results NSE BSE India when:7d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'NSE/BSE Corporate Schedule' },
   ];
 
   const responses = await Promise.all(feeds.map(f => ipv4Get(f.host, f.path, {}, 4800)));
@@ -264,7 +275,8 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   const now = Date.now();
-  if (calCache.events && (now - calCache.ts) < CAL_TTL) {
+  const ver = String(req.query.v || '2');
+  if (calCache.events && calCache.ver === ver && (now - calCache.ts) < CAL_TTL && req.query.refresh !== '1') {
     return res.json({ ok: true, cached: true, count: calCache.events.length, events: calCache.events });
   }
 
@@ -281,7 +293,7 @@ byKey.set(k, ev);
 }
 }
 const merged = Array.from(byKey.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-calCache = { events: merged, ts: now };
+calCache = { events: merged, ts: now, ver };
 return res.json({
 ok: true,
 cached: false,
