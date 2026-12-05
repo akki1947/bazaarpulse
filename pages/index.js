@@ -3,174 +3,353 @@ import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
-import FilterBar from '../components/ui/FilterBar';
-import MarketBrief from '../components/ui/MarketBrief';
-import TrendingBoard, { extractTrending, isTrendingArticle } from '../components/ui/TrendingBoard';
-import catsData from '../data/categories.json';
 import { normalizeSymbol, matchesWatchedTicker } from '../lib/watchlist';
 
 const fetcher = url => fetch(url).then(r => r.json());
+const MID_DOT = ' \u00b7 ';
+const PAGE_STEP = 20;
+const SAVED_KEY = 'bp_saved_news_v1';
+
+const AMBER_PILL = {
+  background: '#f59e0b',
+  color: '#111827',
+  borderColor: '#f59e0b',
+  fontWeight: 800,
+};
+
+const FOCUS_SECTORS = [
+  { id: 'ALL',       label: 'All News',          cats: null },
+  { id: 'economy',   label: 'Economy & RBI',     cats: new Set(['economy', 'government']) },
+  { id: 'corporate', label: 'Corporate & Deals', cats: new Set(['corporate', 'startups']) },
+  { id: 'banking',   label: 'Banking & Finance', cats: new Set(['banking']) },
+  { id: 'tech',      label: 'Tech & AI',         cats: new Set(['aiml', 'science']) },
+  { id: 'global',    label: 'Global & Macro',    cats: new Set(['commodities', 'forex', 'world', 'geopolitics']) },
+];
+
+const TIME_WINDOWS = [
+  { id: '6h',  label: '6H',  ms: 6 * 60 * 60 * 1000 },
+  { id: '24h', label: '24H', ms: 24 * 60 * 60 * 1000 },
+  { id: 'all', label: 'ALL', ms: 0 },
+];
 
 function SkeletonCard() {
   const E = React.createElement;
   return E('div', { style: { padding: '14px 0', borderBottom: '1px solid var(--border)' } },
-    E('div', { className: 'skel', style: { height: 10, width: '28%', marginBottom: 8 } }),
-    E('div', { className: 'skel', style: { height: 16, width: '92%', marginBottom: 6 } }),
-    E('div', { className: 'skel', style: { height: 12, width: '68%', marginBottom: 8 } }),
-    E('div', { className: 'skel', style: { height: 10, width: '22%' } })
+    E('div', { className: 'skel', style: { height: 10, width: '24%', marginBottom: 8 } }),
+    E('div', { className: 'skel', style: { height: 16, width: '88%', marginBottom: 6 } }),
+    E('div', { className: 'skel', style: { height: 11, width: '62%' } })
   );
 }
 
+function buildTopicFingerprint(title) {
+  const stop = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'into', 'over', 'after', 'amid', 'says', 'india', 'indian', 'share', 'shares', 'stock', 'stocks', 'market', 'markets', 'today', 'live', 'updates', 'news', 'report', 'reports']);
+  const words = String(title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 4 && !stop.has(w))
+    .slice(0, 5)
+    .sort();
+  return words.join('-');
+}
+
+function formatAgeShort(pub) {
+  const ts = new Date(pub || 0).getTime();
+  if (Number.isNaN(ts)) return '';
+  const mins = Math.max(1, Math.round((Date.now() - ts) / 60000));
+  if (mins < 60) return mins + 'm ago';
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  return Math.round(hrs / 24) + 'd ago';
+}
 export default function NewsPage() {
   const router = useRouter();
-  const [sev, setSev] = useState('ALL');
-  const [cat, setCat] = useState('ALL');
+  const [sector, setSector] = useState('ALL');
+  const [signalMode, setSignalMode] = useState('HIGH');
+  const [timeWin, setTimeWin] = useState('all');
   const [ticker, setTicker] = useState(null);
-  const [sharedQuery, setSharedQuery] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
+  const [savedItems, setSavedItems] = useState(new Array());
+  const [savedOnly, setSavedOnly] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SAVED_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSavedItems(parsed);
+      }
+    } catch {}
+  }, new Array());
+
+  const toggleSaveArticle = article => {
+    if (!article?.link && !article?.title) return;
+    const key = article.link || article.title;
+    setSavedItems(prev => {
+      const exists = prev.some(x => (x.link || x.title) === key);
+      const next = exists
+        ? prev.filter(x => (x.link || x.title) !== key)
+        : [{ id: article.id || key, title: article.title, link: article.link, source: article.source, pub: article.pub }, ...prev].slice(0, 40);
+      try {
+        window.localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!router.isReady) return;
     const qParam = String(router.query?.q || '').trim();
     const tParam = normalizeSymbol(router.query?.ticker || '');
-    if (qParam) setSharedQuery(qParam);
-    if (tParam) setTicker(tParam);
+    if (qParam) setSearchText(qParam);
+    if (tParam) {
+      setTicker(tParam);
+      setSignalMode('ALL');
+    }
   }, [router.isReady, router.query]);
 
-  const { data, error, isLoading } = useSWR('/api/feed', fetcher, {
+  useEffect(() => {
+    setVisibleCount(PAGE_STEP);
+  }, [sector, signalMode, timeWin, ticker, searchText, savedOnly]);
+
+  const { data, error, isLoading, isValidating, mutate } = useSWR('/api/feed', fetcher, {
     refreshInterval: 5 * 60 * 1000,
     revalidateOnFocus: false,
   });
 
-  const articles = useMemo(() => {
-    const raw = Array.isArray(data?.articles) ? data.articles : [];
+  const cleanArticles = useMemo(() => {
+    const raw = Array.isArray(data?.articles) ? data.articles : new Array();
     const sorted = [...raw].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
-    const out = [];
-    const seen = new Set();
+    const out = new Array();
+    const exactSeen = new Set();
+    const topicSeen = new Set();
+
     for (const a of sorted) {
-      const k = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50) || (a.link || '').trim();
-      if (!k || seen.has(k)) continue;
-      seen.add(k);
+      if (!a?.title || a.category === 'sports') continue;
+      const exactKey = a.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 48);
+      if (!exactKey || exactSeen.has(exactKey)) continue;
+      exactSeen.add(exactKey);
+
+      const fp = buildTopicFingerprint(a.title);
+      if (fp && fp.split('-').length >= 3 && topicSeen.has(fp)) continue;
+      if (fp) topicSeen.add(fp);
+
       out.push(a);
     }
     return out;
   }, [data]);
 
-  const counts = useMemo(() => {
-    const c = { ALL: articles.length, CRITICAL: 0, MAJOR: 0, MINOR: 0 };
-    articles.forEach(a => {
-      c[a.severity] = (c[a.severity] || 0) + 1;
-      c[a.category] = (c[a.category] || 0) + 1;
+  const timeScopedArticles = useMemo(() => {
+    const winObj = TIME_WINDOWS.find(w => w.id === timeWin);
+    if (!winObj || !winObj.ms) return cleanArticles;
+    const cutoff = Date.now() - winObj.ms;
+    return cleanArticles.filter(a => {
+      const ts = new Date(a.pub || 0).getTime();
+      return !Number.isNaN(ts) && ts >= cutoff;
     });
-    return c;
-  }, [articles]);
+  }, [cleanArticles, timeWin]);
 
-  const filtered = useMemo(() =>
-    articles.filter(a =>
-      (sev === 'ALL' || a.severity === sev) &&
-      (cat === 'ALL' || a.category === cat) &&
-      (!ticker || matchesWatchedTicker(a, ticker)) &&
-      (!sharedQuery || ((a.title || '') + ' ' + (a.desc || '')).toLowerCase().includes(sharedQuery.toLowerCase()))
-    ), [articles, sev, cat, ticker, sharedQuery]);
-
-  const sentimentPulse = useMemo(() => {
-    const marketCats = new Set(['markets', 'corporate', 'banking', 'economy', 'commodities', 'forex', 'aiml', 'mfsip']);
-    const scope = (cat !== 'ALL' || ticker || sharedQuery)
-      ? filtered
-      : filtered.filter(a => marketCats.has(a.category));
-
-    let bull = 0;
-    let bear = 0;
-    let neut = 0;
-    let topBull = null;
-    let topBear = null;
-
-    for (const a of scope) {
-      if (a.sentiment === 'BULLISH') {
-        bull++;
-        if (!topBull) topBull = a;
-      } else if (a.sentiment === 'BEARISH') {
-        bear++;
-        if (!topBear) topBear = a;
-      } else {
-        neut++;
-      }
+  const modeScopedArticles = useMemo(() => {
+    if (signalMode === 'HIGH') {
+      return timeScopedArticles.filter(a => a.severity === 'CRITICAL' || a.severity === 'MAJOR');
     }
+    return timeScopedArticles;
+  }, [timeScopedArticles, signalMode]);
 
-    const directional = bull + bear;
-    const bullPct = directional > 0 ? Math.round((bull / directional) * 100) : 50;
-    const bearPct = directional > 0 ? (100 - bullPct) : 50;
+  const highSignalCount = useMemo(
+    () => timeScopedArticles.filter(a => a.severity === 'CRITICAL' || a.severity === 'MAJOR').length,
+    [timeScopedArticles]
+  );
 
-    let regime = 'BALANCED / MIXED';
-    let regimeCol = 'var(--yellow)';
-    if (directional >= 3) {
-      if (bullPct >= 68) { regime = 'STRONG BULLISH'; regimeCol = 'var(--green)'; }
-      else if (bullPct >= 56) { regime = 'CAUTIOUS BULLISH'; regimeCol = 'var(--green)'; }
-      else if (bearPct >= 68) { regime = 'RISK-OFF BEARISH'; regimeCol = 'var(--red)'; }
-      else if (bearPct >= 56) { regime = 'CAUTIOUS BEARISH'; regimeCol = 'var(--red)'; }
+  const sectorCounts = useMemo(() => {
+    const counts = { ALL: modeScopedArticles.length };
+    for (const s of FOCUS_SECTORS) {
+      if (s.id === 'ALL') continue;
+      counts[s.id] = modeScopedArticles.filter(a => s.cats && s.cats.has(a.category)).length;
     }
+    return counts;
+  }, [modeScopedArticles]);
 
-    return { bull, bear, neut, total: scope.length, bullPct, bearPct, regime, regimeCol, topBull, topBear };
-  }, [filtered, cat, ticker, sharedQuery]);
+  const savedKeySet = useMemo(() => new Set(savedItems.map(x => x.link || x.title)), [savedItems]);
 
-  const trending = useMemo(() => extractTrending(!ticker ? filtered : [], 4), [filtered, ticker]);
-  const feedWithoutTrending = useMemo(() => (!ticker ? filtered.filter(a => !isTrendingArticle(a, trending.keys)) : filtered), [filtered, trending, ticker]);
+  const filtered = useMemo(() => {
+    const secDef = FOCUS_SECTORS.find(s => s.id === sector);
+    const qLower = searchText.trim().toLowerCase();
+    const base = savedOnly ? savedItems : modeScopedArticles;
+    return base.filter(a => {
+      if (!savedOnly && secDef && secDef.cats && !secDef.cats.has(a.category)) return false;
+      if (ticker && !matchesWatchedTicker(a, ticker)) return false;
+      if (qLower && !((a.title || '') + ' ' + (a.desc || '') + ' ' + (a.source || '')).toLowerCase().includes(qLower)) return false;
+      return true;
+    });
+  }, [modeScopedArticles, savedItems, savedOnly, sector, ticker, searchText]);
 
-  const hasActiveFilter = sev !== 'ALL' || cat !== 'ALL' || Boolean(ticker) || Boolean(sharedQuery);
-  const hero = !ticker ? feedWithoutTrending.at(0) : null;
-  const rest = !ticker ? feedWithoutTrending.slice(1) : feedWithoutTrending;
+  const digestStories = useMemo(() => {
+    const crits = cleanArticles.filter(a => a.severity === 'CRITICAL');
+    const majors = cleanArticles.filter(a => a.severity === 'MAJOR');
+    return [...crits, ...majors].slice(0, 5);
+  }, [cleanArticles]);
+
+  const hasActiveFilter = sector !== 'ALL' || signalMode !== 'HIGH' || timeWin !== 'all' || Boolean(ticker) || Boolean(searchText.trim()) || savedOnly;
 
   const resetAll = () => {
-    setSev('ALL');
-    setCat('ALL');
+    setSector('ALL');
+    setSignalMode('HIGH');
+    setTimeWin('all');
     setTicker(null);
-    setSharedQuery('');
+    setSearchText('');
+    setSavedOnly(false);
+    setVisibleCount(PAGE_STEP);
     if (router.query?.ticker || router.query?.q) {
       router.replace('/', undefined, { shallow: true });
     }
   };
 
-  const trendLabel = cat === 'ALL'
-    ? 'Trending Across Markets & Economy'
-    : ('Trending in ' + (catsData.categories.find(x => x.id === cat)?.label || 'Category'));
+  const shownList = filtered.slice(0, visibleCount);
+  const hero = shownList.at(0) || null;
+  const rest = shownList.slice(1);
+  const hasMore = visibleCount < filtered.length;
 
   const E = React.createElement;
 
-  return E(Layout, { title: 'News Feed', desc: 'Live India financial news, categorised by sector, sentiment and stock tickers' },
+  const renderStoryWithBookmark = (article, isHero, idx) => {
+    const artKey = article.link || article.title;
+    const isSaved = savedKeySet.has(artKey);
+    return E('div', { key: article.id || article.link || idx, style: { position: 'relative' } },
+      E(ArticleCard, {
+        article,
+        hero: isHero,
+        onTickerClick: t => setTicker(prev => prev === t ? null : t),
+      }),
+      E('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: -8, marginBottom: 8 } },
+        E('button', {
+          type: 'button',
+          onClick: () => toggleSaveArticle(article),
+          style: {
+            fontSize: '0.66rem',
+            fontFamily: 'var(--font-mono)',
+            fontWeight: 800,
+            padding: '2px 8px',
+            borderRadius: 4,
+            border: '1px solid ' + (isSaved ? '#f59e0b' : 'var(--border2)'),
+            background: isSaved ? 'rgba(245,158,11,0.14)' : 'var(--surface)',
+            color: isSaved ? '#f59e0b' : 'var(--muted)',
+          }
+        }, isSaved ? '\u2605 Saved' : '\u2606 Save for Later')
+      )
+    );
+  };
+
+  return E(Layout, { title: 'News Briefing', desc: 'Curated, high-signal India economy, corporate, banking, and global news briefing' },
     E('div', { className: 'shell' },
       E('div', { className: 'shell-main' },
-        E(MarketBrief),
-        E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-          E('span', { className: 'slbl-dot' }),
-          'Live Intelligence Feed',
-          ticker ? E('span', {
+        E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 14 } },
+          E('button', {
+            type: 'button',
+            onClick: () => { setSavedOnly(false); setSignalMode(prev => prev === 'HIGH' ? 'ALL' : 'HIGH'); },
             style: {
-              fontSize: 'var(--fs-label)',
-              color: 'var(--accent-fg)',
-              background: 'var(--blue)',
-              padding: '2px 8px',
-              borderRadius: 4,
-              marginLeft: 4,
-              fontWeight: 800,
-            }
-          }, '$' + ticker) : null,
-          hasActiveFilter ? E('button', {
-            onClick: resetAll,
-            style: {
-              fontSize: 'var(--fs-label)',
-              color: 'var(--blue)',
-              background: 'rgba(88,166,255,0.1)',
-              border: '1px solid var(--blue)',
-              padding: '2px 8px',
-              borderRadius: 4,
-              marginLeft: 4,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-            }
-}, '\u00d7 Reset Filters') : null,
-E('span', { className: 'slbl-count' }, filtered.length + ' stories')
+              textAlign: 'left',
+background: signalMode === 'HIGH' && !savedOnly ? 'var(--raised)' : 'var(--surface)',
+border: '1px solid ' + (signalMode === 'HIGH' && !savedOnly ? '#f59e0b' : 'var(--border)'),
+borderTop: '3px solid #f59e0b',
+borderRadius: 8,
+padding: '10px 13px',
+transition: 'all 0.15s',
+}
+},
+E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },
+E('span', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: signalMode === 'HIGH' && !savedOnly ? '#f59e0b' : 'var(--muted)' } }, 'BRIEFING MODE'),
+E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: '#f59e0b' } }, 'SWITCH \u21c4')
 ),
-E(FilterBar, { sev, cat, onSev: setSev, onCat: setCat, counts }),
-(!isLoading && !ticker) ? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: 'var(--blue)' }) : null,
+E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' } },
+E('span', { style: { fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)' } }, signalMode === 'HIGH' ? 'Must-Read Alerts' : 'Full News Wire'),
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#f59e0b' } }, signalMode === 'HIGH' ? highSignalCount : timeScopedArticles.length)
+)
+),
+E('div', {
+style: {
+background: 'var(--surface)',
+border: '1px solid ' + (timeWin !== 'all' ? '#f59e0b' : 'var(--border)'),
+borderTop: '3px solid var(--cyan)',
+borderRadius: 8,
+padding: '10px 13px',
+}
+},
+E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 6 } }, 'TIME WINDOW'),
+E('div', { style: { display: 'flex', gap: 5 } },
+TIME_WINDOWS.map(w => E('button', {
+key: w.id,
+type: 'button',
+onClick: () => { setSavedOnly(false); setTimeWin(w.id); },
+style: {
+flex: 1,
+fontSize: '0.70rem',
+fontFamily: 'var(--font-mono)',
+fontWeight: 800,
+padding: '4px 0',
+borderRadius: 5,
+border: '1px solid ' + (timeWin === w.id ? '#f59e0b' : 'var(--border2)'),
+background: timeWin === w.id ? '#f59e0b' : 'var(--bg)',
+color: timeWin === w.id ? '#111827' : 'var(--body)',
+}
+}, w.label))
+)
+)
+),
+E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 12 } },
+E('input', {
+type: 'text',
+value: searchText,
+onChange: e => setSearchText(e.target.value),
+placeholder: 'Search headlines by keyword, company, or policy...',
+style: {
+flex: '1 1 220px',
+background: 'var(--surface)',
+border: '1px solid var(--border2)',
+color: 'var(--bright)',
+fontFamily: 'var(--font-sans)',
+fontSize: '0.80rem',
+padding: '7px 11px',
+borderRadius: 7,
+outline: 'none',
+}
+}),
+ticker ? E('button', {
+type: 'button',
+onClick: () => setTicker(null),
+className: 'tb-btn',
+style: AMBER_PILL,
+}, '$' + ticker + ' \u00d7') : null,
+hasActiveFilter ? E('button', {
+type: 'button',
+onClick: resetAll,
+className: 'tb-btn',
+}, 'Reset View') : null
+),
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 } },
+FOCUS_SECTORS.map(s => {
+const active = !savedOnly && sector === s.id;
+const cnt = sectorCounts[s.id] || 0;
+return E('button', {
+key: s.id,
+type: 'button',
+onClick: () => { setSavedOnly(false); setSector(prev => prev === s.id && s.id !== 'ALL' ? 'ALL' : s.id); },
+className: 'fchip ' + (active ? 'on' : ''),
+style: active ? AMBER_PILL : undefined,
+}, s.label + ' (' + cnt + ')');
+})
+),
+E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
+E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+savedOnly
+? ('Saved Reading List' + MID_DOT + savedItems.length + ' bookmarked')
+: ((FOCUS_SECTORS.find(s => s.id === sector)?.label || 'All News') + (signalMode === 'HIGH' ? (MID_DOT + 'Curated High-Impact Briefing') : (MID_DOT + 'Full Wire'))),
+E('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 } },
+            E('button', { type: 'button', onClick: () => mutate(), className: 'tb-btn', style: { padding: '2px 8px', fontSize: '0.66rem' } }, isValidating ? 'Refreshing...' : '\u21bb Refresh'),
+            E('span', { className: 'slbl-count', style: { marginLeft: 0 } }, 'Showing ' + shownList.length + ' of ' + filtered.length)
+          )
+),
 error ? E('div', {
 style: {
 padding: 14,
@@ -181,102 +360,104 @@ color: 'var(--red)',
 fontSize: 'var(--fs-sm)',
 marginBottom: 16,
 }
-}, '\u26a0 Feed failed to load. Try refreshing.') : null,
+}, '\u26a0 Feed temporarily unavailable. Refresh to retry.') : null,
 isLoading
-? Array.from({ length: 8 }).map((item, i) => E(SkeletonCard, { key: i }))
-: E(React.Fragment, null,
-hero ? E(ArticleCard, {
-article: hero,
-hero: true,
-onTickerClick: t => setTicker(prev => prev === t ? null : t),
-}) : null,
-rest.map((a, idx) => E(ArticleCard, {
-key: a.id || a.link || idx,
-article: a,
-onTickerClick: t => setTicker(prev => prev === t ? null : t),
-})),
-!isLoading && filtered.length === 0 ? E('div', { style: { padding: 36, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } },
-ticker ? ('No live stories mentioning $' + ticker + ' right now.') : 'No stories match current filters.',
-E('div', { style: { marginTop: 10 } },
-E('button', { className: 'tb-btn', onClick: resetAll }, 'Show All Stories')
-)
+? Array.from({ length: 6 }).map((item, i) => E(SkeletonCard, { key: i }))
+: shownList.length > 0
+? E(React.Fragment, null,
+hero ? renderStoryWithBookmark(hero, true, 0) : null,
+rest.map((a, idx) => renderStoryWithBookmark(a, false, idx + 1)),
+hasMore ? E('div', { style: { padding: '16px 0 8px', textAlign: 'center' } },
+E('button', {
+type: 'button',
+onClick: () => setVisibleCount(prev => prev + PAGE_STEP),
+className: 'tb-btn',
+style: { padding: '8px 18px', fontSize: '0.78rem', ...AMBER_PILL },
+}, 'Load Next ' + Math.min(PAGE_STEP, filtered.length - visibleCount) + ' Stories (' + (filtered.length - visibleCount) + ' remaining)')
 ) : null
+)
+: E('div', { style: { padding: 36, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } },
+savedOnly
+? 'No saved stories yet. Click "Save for Later" on any story to build your reading list.'
+: signalMode === 'HIGH'
+? 'No high-impact stories match this narrow filter right now.'
+: 'No stories match your current filters.',
+E('div', { style: { marginTop: 12, display: 'flex', justifyContent: 'center', gap: 8 } },
+signalMode === 'HIGH' && !savedOnly ? E('button', { type: 'button', className: 'tb-btn', style: AMBER_PILL, onClick: () => setSignalMode('ALL') }, 'Show Full Wire') : null,
+E('button', { type: 'button', className: 'tb-btn', onClick: resetAll }, 'Reset Filters')
+)
 )
 ),
 E('div', { className: 'shell-aside' },
-E('div', { className: 'widget' },
-E('div', { className: 'w-head', style: { justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 } },
-E('span', null, '\ud83d\udcca Sentiment Pulse'),
-E('span', { style: { fontSize: '0.68rem', color: sentimentPulse.regimeCol, fontWeight: 800, background: 'var(--bg)', border: '1px solid ' + sentimentPulse.regimeCol, padding: '2px 7px', borderRadius: 4, letterSpacing: '0.05em' } }, sentimentPulse.regime)
+E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+E('span', null, '\u26a1 60-Second Executive Digest'),
+E('span', { style: { fontSize: '0.64rem', fontFamily: 'var(--font-mono)', color: '#f59e0b', fontWeight: 800 } }, 'TOP 5')
 ),
-E('div', { className: 'w-body' },
-E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: 6 } },
-E('span', { style: { color: 'var(--green)' } }, '\u25b2 BULL: ' + sentimentPulse.bull + ' (' + sentimentPulse.bullPct + '%)'),
-E('span', { style: { color: 'var(--red)' } }, '\u25bc BEAR: ' + sentimentPulse.bear + ' (' + sentimentPulse.bearPct + '%)')
-),
-E('div', { style: { height: 7, background: 'var(--raised)', borderRadius: 4, overflow: 'hidden', display: 'flex', marginBottom: 8 } },
-E('div', { style: { width: sentimentPulse.bullPct + '%', background: 'var(--green)', transition: 'width 0.3s' } }),
-E('div', { style: { flex: 1, background: 'var(--red)' } })
-),
-E('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-label)', color: 'var(--muted)', marginBottom: (sentimentPulse.topBull || sentimentPulse.topBear) ? 10 : 0 } },
-E('span', null, 'Neutral: ' + sentimentPulse.neut),
-E('span', null, 'Market Scope: ' + sentimentPulse.total + ' stories')
-),
-sentimentPulse.topBull ? E('a', {
-href: sentimentPulse.topBull.link,
+E('div', { className: 'w-body', style: { padding: '4px 12px 10px' } },
+digestStories.length > 0
+? digestStories.map((d, i) => E('a', {
+key: d.id || d.link || i,
+href: d.link,
 target: '_blank',
 rel: 'noreferrer noopener',
 referrerPolicy: 'no-referrer',
-style: { display: 'block', padding: '7px 9px', background: 'var(--raised)', borderLeft: '2px solid var(--green)', borderRadius: 4, marginBottom: 6, fontSize: 'var(--fs-label)', color: 'var(--body)', lineHeight: 1.4 }
+style: {
+display: 'block',
+padding: '9px 0',
+borderBottom: i < digestStories.length - 1 ? '1px solid var(--border)' : 'none',
+}
 },
-E('span', { style: { color: 'var(--green)', fontWeight: 800 } }, 'TOP BULLISH: '),
-sentimentPulse.topBull.title
-) : null,
-sentimentPulse.topBear ? E('a', {
-href: sentimentPulse.topBear.link,
+E('div', { style: { display: 'flex', alignItems: 'flex-start', gap: 8 } },
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: '#f59e0b', flexShrink: 0, marginTop: 1 } }, '0' + (i + 1)),
+E('div', { style: { minWidth: 0 } },
+E('div', { style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', lineHeight: 1.38, marginBottom: 3 } }, d.title),
+E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, (d.source || 'Wire') + MID_DOT + formatAgeShort(d.pub))
+)
+)
+))
+: E('div', { style: { padding: '12px 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'Compiling top breaking highlights...')
+)
+),
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
+E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+E('span', null, '\ud83d\udd16 Reading List (' + savedItems.length + ')'),
+savedItems.length > 0
+? E('button', {
+type: 'button',
+onClick: () => setSavedOnly(prev => !prev),
+style: { fontSize: '0.66rem', fontWeight: 800, color: savedOnly ? '#111827' : '#f59e0b', background: savedOnly ? '#f59e0b' : 'transparent', border: '1px solid #f59e0b', borderRadius: 4, padding: '1px 6px' }
+}, savedOnly ? 'Showing Saved' : 'View Saved')
+: null
+),
+E('div', { className: 'w-body', style: { padding: '6px 12px 10px' } },
+savedItems.length > 0
+? savedItems.slice(0, 5).map((s, i) => E('div', {
+key: s.id || s.link || i,
+style: {
+padding: '7px 0',
+borderBottom: i < Math.min(4, savedItems.length - 1) ? '1px solid var(--border)' : 'none',
+display: 'flex',
+justifyContent: 'space-between',
+alignItems: 'flex-start',
+gap: 8,
+}
+},
+E('a', {
+href: s.link,
 target: '_blank',
 rel: 'noreferrer noopener',
 referrerPolicy: 'no-referrer',
-style: { display: 'block', padding: '7px 9px', background: 'var(--raised)', borderLeft: '2px solid var(--red)', borderRadius: 4, fontSize: 'var(--fs-label)', color: 'var(--body)', lineHeight: 1.4 }
-},
-E('span', { style: { color: 'var(--red)', fontWeight: 800 } }, 'TOP BEARISH: '),
-sentimentPulse.topBear.title
-) : null
-)
-),
-E('div', { className: 'widget' },
-E('div', { className: 'w-head' }, '\ud83d\udcca Priority Breakdown'),
-E('div', { className: 'w-body' },
-[['CRITICAL', 'var(--red)'], ['MAJOR', 'var(--yellow)'], ['MINOR', 'var(--muted)']].map(([s, col]) =>
-E('div', {
-key: s,
-className: 'aside-row ' + (sev === s ? 'active' : ''),
-onClick: () => setSev(prev => prev === s ? 'ALL' : s),
-},
-E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: col } }, s),
-E('span', { style: { fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--bright)', fontSize: 'var(--fs-sm)' } }, counts[s] || 0)
-)
-)
-)
-),
-E('div', { className: 'widget' },
-E('div', { className: 'w-head' }, '\ud83c\uddee\ud83c\uddf3 Top Sectors'),
-E('div', { className: 'w-body' },
-Object.entries(counts)
-.filter(([k]) => !['ALL', 'CRITICAL', 'MAJOR', 'MINOR', 'sports'].includes(k))
-.sort((a, b) => b.at(1) - a.at(1))
-.slice(0, 8)
-.map(([id, cnt]) => {
-const c = catsData.categories.find(x => x.id === id);
-return c ? E('div', {
-key: id,
-className: 'aside-row ' + (cat === id ? 'active' : ''),
-onClick: () => setCat(prev => prev === id ? 'ALL' : id),
-},
-E('span', { style: { fontSize: 'var(--fs-xs)', color: 'var(--body)', fontWeight: 500 } }, c.icon + ' ' + c.label),
-E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 600 } }, cnt)
-) : null;
-})
+style: { fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--body)', lineHeight: 1.35 }
+}, s.title),
+E('button', {
+type: 'button',
+onClick: () => toggleSaveArticle(s),
+title: 'Remove bookmark',
+style: { fontSize: '0.72rem', color: 'var(--muted)', flexShrink: 0 }
+}, '\u00d7')
+))
+: E('div', { style: { padding: '8px 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)', lineHeight: 1.4 } }, 'Bookmark important stories with "Save for Later" to build a distraction-free reading queue.')
 )
 )
 )
