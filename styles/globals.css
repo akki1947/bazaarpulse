@@ -371,3 +371,103 @@ padding-bottom: 4px;
 .wl-tabs-row .fchip { flex-shrink: 0; }
 .wl-mob-leader-select { display: block; }
 }
+/* ── Comprehensive Mobile & Tablet Responsiveness (v3.18) ── */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+img, svg, canvas, video {
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  .shell-main [style*="repeat(3, minmax(0, 1fr))"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell-main {
+    padding: 12px 12px 24px !important;
+  }
+  .shell-aside {
+    padding: 12px 12px 24px !important;
+    grid-template-columns: 1fr !important;
+  }
+  .shell-main [style*="repeat(3, minmax(0, 1fr))"],
+  .shell-main [style*="repeat(2, minmax(0, 1fr))"] {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+  .acard {
+    margin: 0 !important;
+    padding: 13px 10px !important;
+  }
+  .acard-title {
+    font-size: 0.98rem !important;
+    line-height: 1.38 !important;
+  }
+  .hero-card {
+    padding: 15px 14px !important;
+    margin-bottom: 16px !important;
+  }
+  .hero-title {
+    font-size: 1.15rem !important;
+  }
+  .slbl {
+    font-size: 0.72rem !important;
+    gap: 6px !important;
+    margin-bottom: 12px !important;
+  }
+  .fchip, .tb-btn {
+    min-height: 34px !important;
+    padding: 6px 10px !important;
+    font-size: 0.72rem !important;
+  }
+  .ptable {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .site-footer {
+    padding: 16px 14px !important;
+    text-align: left;
+  }
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 0 8px !important;
+    gap: 6px !important;
+  }
+  .logo-name {
+    font-size: 1.02rem !important;
+  }
+  .tb-search {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 145px !important;
+  }
+  .tb-search input {
+    width: 100% !important;
+    padding: 4px 8px !important;
+  }
+  .mob-menu-btn {
+    padding: 0 8px !important;
+    font-size: 0.70rem !important;
+  }
+  .mob-drawer {
+    grid-template-columns: 1fr !important;
+  }
+}
