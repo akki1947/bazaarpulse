@@ -1,11 +1,11 @@
-import https from 'https';
-import xml2js from 'xml2js';
-import { extractTickers, scoreArticle } from '../../lib/scorer.js';
+const https = require('https');
+const xml2js = require('xml2js');
+const { extractTickers, scoreArticle } = require('../../lib/scorer');
 
 const GNEWS_HOST = ['news', 'google', 'com'].join('.');
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-let cache = { articles: null, ts: 0, ver: '6' };
+let cache = { articles: null, ts: 0, ver: '7' };
 const TTL = 20 * 60 * 1000;
 
 const STRICT_USFDA_RX = /\b(usfda|u\.s\.\s*fda|fda|form\s*483|\beir\b|establishment\s+inspection\s+report|anda|warning\s+letter|import\s+alert|cdsco)\b/i;
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   const now = Date.now();
-  const ver = String(req.query.v || '6');
+  const ver = String(req.query.v || '7');
   if (cache.articles && cache.ver === ver && (now - cache.ts) < TTL && req.query.refresh !== '1') {
     return res.json({ ok: true, cached: true, articles: cache.articles });
   }

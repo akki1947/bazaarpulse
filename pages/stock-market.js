@@ -235,7 +235,7 @@ router.replace({ pathname: router.pathname, query: { tab: id } }, undefined, { s
 const { data: ipoData, isLoading: ipoLoading } = useSWR('/api/feed?stream=ipo', fetcher, { revalidateOnFocus: false });
 const { data: caData, isLoading: caLoading } = useSWR('/api/feed?stream=corpactions', fetcher, { revalidateOnFocus: false });
 const { data: catStreamData } = useSWR('/api/feed?stream=markets', fetcher, { revalidateOnFocus: false });
-const { data: catWireData } = useSWR('/api/catalysts-feed?v=6', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: catWireData } = useSWR('/api/catalysts-feed?v=7', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
@@ -303,12 +303,13 @@ const indTickers = (a.tickers || new Array()).filter(t => !NON_INDIAN_TICKERS.ha
 if (/\b(buy or sell|should you buy|hold or sell|what should investors do)\b/i.test(title)) return false;
 const hasCatalyst = CATALYST_EARNINGS_RX.test(title) || CATALYST_ORDERS_RX.test(title) || CATALYST_DEALS_RX.test(title) || CATALYST_USFDA_RX.test(title) || CATALYST_RATINGS_RX.test(title);
 if (a.sourceId === 'cat-wire' || indTickers.length > 0) return true;
-return (INDIAN_COMPANY_RX.test(title) || /\b(order|contract|profit|revenue|margin|usfda|sebi|acquires|stake|rating|upgrade|downgrade)\b/i.test(title)) && hasCatalyst;
+return (INDIAN_COMPANY_RX.test(title) || /\b(order|contract|profit|revenue|margin|usfda|acquires|stake|rating|upgrade|downgrade)\b/i.test(title)) && hasCatalyst;
 });
 }, [allCombined]);
+const normalizedCatalysts = useMemo(() => catalystArticles.map(a => /\b(hits new high|52-week high|all-time high|from 52-week low|off 52-week low|jumps \d|surges \d)\b/i.test(String(a.title || '')) ? { ...a, sentiment: 'BULLISH' } : a), [catalystArticles]);
 const catalystBuckets = useMemo(() => {
-const res = { ALL: catalystArticles, earnings: new Array(), orders: new Array(), deals: new Array(), usfda: new Array(), ratings: new Array() };
-for (const a of catalystArticles) {
+const res = { ALL: normalizedCatalysts, earnings: new Array(), orders: new Array(), deals: new Array(), usfda: new Array(), ratings: new Array() };
+for (const a of normalizedCatalysts) {
 const t = String(a.title || '');
 if (CATALYST_EARNINGS_RX.test(t)) res.earnings.push(a);
 if (CATALYST_ORDERS_RX.test(t)) res.orders.push(a);
@@ -317,10 +318,10 @@ if (CATALYST_USFDA_RX.test(t)) res.usfda.push(a);
 if (CATALYST_RATINGS_RX.test(t)) res.ratings.push(a);
 }
 return res;
-}, [catalystArticles]);
+}, [normalizedCatalysts]);
 const trendingIndianTickers = useMemo(() => {
 const stats = {};
-for (const a of catalystArticles) {
+for (const a of normalizedCatalysts) {
 for (const t of (a.tickers || new Array())) {
 if (NON_INDIAN_TICKERS.has(t)) continue;
 if (!stats[t]) stats[t] = { symbol: t, count: 0, bull: 0, bear: 0 };
@@ -332,7 +333,7 @@ if (a.sentiment === 'BEARISH') stats[t].bear++;
 return Object.values(stats)
 .sort((a, b) => b.count - a.count || a.symbol.localeCompare(b.symbol))
 .slice(0, 8);
-}, [catalystArticles]);
+}, [normalizedCatalysts]);
 const callsArticles = useMemo(() => {
 return allCombined.filter(a => {
 const full = (a.title || '') + ' ' + (a.desc || '');
