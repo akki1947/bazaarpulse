@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
+import CatalystDrawer from '../components/ui/CatalystDrawer';
 import { normalizeSymbol, matchesWatchedTicker } from '../lib/watchlist';
 
 const fetcher = url => fetch(url).then(r => r.json());
@@ -17,13 +18,26 @@ const AMBER_PILL = {
   fontWeight: 800,
 };
 
+const SEBI_STRICT_RX = /\b(sebi|tuhin kanta pandey|tk pandey|sebi chief|sebi chairman|scores 2\.0)\b/i;
+const SEBI_NOISE_RX = /\b(stocks to buy|shares to buy|share price|target price|multibagger|top picks|files draft|files drhp|files sid|receives sebi nod|gets sebi approval|sebi nod for ipo|among \d+ companies to receive sebi|sebi registration number|subject to market risks|smart nivesh|presents smart|sponsored|advertorial)\b/i;
+
+function isSebiArticle(a) {
+  if (!a) return false;
+  const title = String(a.title || '');
+  const full = title + ' ' + String(a.desc || '');
+  if (SEBI_NOISE_RX.test(full)) return false;
+  if (title.length > 220) return false;
+  return SEBI_STRICT_RX.test(title);
+}
+
 const FOCUS_SECTORS = [
   { id: 'ALL',       label: 'All News',          cats: null },
   { id: 'economy',   label: 'Economy & RBI',     cats: new Set(['economy', 'government']) },
   { id: 'corporate', label: 'Corporate & Deals', cats: new Set(['corporate', 'startups']) },
   { id: 'banking',   label: 'Banking & Finance', cats: new Set(['banking']) },
   { id: 'tech',      label: 'Tech & AI',         cats: new Set(['aiml', 'science']) },
-  { id: 'global',    label: 'Global & Macro',    cats: new Set(['commodities', 'forex', 'world', 'geopolitics']) },
+  { id: 'sebi',      label: 'SEBI',              cats: null },
+  { id: 'global',    label: 'Global',            cats: new Set(['commodities', 'forex', 'world', 'geopolitics']) },
 ];
 
 const TIME_WINDOWS = [
@@ -113,13 +127,14 @@ export default function NewsPage() {
     setVisibleCount(PAGE_STEP);
   }, [sector, signalMode, timeWin, ticker, searchText, savedOnly]);
 
+  const { data: govtStreamData } = useSWR('/api/feed?stream=govt', fetcher, { revalidateOnFocus: false });
   const { data, error, isLoading, isValidating, mutate } = useSWR('/api/feed', fetcher, {
     refreshInterval: 5 * 60 * 1000,
     revalidateOnFocus: false,
   });
 
   const cleanArticles = useMemo(() => {
-    const raw = Array.isArray(data?.articles) ? data.articles : new Array();
+    const raw = [...(Array.isArray(data?.articles) ? data.articles : new Array()), ...(Array.isArray(govtStreamData?.articles) ? govtStreamData.articles : new Array())];
     const sorted = [...raw].sort((a, b) => new Date(b.pub || 0) - new Date(a.pub || 0));
     const out = new Array();
     const exactSeen = new Set();
@@ -151,11 +166,12 @@ export default function NewsPage() {
   }, [cleanArticles, timeWin]);
 
   const modeScopedArticles = useMemo(() => {
+    if (sector === 'sebi') return timeScopedArticles;
     if (signalMode === 'HIGH') {
       return timeScopedArticles.filter(a => a.severity === 'CRITICAL' || a.severity === 'MAJOR');
     }
     return timeScopedArticles;
-  }, [timeScopedArticles, signalMode]);
+  }, [timeScopedArticles, signalMode, sector]);
 
   const highSignalCount = useMemo(
     () => timeScopedArticles.filter(a => a.severity === 'CRITICAL' || a.severity === 'MAJOR').length,
@@ -166,7 +182,7 @@ export default function NewsPage() {
     const counts = { ALL: modeScopedArticles.length };
     for (const s of FOCUS_SECTORS) {
       if (s.id === 'ALL') continue;
-      counts[s.id] = modeScopedArticles.filter(a => s.cats && s.cats.has(a.category)).length;
+      counts[s.id] = s.id === 'sebi' ? timeScopedArticles.filter(isSebiArticle).length : modeScopedArticles.filter(a => s.cats && s.cats.has(a.category)).length;
     }
     return counts;
   }, [modeScopedArticles]);
@@ -178,7 +194,8 @@ export default function NewsPage() {
     const qLower = searchText.trim().toLowerCase();
     const base = savedOnly ? savedItems : modeScopedArticles;
     return base.filter(a => {
-      if (!savedOnly && secDef && secDef.cats && !secDef.cats.has(a.category)) return false;
+      if (!savedOnly && sector === 'sebi' && !isSebiArticle(a)) return false;
+      if (!savedOnly && sector !== 'sebi' && secDef && secDef.cats && !secDef.cats.has(a.category)) return false;
       if (ticker && !matchesWatchedTicker(a, ticker)) return false;
       if (qLower && !((a.title || '') + ' ' + (a.desc || '') + ' ' + (a.source || '')).toLowerCase().includes(qLower)) return false;
       return true;
@@ -344,7 +361,7 @@ E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
 E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
 savedOnly
 ? ('Saved Reading List' + MID_DOT + savedItems.length + ' bookmarked')
-: ((FOCUS_SECTORS.find(s => s.id === sector)?.label || 'All News') + (signalMode === 'HIGH' ? (MID_DOT + 'Curated High-Impact Briefing') : (MID_DOT + 'Full Wire'))),
+: ((FOCUS_SECTORS.find(s => s.id === sector)?.label || 'All News') + (signalMode === 'HIGH' ? (MID_DOT + 'High-Impact Briefing') : (MID_DOT + 'Full Wire'))),
 E('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 } },
             E('button', { type: 'button', onClick: () => mutate(), className: 'tb-btn', style: { padding: '2px 8px', fontSize: '0.66rem' } }, isValidating ? 'Refreshing...' : '\u21bb Refresh'),
             E('span', { className: 'slbl-count', style: { marginLeft: 0 } }, 'Showing ' + shownList.length + ' of ' + filtered.length)

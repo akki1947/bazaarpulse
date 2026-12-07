@@ -3,6 +3,8 @@ import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
+import CatalystDrawer from '../components/ui/CatalystDrawer';
+import CatalystFilterStrip from '../components/ui/CatalystFilterStrip';
 import seedTickers from '../data/nseBseTickers.json';
 import portalsData from '../data/portals.json';
 import {
@@ -46,7 +48,8 @@ const CATALYST_SUB_TABS = [
   { id: 'earnings',   label: 'Earnings & Margins' },
   { id: 'orders',     label: 'Order Wins & Capex' },
   { id: 'deals',      label: 'M&A & Block Deals' },
-  { id: 'regulatory', label: 'Regulatory & Ratings' },
+  { id: 'usfda',      label: 'USFDA' },
+  { id: 'ratings',    label: 'Ratings' },
 ];
 
 const CALLS_SUB_TABS = [
@@ -132,7 +135,8 @@ const INDIAN_COMPANY_RX = /\b(tata|reliance|infosys|hdfc|icici|sbi\b|state bank|
 const CATALYST_EARNINGS_RX = /\b(q1|q2|q3|q4|quarterly results|net profit|pat\b|ebitda|margin|margins|revenue jumps|revenue rises|revenue falls|earnings|guidance|sales volume|monthly sales|profit surges|profit drops)\b/i;
 const CATALYST_ORDERS_RX   = /\b(order win|bags order|wins order|letter of award|\bloa\b|contract|capex|expansion|commissioning|joint venture|\bjv\b|mou|new plant|capacity|order book)\b/i;
 const CATALYST_DEALS_RX    = /\b(acquires|acquired|acquisition|merger|demerger|stake sale|block deal|bulk deal|promoter|buyback|fundraise|qip|preferential issue|subsidiary)\b/i;
-const CATALYST_REG_RX      = /\b(usfda|fda|sebi|cci|rbi penalty|show cause|approval|nod|patent|credit rating|upgrade|downgrade|icra|crisil|care ratings|ceo|cfo|resigns|appointed|revises exit|margin trading)\b/i;
+const CATALYST_USFDA_RX    = /\b(usfda|u\.s\.\s*fda|fda|form\s*483|\beir\b|establishment\s+inspection\s+report|anda|warning\s+letter|import\s+alert|cdsco)\b/i;
+const CATALYST_RATINGS_RX  = /\b(crisil|icra|care\s+ratings|india\s+ratings|ind-ra|acuite|brickwork|credit\s+rating|rating\s+upgrade|rating\s+downgrade|upgraded|downgraded|reaffirms|outlook\s+revised)\b/i;
 
 const IPO_CORE_RX = /\b(ipo|ipos|initial public offering|drhp|rhp|allotment|subscription|grey market|gmp|listing gain|listing price|issue price|price band|anchor investor|mainboard ipo|sme ipo|nse emerge|bse sme)\b/i;
 const SME_RX = /\b(sme|nse emerge|bse sme)\b/i;
@@ -190,6 +194,8 @@ const router = useRouter();
 const [branch, setBranch] = useState('ipo');
 const [ipoTab, setIpoTab] = useState('ALL');
 const [catalystTab, setCatalystTab] = useState('ALL');
+  const [catalystMood, setCatalystMood] = useState('ALL');
+  const [catalystQuery, setCatalystQuery] = useState('');
 const [callTab, setCallTab] = useState('ALL');
 const [corpTab, setCorpTab] = useState('ALL');
 const [superstarCat, setSuperstarCat] = useState('ALL');
@@ -228,6 +234,8 @@ router.replace({ pathname: router.pathname, query: { tab: id } }, undefined, { s
 };
 const { data: ipoData, isLoading: ipoLoading } = useSWR('/api/feed?stream=ipo', fetcher, { revalidateOnFocus: false });
 const { data: caData, isLoading: caLoading } = useSWR('/api/feed?stream=corpactions', fetcher, { revalidateOnFocus: false });
+const { data: catStreamData } = useSWR('/api/feed?stream=markets', fetcher, { revalidateOnFocus: false });
+const { data: catWireData } = useSWR('/api/catalysts-feed?v=4', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
@@ -262,6 +270,8 @@ return dedupeAndSortNewest([
 ...(Array.isArray(ipoData?.articles) ? ipoData.articles : new Array()),
 ...(Array.isArray(caData?.articles) ? caData.articles : new Array()),
 ...(Array.isArray(mainData?.articles) ? mainData.articles : new Array()),
+...(Array.isArray(catStreamData?.articles) ? catStreamData.articles : new Array()),
+...(Array.isArray(catWireData?.articles) ? catWireData.articles : new Array()),
 ]);
 }, [ipoData, caData, mainData]);
 const ipoArticles = useMemo(() => {
@@ -287,21 +297,24 @@ return allCombined.filter(a => {
 const title = String(a.title || '');
 const full = title + ' ' + String(a.desc || '');
 if (EXCLUDE_NON_COMPANY_RX.test(full)) return false;
-if (IPO_CORE_RX.test(title) || CALLS_CORE_RX.test(title)) return false;
+if (a.sourceId === 'gnews-sebi' || /\bsebi\b/i.test(title)) return false;
+if (IPO_CORE_RX.test(title) || CALLS_CORE_RX.test(title) || DIV_RX.test(title) || SPLIT_RX.test(title) || BONUS_RX.test(title) || /\b(ex-dividend|record date|dividend history)\b/i.test(title)) return false;
 const indTickers = (a.tickers || new Array()).filter(t => !NON_INDIAN_TICKERS.has(t));
-const hasCatalyst = CATALYST_EARNINGS_RX.test(full) || CATALYST_ORDERS_RX.test(full) || CATALYST_DEALS_RX.test(full) || CATALYST_REG_RX.test(full);
-if (indTickers.length > 0) return true;
-return INDIAN_COMPANY_RX.test(title) && hasCatalyst;
+if (/\b(buy or sell|should you buy|hold or sell|what should investors do)\b/i.test(title)) return false;
+const hasCatalyst = CATALYST_EARNINGS_RX.test(title) || CATALYST_ORDERS_RX.test(title) || CATALYST_DEALS_RX.test(title) || CATALYST_USFDA_RX.test(title) || CATALYST_RATINGS_RX.test(title);
+if (a.sourceId === 'cat-wire' || indTickers.length > 0) return true;
+return (INDIAN_COMPANY_RX.test(title) || /\b(order|contract|profit|revenue|margin|usfda|sebi|acquires|stake|rating|upgrade|downgrade)\b/i.test(title)) && hasCatalyst;
 });
 }, [allCombined]);
 const catalystBuckets = useMemo(() => {
-const res = { ALL: catalystArticles, earnings: new Array(), orders: new Array(), deals: new Array(), regulatory: new Array() };
+const res = { ALL: catalystArticles, earnings: new Array(), orders: new Array(), deals: new Array(), usfda: new Array(), ratings: new Array() };
 for (const a of catalystArticles) {
-const full = (a.title || '') + ' ' + (a.desc || '');
-if (CATALYST_EARNINGS_RX.test(full)) res.earnings.push(a);
-if (CATALYST_ORDERS_RX.test(full)) res.orders.push(a);
-if (CATALYST_DEALS_RX.test(full)) res.deals.push(a);
-if (CATALYST_REG_RX.test(full)) res.regulatory.push(a);
+const t = String(a.title || '');
+if (CATALYST_EARNINGS_RX.test(t)) res.earnings.push(a);
+if (CATALYST_ORDERS_RX.test(t)) res.orders.push(a);
+if (CATALYST_DEALS_RX.test(t)) res.deals.push(a);
+if (CATALYST_USFDA_RX.test(t)) res.usfda.push(a);
+if (CATALYST_RATINGS_RX.test(t)) res.ratings.push(a);
 }
 return res;
 }, [catalystArticles]);
@@ -457,7 +470,10 @@ if (branch === 'ipo') {
 activeFeed = ipoBuckets[ipoTab] || new Array();
 isBranchLoading = ipoLoading && mainLoading && activeFeed.length === 0;
 } else if (branch === 'catalysts') {
-activeFeed = catalystBuckets[catalystTab] || new Array();
+let catList = catalystBuckets[catalystTab] || new Array();
+if (catalystMood !== 'ALL') catList = catList.filter(a => a.sentiment === catalystMood);
+if (catalystQuery.trim()) { const cq = catalystQuery.trim().toLowerCase(); catList = catList.filter(a => ((a.title || '') + ' ' + (a.desc || '') + ' ' + (a.tickers || new Array()).join(' ')).toLowerCase().includes(cq)); }
+activeFeed = catList;
 isBranchLoading = caLoading && mainLoading && activeFeed.length === 0;
 } else if (branch === 'calls') {
 activeFeed = callBuckets[callTab] || new Array();
@@ -659,7 +675,8 @@ buzzTicker
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Clear Stock Filter') : null,
 E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : activeFeed.length) + ' items')
 ),
-branch === 'calendar' && !buzzTicker
+(buzzTicker ? E(CatalystDrawer, { symbol: buzzTicker, localArticles: activeFeed, onClose: () => setBuzzTicker(null) }) : null),
+        branch === 'calendar' && !buzzTicker
 ? E(React.Fragment, null,
 E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
 CAL_SUB_TABS.map(t => E('button', {
@@ -813,15 +830,19 @@ style: ipoTab === t.id ? YELLOW_BTN : undefined,
 )
 : null,
 branch === 'catalysts' && !buzzTicker
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
-CATALYST_SUB_TABS.map(t => E('button', {
-key: t.id,
-onClick: () => setCatalystTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
-className: 'fchip ' + (catalystTab === t.id ? 'on' : ''),
-style: catalystTab === t.id ? YELLOW_BTN : undefined,
-}, t.label + ' (' + (catalystBuckets[t.id]?.length || 0) + ')'))
-)
-: null,
+  ? E(CatalystFilterStrip, {
+      tabs: CATALYST_SUB_TABS,
+      activeTab: catalystTab,
+      onTab: setCatalystTab,
+      buckets: catalystBuckets,
+      mood: catalystMood,
+      onMood: setCatalystMood,
+      query: catalystQuery,
+      onQuery: setCatalystQuery,
+      bullCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BULLISH').length,
+      bearCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BEARISH').length,
+    })
+  : null,
 branch === 'calls' && !buzzTicker
 ? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 CALLS_SUB_TABS.map(t => E('button', {

@@ -33,7 +33,7 @@ export default function GovernmentPage() {
 
   const streams = useMemo(() => {
     const textOf = a => (a.title || '') + ' ' + (a.desc || '');
-    const isRbi = a => /\brbi\b|repo rate|monetary policy|\bmpc\b|rbi governor|\bcrr\b|\bslr\b/i.test(textOf(a));
+    const isRbi = a => /\brbi\b|reserve bank|repo rate|monetary policy|\bmpc\b|rbi governor|sanjay malhotra|\bcrr\b|\bslr\b|nbfc norm|banking regulation/i.test(textOf(a));
     const isSebi = a => {
       const txt = textOf(a);
       if (!/\bsebi\b|tuhin kanta pandey|tk pandey|sebi chief|sebi chairman/i.test(txt)) return false;
@@ -54,12 +54,11 @@ export default function GovernmentPage() {
       return /ministry of|union minister|cabinet approves|cabinet committee|\bpli\b|\bdpiit\b|\bmca\b|\bfinmin\b|\bpib\b|commerce ministry|defence ministry|railways ministry|it ministry|meity/i.test(txt);
     };
 
-    const all = articles.filter(a => isRbi(a) || isSebi(a) || isBudget(a) || isMin(a) || isTax(a));
+    const all = articles.filter(a => !isSebi(a) && (isRbi(a) || isBudget(a) || isMin(a) || isTax(a) || a.sourceId?.startsWith('gnews-govt') || a.category === 'government'));
     return {
       all,
       budget: all.filter(isBudget),
       rbi: all.filter(isRbi),
-      sebi: all.filter(isSebi),
       ministry: all.filter(isMin),
       tax: all.filter(isTax),
     };
@@ -69,7 +68,6 @@ export default function GovernmentPage() {
     { id: 'all',      label: 'All Policy (' + streams.all.length + ')' },
     { id: 'budget',   label: 'Budget & Bills (' + streams.budget.length + ')' },
     { id: 'rbi',      label: 'RBI (' + streams.rbi.length + ')' },
-    { id: 'sebi',     label: 'SEBI (' + streams.sebi.length + ')' },
     { id: 'ministry', label: 'Ministries (' + streams.ministry.length + ')' },
     { id: 'tax',      label: 'Tax & GST (' + streams.tax.length + ')' },
   ];
@@ -110,8 +108,8 @@ export default function GovernmentPage() {
         !isLoading ? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: 'var(--yellow)' }) : null,
         isLoading
           ? Array.from({ length: 5 }).map((_, i) => E('div', { key: i, className: 'skel', style: { height: 80, marginBottom: 10 } }))
-          : feedWithoutTrending.length > 0
-            ? feedWithoutTrending.map(a => E(ArticleCard, { key: a.id || a.link, article: a }))
+          : (feedWithoutTrending.length > 0 ? feedWithoutTrending : activeList).length > 0
+            ? (feedWithoutTrending.length > 0 ? feedWithoutTrending : activeList).map(a => E(ArticleCard, { key: a.id || a.link, article: a }))
             : E('div', { style: { padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No matching regulatory or legislative updates in the current feed window.')
       ),
       E('div', { className: 'shell-aside' },
