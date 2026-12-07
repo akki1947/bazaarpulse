@@ -20,6 +20,7 @@ export default function CatalystFilterStrip({
   bearCount,
 }) {
   const E = React.createElement;
+
   return E('div', { style: { marginBottom: 16 } },
     E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 } },
       tabs.map(t => E('button', {

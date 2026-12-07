@@ -18,6 +18,18 @@ const AMBER_PILL = {
   fontWeight: 800,
 };
 
+const INDIA_NEWS_CATS = new Set(['economy', 'corporate', 'banking', 'markets', 'government', 'mfsip', 'aiml', 'startups']);
+const INDIA_NEWS_RX = /\b(india|indian|rbi|sebi|nifty|sensex|nse|bse|rupee|inr|modi|sitharaman|finmin|mumbai|delhi|bengaluru|crore|lakh|gst|upi)\b/i;
+
+function isIndiaFocusedArticle(a) {
+  if (!a) return false;
+  if (a.category === 'world' || a.category === 'geopolitics') {
+    return INDIA_NEWS_RX.test(String(a.title || ''));
+  }
+  if (INDIA_NEWS_CATS.has(a.category)) return true;
+  return INDIA_NEWS_RX.test((a.title || '') + ' ' + (a.desc || ''));
+}
+
 const SEBI_STRICT_RX = /\b(sebi|tuhin kanta pandey|tk pandey|sebi chief|sebi chairman|scores 2\.0)\b/i;
 const SEBI_NOISE_RX = /\b(stocks to buy|shares to buy|share price|target price|multibagger|top picks|files draft|files drhp|files sid|receives sebi nod|gets sebi approval|sebi nod for ipo|among \d+ companies to receive sebi|sebi registration number|subject to market risks|smart nivesh|presents smart|sponsored|advertorial)\b/i;
 
@@ -168,13 +180,13 @@ export default function NewsPage() {
   const modeScopedArticles = useMemo(() => {
     if (sector === 'sebi') return timeScopedArticles;
     if (signalMode === 'HIGH') {
-      return timeScopedArticles.filter(a => a.severity === 'CRITICAL' || a.severity === 'MAJOR');
+      return timeScopedArticles.filter(a => isIndiaFocusedArticle(a) && (a.severity === 'CRITICAL' || a.severity === 'MAJOR'));
     }
     return timeScopedArticles;
   }, [timeScopedArticles, signalMode, sector]);
 
   const highSignalCount = useMemo(
-    () => timeScopedArticles.filter(a => a.severity === 'CRITICAL' || a.severity === 'MAJOR').length,
+    () => timeScopedArticles.filter(a => isIndiaFocusedArticle(a) && (a.severity === 'CRITICAL' || a.severity === 'MAJOR')).length,
     [timeScopedArticles]
   );
 
@@ -203,8 +215,9 @@ export default function NewsPage() {
   }, [modeScopedArticles, savedItems, savedOnly, sector, ticker, searchText]);
 
   const digestStories = useMemo(() => {
-    const crits = cleanArticles.filter(a => a.severity === 'CRITICAL');
-    const majors = cleanArticles.filter(a => a.severity === 'MAJOR');
+    const indiaPool = cleanArticles.filter(isIndiaFocusedArticle);
+    const crits = indiaPool.filter(a => a.severity === 'CRITICAL');
+    const majors = indiaPool.filter(a => a.severity === 'MAJOR');
     return [...crits, ...majors].slice(0, 5);
   }, [cleanArticles]);
 

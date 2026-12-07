@@ -235,7 +235,7 @@ router.replace({ pathname: router.pathname, query: { tab: id } }, undefined, { s
 const { data: ipoData, isLoading: ipoLoading } = useSWR('/api/feed?stream=ipo', fetcher, { revalidateOnFocus: false });
 const { data: caData, isLoading: caLoading } = useSWR('/api/feed?stream=corpactions', fetcher, { revalidateOnFocus: false });
 const { data: catStreamData } = useSWR('/api/feed?stream=markets', fetcher, { revalidateOnFocus: false });
-const { data: catWireData } = useSWR('/api/catalysts-feed?v=4', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: catWireData } = useSWR('/api/catalysts-feed?v=6', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
@@ -841,6 +841,8 @@ branch === 'catalysts' && !buzzTicker
       onQuery: setCatalystQuery,
       bullCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BULLISH').length,
       bearCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BEARISH').length,
+      liveTickers: trendingIndianTickers.map(x => x.symbol),
+      onSelectTicker: sym => setBuzzTicker(sym),
     })
   : null,
 branch === 'calls' && !buzzTicker
