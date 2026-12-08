@@ -32,53 +32,103 @@ export default function IndiaPopWidget() {
 
   const E = React.createElement;
   return E('div', {
-    className: 'pop-3d-stage',
+    className: 'pop-fashion-pill',
+    title: 'Live Estimated Population Counter (India & World)',
     style: {
-      display: 'flex',
+      display: 'inline-flex',
       alignItems: 'center',
-      gap: 10,
-      padding: '4px 11px',
-      background: 'linear-gradient(180deg, var(--raised) 0%, var(--bg) 100%)',
-      border: '1px solid var(--border2)',
-      borderTop: '1px solid rgba(255,255,255,0.18)',
-      borderBottom: '3px solid var(--border2)',
-      borderRadius: 8,
-      boxShadow: '0 4px 10px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.12)',
-      transform: 'perspective(520px) rotateX(4deg)',
-      transformStyle: 'preserve-3d',
+      padding: '1.5px',
+      borderRadius: 999,
+      background: 'linear-gradient(120deg, #f97316 0%, #eab308 32%, #10b981 66%, #6366f1 100%)',
       flexShrink: 0,
-    }
+      fontVariantNumeric: 'tabular-nums',
+    },
   },
-    E('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+    E('div', {
+      style: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 10,
+        height: 29,
+        padding: '0 12px',
+        borderRadius: 999,
+        background: 'var(--surface)',
+      },
+    },
+      E('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+        E('span', {
+          style: {
+            fontSize: '0.62rem',
+            fontWeight: 800,
+            letterSpacing: '0.06em',
+            padding: '1px 6px',
+            borderRadius: 999,
+            background: 'linear-gradient(135deg, rgba(249,115,22,0.16), rgba(34,197,94,0.16))',
+            color: '#ea580c',
+            border: '1px solid rgba(249,115,22,0.28)',
+          },
+        }, 'IN'),
+        E('span', {
+          style: {
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.73rem',
+            fontWeight: 800,
+            color: 'var(--bright)',
+          },
+        }, indiaStr),
+        E('span', {
+          style: {
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.64rem',
+            fontWeight: 700,
+            padding: '1px 5px',
+            borderRadius: 999,
+            background: 'rgba(22, 163, 74, 0.12)',
+            color: '#16a34a',
+          },
+        }, indiaDelta)
+      ),
       E('span', {
         style: {
-          width: 8,
-          height: 8,
-          borderRadius: '50%',
-          background: 'radial-gradient(circle at 30% 30%, #86efac, var(--green))',
-          boxShadow: '0 0 8px var(--green)',
+          width: 1,
+          height: 15,
+          background: 'linear-gradient(180deg, transparent, var(--border2), transparent)',
           flexShrink: 0,
-        }
+        },
       }),
-      E('span', { style: { fontSize: '0.68rem', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.04em', textTransform: 'uppercase' } }, 'IN'),
-      E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--bright)', textShadow: '0 1px 1px rgba(0,0,0,0.35)' } }, indiaStr),
-      E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.66rem', fontWeight: 700, color: 'var(--green)' } }, '(' + indiaDelta + ')')
-    ),
-    E('span', { style: { width: 1, height: 16, background: 'var(--border2)', flexShrink: 0 } }),
-    E('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-      E('span', {
-        style: {
-          width: 8,
-          height: 8,
-          borderRadius: '50%',
-          background: 'radial-gradient(circle at 30% 30%, #93c5fd, var(--blue))',
-          boxShadow: '0 0 8px var(--blue)',
-          flexShrink: 0,
-        }
-      }),
-      E('span', { style: { fontSize: '0.68rem', fontWeight: 800, color: 'var(--muted)', letterSpacing: '0.04em', textTransform: 'uppercase' } }, 'World'),
-      E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--bright)', textShadow: '0 1px 1px rgba(0,0,0,0.35)' } }, worldStr),
-      E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.66rem', fontWeight: 700, color: 'var(--green)' } }, '(' + worldDelta + ')')
-    )
-  );
+      E('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+        E('span', {
+          style: {
+            fontSize: '0.62rem',
+            fontWeight: 800,
+            letterSpacing: '0.06em',
+            padding: '1px 6px',
+            borderRadius: 999,
+            background: 'linear-gradient(135deg, rgba(99,102,241,0.16), rgba(14,165,233,0.16))',
+            color: '#4f46e5',
+            border: '1px solid rgba(99,102,241,0.28)',
+          },
+        }, 'WORLD'),
+        E('span', {
+          style: {
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.73rem',
+            fontWeight: 800,
+            color: 'var(--bright)',
+          },
+        }, worldStr),
+        E('span', {
+          style: {
+            fontFamily: 'var(--font-mono)',
+fontSize: '0.64rem',
+fontWeight: 700,
+padding: '1px 5px',
+borderRadius: 999,
+background: 'rgba(14, 165, 233, 0.12)',
+color: '#0284c7',
+},
+}, worldDelta)
+)
+)
+);
 }

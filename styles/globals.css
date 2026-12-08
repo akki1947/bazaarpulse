@@ -471,3 +471,162 @@ img, svg, canvas, video {
     grid-template-columns: 1fr !important;
   }
 }
+/* ── High-Standard Institutional Header, Ticker & Nav Polish ── */
+.sticky-chrome {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.topbar {
+  height: 50px !important;
+  padding: 0 18px !important;
+  gap: 14px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+/* Search Input Refinement */
+.tb-search input {
+  height: 32px !important;
+  width: 100% !important;
+  padding: 0 46px 0 36px !important;
+  border-radius: 7px !important;
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
+  background: var(--bg) !important;
+  border: 1px solid var(--border2) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, width 0.2s ease !important;
+}
+.tb-search input:focus {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16) !important;
+}
+
+/* Flatten Heavy Drop Shadow on Live Population Telemetry Pill */
+.topbar > div[style*="box-shadow"],
+.topbar > div[style*="border-radius"] {
+  box-shadow: none !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  background: var(--bg) !important;
+  border: 1px solid var(--border2) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Clock & Market Status Pill */
+.tb-clock {
+  font-family: var(--font-mono) !important;
+  font-size: 0.73rem !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+  letter-spacing: 0.03em !important;
+}
+
+.mkt-status {
+  height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background: rgba(239, 68, 68, 0.08) !important;
+  border: 1px solid rgba(239, 68, 68, 0.22) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.69rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+}
+
+/* Uniform Action Buttons (Language / Theme) */
+.tb-btn {
+  height: 30px !important;
+  padding: 0 11px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  border-radius: 7px !important;
+  font-size: 0.73rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  background: var(--bg) !important;
+  border: 1px solid var(--border2) !important;
+  box-shadow: none !important;
+}
+.tb-btn:hover {
+  background: var(--raised) !important;
+  border-color: #f59e0b !important;
+  color: #f59e0b !important;
+}
+
+/* Smooth Edge Fade & Crisp Typography on Market Ticker Bar */
+.ticker-bar {
+  height: 35px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.ticker-scroll {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%) !important;
+}
+.t-item {
+  height: 35px !important;
+  padding: 0 15px !important;
+  gap: 7px !important;
+  border-right: 1px solid var(--border) !important;
+}
+.t-name {
+  font-size: 0.73rem !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+}
+.t-price {
+  font-family: var(--font-mono) !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  color: var(--bright) !important;
+}
+.t-chg {
+  font-family: var(--font-mono) !important;
+  font-size: 0.67rem !important;
+  font-weight: 700 !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+}
+
+/* Sleek Category Navbar (Replaces Heavy Full-Height Alert Block Fill) */
+.navbar {
+  height: 40px !important;
+  padding: 0 14px !important;
+  gap: 2px !important;
+}
+.nav-tab {
+  position: relative !important;
+  height: 40px !important;
+  padding: 0 13px !important;
+  font-size: 0.71rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.055em !important;
+  border-bottom: 2px solid transparent !important;
+  background: transparent !important;
+  transition: color 0.15s ease, border-color 0.15s ease !important;
+}
+.nav-tab::before {
+  display: none !important;
+}
+.nav-tab.active {
+  color: #f59e0b !important;
+  border-bottom-color: #f59e0b !important;
+  background: transparent !important;
+}
+.nav-tab[style*="background"] {
+  background: transparent !important;
+  border-bottom-color: #ef4444 !important;
+}
+html.light .topbar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: none !important;
+}
+html.light .ticker-bar {
+  background: #f8fafc !important;
+}
