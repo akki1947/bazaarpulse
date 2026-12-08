@@ -630,3 +630,9 @@ html.light .topbar {
 html.light .ticker-bar {
   background: #f8fafc !important;
 }
+/* ── Hide Desktop Nav Tabs on Mobile (Use Drawer Toggle) ── */
+@media (max-width: 960px) {
+  .navbar .nav-tab {
+    display: none !important;
+  }
+}
