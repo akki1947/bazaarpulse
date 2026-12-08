@@ -9,7 +9,7 @@ const GNEWS_HOST = ['news', 'google', 'com'].join('.');
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const cache = new Map();
-const TTL = 5 * 60 * 1000;
+const TTL = 30 * 1000;
 
 const CATALYST_RULES = [
   { tag: 'EARNINGS',         color: '#22c55e', rx: /\b(q1|q2|q3|q4|quarterly results|net profit|pat\b|ebitda|margin|revenue|earnings|guidance|sales volume)\b/i },
@@ -82,8 +82,10 @@ async function fetchYahooQuoteAndVolume(symbol) {
       : latestVol;
     const volRatio = avgVol > 0 ? Number((latestVol / avgVol).toFixed(2)) : 1;
 
+        const closes = (q.close || new Array()).filter(v => typeof v === 'number' && v > 0);
     const price = Number(meta.regularMarketPrice.toFixed(2));
-    const prevClose = Number((meta.chartPreviousClose || meta.previousClose || price).toFixed(2));
+    const priorDayClose = closes.length >= 2 ? closes[closes.length - 2] : (meta.previousClose || meta.regularMarketPreviousClose || price);
+    const prevClose = Number(priorDayClose.toFixed(2));
     const change = Number((price - prevClose).toFixed(2));
     const changePct = prevClose > 0 ? Number(((change / prevClose) * 100).toFixed(2)) : 0;
 
@@ -161,7 +163,7 @@ async function fetchCompanyCatalysts(symbol, companyName) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Cache-Control', 'public, s-maxage=25, stale-while-revalidate=50');
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   const rawSym = String(req.query.symbol || '').toUpperCase().replace(/[^A-Z0-9&-]/g, '').trim();

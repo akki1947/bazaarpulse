@@ -24,7 +24,7 @@ return subscribeWatchlist(sync);
 const { data, isLoading } = useSWR(
 symbol ? ('/api/catalyst?symbol=' + encodeURIComponent(symbol)) : null,
 fetcher,
-{ revalidateOnFocus: false, dedupingInterval: 5 * 60 * 1000 }
+{ refreshInterval: 30 * 1000, revalidateOnFocus: true, dedupingInterval: 15 * 1000 }
 );
 if (!symbol) return null;
 const E = React.createElement;
