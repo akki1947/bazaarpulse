@@ -18,18 +18,34 @@ const AMBER_PILL = {
   fontWeight: 800,
 };
 
-const INDIA_NEWS_CATS = new Set(['economy', 'corporate', 'banking', 'markets', 'government', 'mfsip', 'aiml', 'startups']);
-const INDIA_NEWS_RX = /\b(india|indian|rbi|sebi|nifty|sensex|nse|bse|rupee|inr|modi|sitharaman|finmin|mumbai|delhi|bengaluru|crore|lakh|gst|upi)\b/i;
+const GLOBAL_CATS = new Set(['world', 'geopolitics']);
+const INDIA_STRICT_RX = /\b(india|indian|bharat|rbi|reserve bank|sebi|rupee|inr|modi|sitharaman|finmin|finance ministry|pib|niti aayog|gst|upi|npci|uidai|epfo|isro|drdo|lok sabha|rajya sabha|parliament|supreme court|high court|centre|union cabinet|cabinet|ministry|minister|gdp|cpi|wpi|iip|pmi|fdi|lic|nhai|railways|telecom|fintech|startup|unicorns|psu|domestic|mumbai|delhi|bengaluru|chennai|kolkata|hyderabad|pune|ahmedabad|gujarat|maharashtra|karnataka|tamil nadu|uttar pradesh|tata|reliance|infosys|hdfc|icici|sbi\b|adani|mahindra|bajaj|airtel|bharti|wipro|hcl|l&t|ntpc|ongc|hal\b|bel\b|itc\b|zomato|swiggy|paytm|zerodha)\b/i;
+const FOREIGN_DOMESTIC_RX = /\b(trump|biden|white house|pentagon|us senate|us congress|wall street|nasdaq|dow jones|s&p 500|federal reserve|us fed|bank of england|ecb\b|bank of japan|boj\b|ukraine|gaza|hamas|hezbollah|iran|israel|north korea|taiwan|brexit|eurozone)\b/i;
+const STOCK_NOISE_RX = /\b(share price|stock price|stocks to buy|shares to buy|stock picks|top picks|target price|buy rating|sell rating|accumulate|outperform|underperform|buy or sell|should you buy|hold or sell|multibagger|intraday|swing trade|breakout|stop loss|f&o|futures|options|dividend|stock split|share split|bonus issue|bonus shares|ipo\b|ipos\b|drhp|rhp|allotment|gmp\b|grey market|bulk deal|block deal|52-week high|52-week low|shares jump|shares surge|shares rally|shares soar|shares gain|shares fall|shares drop|shares tank|shares plunge|shares slump|shares slide|shares slip|stock jumps|stock surges|stock rallies|stock falls|stock drops|stock tanks|stock plunges|stock slumps|stock slides|net profit up|net profit down|net profit jumps|net profit falls|profit surges|profit jumps|profit falls|profit drops|profit declines|q1 results|q2 results|q3 results|q4 results|quarterly results|sensex|nifty 50|bank nifty|dalal street|fii|fpi|dii|mutual fund|mutual funds|\bsip\b|\bsips\b|\bnfo\b|\bnav\b|\baum\b)\b/i;
 
-function isIndiaFocusedArticle(a) {
+function isGlobalWorldArticle(a) {
   if (!a) return false;
-  if (a.category === 'world' || a.category === 'geopolitics') {
-    return INDIA_NEWS_RX.test(String(a.title || ''));
-  }
-  if (INDIA_NEWS_CATS.has(a.category)) return true;
-  return INDIA_NEWS_RX.test((a.title || '') + ' ' + (a.desc || ''));
+  const title = String(a.title || '');
+  if (STOCK_NOISE_RX.test(title)) return false;
+  if (GLOBAL_CATS.has(a.category)) return true;
+  if ((a.category === 'commodities' || a.category === 'forex') && !INDIA_STRICT_RX.test(title)) return true;
+  return FOREIGN_DOMESTIC_RX.test(title) && !INDIA_STRICT_RX.test(title);
 }
 
+const INDIAN_PRESS_SRC_RX = /\b(mint|livemint|economic times|business standard|financial express|businessline|hindu|indian express|moneycontrol|ndtv|pib|sebi)\b/i;
+const INDIA_DOMESTIC_CATS = new Set(['economy', 'corporate', 'banking', 'government', 'startups', 'aiml']);
+
+function isIndiaOnlyNewsArticle(a) {
+  if (!a) return false;
+  const title = String(a.title || '');
+  const full = title + ' ' + String(a.desc || '');
+  if (STOCK_NOISE_RX.test(title)) return false;
+  if (isGlobalWorldArticle(a)) return false;
+  if (FOREIGN_DOMESTIC_RX.test(title) && !INDIA_STRICT_RX.test(title)) return false;
+  if (INDIA_STRICT_RX.test(full)) return true;
+  if (INDIA_DOMESTIC_CATS.has(a.category) && INDIAN_PRESS_SRC_RX.test(String(a.source || ''))) return true;
+  return false;
+}
 const SEBI_STRICT_RX = /\b(sebi|tuhin kanta pandey|tk pandey|sebi chief|sebi chairman|scores 2\.0)\b/i;
 const SEBI_NOISE_RX = /\b(stocks to buy|shares to buy|share price|target price|multibagger|top picks|files draft|files drhp|files sid|receives sebi nod|gets sebi approval|sebi nod for ipo|among \d+ companies to receive sebi|sebi registration number|subject to market risks|smart nivesh|presents smart|sponsored|advertorial)\b/i;
 
@@ -42,14 +58,33 @@ function isSebiArticle(a) {
   return SEBI_STRICT_RX.test(title);
 }
 
+const RBI_NEWS_RX = /\b(rbi|reserve bank|repo rate|reverse repo|monetary policy|\bmpc\b|rbi governor|sanjay malhotra|\bcrr\b|\bslr\b|g-sec|government security|treasury bill|t-bill|liquidity adjustment|laf\b|omo\b)\b/i;
+function isRbiNewsArticle(a) {
+  if (!a) return false;
+  const title = String(a.title || '');
+  const src = String(a.source || '');
+  if (RBI_NEWS_RX.test(title)) return true;
+  if (/^rbi\b/i.test(src) && !/\bsebi\b/i.test(title)) return true;
+  return false;
+}
+
+const MINISTRIES_NEWS_RX = /\b(ministry|ministries|union minister|cabinet approves|cabinet committee|\bpli\b|\bdpiit\b|\bmca\b|\bfinmin\b|\bpib\b|commerce minister|defence minister|railways minister|it minister|meity|road transport|civil aviation|power ministry|coal ministry|steel ministry|health ministry|home ministry|external affairs)\b/i;
+function isMinistriesArticle(a) {
+  if (!a) return false;
+  if (isRbiNewsArticle(a) || isSebiArticle(a)) return false;
+  const txt = String(a.title || '') + ' ' + String(a.desc || '');
+  return a.sourceId?.startsWith('gnews-govt') || MINISTRIES_NEWS_RX.test(txt);
+}
+
 const FOCUS_SECTORS = [
   { id: 'ALL',       label: 'All News',          cats: null },
-  { id: 'economy',   label: 'Economy & RBI',     cats: new Set(['economy', 'government']) },
+  { id: 'economy',   label: 'Economy',           cats: new Set(['economy']) },
+  { id: 'ministries',label: 'Ministries',        cats: null },
   { id: 'corporate', label: 'Corporate & Deals', cats: new Set(['corporate', 'startups']) },
   { id: 'banking',   label: 'Banking & Finance', cats: new Set(['banking']) },
   { id: 'tech',      label: 'Tech & AI',         cats: new Set(['aiml', 'science']) },
   { id: 'sebi',      label: 'SEBI',              cats: null },
-  { id: 'global',    label: 'Global',            cats: new Set(['commodities', 'forex', 'world', 'geopolitics']) },
+  { id: 'global',    label: 'Global',            cats: null },
 ];
 
 const TIME_WINDOWS = [
@@ -154,6 +189,8 @@ export default function NewsPage() {
 
     for (const a of sorted) {
       if (!a?.title || a.category === 'sports') continue;
+      if (STOCK_NOISE_RX.test(String(a.title || ''))) continue;
+      if (isRbiNewsArticle(a)) continue;
       const exactKey = a.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 48);
       if (!exactKey || exactSeen.has(exactKey)) continue;
       exactSeen.add(exactKey);
@@ -165,7 +202,7 @@ export default function NewsPage() {
       out.push(a);
     }
     return out;
-  }, [data]);
+  }, [data, govtStreamData]);
 
   const timeScopedArticles = useMemo(() => {
     const winObj = TIME_WINDOWS.find(w => w.id === timeWin);
@@ -178,26 +215,32 @@ export default function NewsPage() {
   }, [cleanArticles, timeWin]);
 
   const modeScopedArticles = useMemo(() => {
-    if (sector === 'sebi') return timeScopedArticles;
+    const pool = sector === 'global' ? timeScopedArticles.filter(isGlobalWorldArticle) : timeScopedArticles.filter(isIndiaOnlyNewsArticle);
+    if (sector === 'sebi' || sector === 'ministries' || sector === 'global') return pool;
     if (signalMode === 'HIGH') {
-      return timeScopedArticles.filter(a => isIndiaFocusedArticle(a) && (a.severity === 'CRITICAL' || a.severity === 'MAJOR'));
+      return pool.filter(a => a.severity === 'CRITICAL' || a.severity === 'MAJOR');
     }
-    return timeScopedArticles;
+    return pool;
   }, [timeScopedArticles, signalMode, sector]);
 
   const highSignalCount = useMemo(
-    () => timeScopedArticles.filter(a => isIndiaFocusedArticle(a) && (a.severity === 'CRITICAL' || a.severity === 'MAJOR')).length,
+    () => timeScopedArticles.filter(a => isIndiaOnlyNewsArticle(a) && (a.severity === 'CRITICAL' || a.severity === 'MAJOR')).length,
     [timeScopedArticles]
   );
 
   const sectorCounts = useMemo(() => {
-    const counts = { ALL: modeScopedArticles.length };
+    const indiaBase = signalMode === 'HIGH' ? timeScopedArticles.filter(a => isIndiaOnlyNewsArticle(a) && (a.severity === 'CRITICAL' || a.severity === 'MAJOR')) : timeScopedArticles.filter(isIndiaOnlyNewsArticle);
+    const counts = { ALL: indiaBase.length };
     for (const s of FOCUS_SECTORS) {
       if (s.id === 'ALL') continue;
-      counts[s.id] = s.id === 'sebi' ? timeScopedArticles.filter(isSebiArticle).length : modeScopedArticles.filter(a => s.cats && s.cats.has(a.category)).length;
+      if (s.id === 'sebi') counts[s.id] = timeScopedArticles.filter(a => isIndiaOnlyNewsArticle(a) && isSebiArticle(a)).length;
+      else if (s.id === 'ministries') counts[s.id] = timeScopedArticles.filter(a => isIndiaOnlyNewsArticle(a) && isMinistriesArticle(a)).length;
+      else if (s.id === 'global') counts[s.id] = timeScopedArticles.filter(isGlobalWorldArticle).length;
+      else if (s.id === 'economy') counts[s.id] = indiaBase.filter(a => s.cats && s.cats.has(a.category) && !isRbiNewsArticle(a)).length;
+      else counts[s.id] = indiaBase.filter(a => s.cats && s.cats.has(a.category)).length;
     }
     return counts;
-  }, [modeScopedArticles]);
+  }, [timeScopedArticles, signalMode]);
 
   const savedKeySet = useMemo(() => new Set(savedItems.map(x => x.link || x.title)), [savedItems]);
 
@@ -207,7 +250,9 @@ export default function NewsPage() {
     const base = savedOnly ? savedItems : modeScopedArticles;
     return base.filter(a => {
       if (!savedOnly && sector === 'sebi' && !isSebiArticle(a)) return false;
-      if (!savedOnly && sector !== 'sebi' && secDef && secDef.cats && !secDef.cats.has(a.category)) return false;
+      if (!savedOnly && sector === 'ministries' && !isMinistriesArticle(a)) return false;
+      if (!savedOnly && sector === 'economy' && isRbiNewsArticle(a)) return false;
+      if (!savedOnly && sector !== 'sebi' && sector !== 'ministries' && sector !== 'global' && secDef && secDef.cats && !secDef.cats.has(a.category)) return false;
       if (ticker && !matchesWatchedTicker(a, ticker)) return false;
       if (qLower && !((a.title || '') + ' ' + (a.desc || '') + ' ' + (a.source || '')).toLowerCase().includes(qLower)) return false;
       return true;
@@ -215,7 +260,7 @@ export default function NewsPage() {
   }, [modeScopedArticles, savedItems, savedOnly, sector, ticker, searchText]);
 
   const digestStories = useMemo(() => {
-    const indiaPool = cleanArticles.filter(isIndiaFocusedArticle);
+    const indiaPool = cleanArticles.filter(isIndiaOnlyNewsArticle);
     const crits = indiaPool.filter(a => a.severity === 'CRITICAL');
     const majors = indiaPool.filter(a => a.severity === 'MAJOR');
     return [...crits, ...majors].slice(0, 5);
@@ -243,33 +288,12 @@ export default function NewsPage() {
 
   const E = React.createElement;
 
-  const renderStoryWithBookmark = (article, isHero, idx) => {
-    const artKey = article.link || article.title;
-    const isSaved = savedKeySet.has(artKey);
-    return E('div', { key: article.id || article.link || idx, style: { position: 'relative' } },
-      E(ArticleCard, {
-        article,
-        hero: isHero,
-        onTickerClick: t => setTicker(prev => prev === t ? null : t),
-      }),
-      E('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: -8, marginBottom: 8 } },
-        E('button', {
-          type: 'button',
-          onClick: () => toggleSaveArticle(article),
-          style: {
-            fontSize: '0.66rem',
-            fontFamily: 'var(--font-mono)',
-            fontWeight: 800,
-            padding: '2px 8px',
-            borderRadius: 4,
-            border: '1px solid ' + (isSaved ? '#f59e0b' : 'var(--border2)'),
-            background: isSaved ? 'rgba(245,158,11,0.14)' : 'var(--surface)',
-            color: isSaved ? '#f59e0b' : 'var(--muted)',
-          }
-        }, isSaved ? '\u2605 Saved' : '\u2606 Save for Later')
-      )
-    );
-  };
+  const renderStoryWithBookmark = (article, isHero, idx) => E(ArticleCard, {
+    key: article.id || article.link || idx,
+    article,
+    hero: isHero,
+    onTickerClick: t => setTicker(prev => prev === t ? null : t),
+  });
 
   return E(Layout, { title: 'News Briefing', desc: 'Curated, high-signal India economy, corporate, banking, and global news briefing' },
     E('div', { className: 'shell' },

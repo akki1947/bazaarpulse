@@ -134,7 +134,7 @@ const INDIAN_COMPANY_RX = /\b(tata|reliance|infosys|hdfc|icici|sbi\b|state bank|
 
 const CATALYST_EARNINGS_RX = /\b(q1|q2|q3|q4|quarterly results|net profit|pat\b|ebitda|margin|margins|revenue jumps|revenue rises|revenue falls|earnings|guidance|sales volume|monthly sales|profit surges|profit drops)\b/i;
 const CATALYST_ORDERS_RX   = /\b(order win|bags order|wins order|letter of award|\bloa\b|contract|capex|expansion|commissioning|joint venture|\bjv\b|mou|new plant|capacity|order book)\b/i;
-const CATALYST_DEALS_RX    = /\b(acquires|acquired|acquisition|merger|demerger|stake sale|block deal|bulk deal|promoter|buyback|fundraise|qip|preferential issue|subsidiary)\b/i;
+const CATALYST_DEALS_RX    = /\b(acquires|acquired|acquisition|merger|demerger|stake sale|block deals?|bulk deals?|equity change hands|promoter|buyback|fundraise|qip|preferential issue|subsidiary)\b/i;
 const CATALYST_USFDA_RX    = /\b(usfda|u\.s\.\s*fda|fda|form\s*483|\beir\b|establishment\s+inspection\s+report|anda|warning\s+letter|import\s+alert|cdsco)\b/i;
 const CATALYST_RATINGS_RX  = /\b(crisil|icra|care\s+ratings|india\s+ratings|ind-ra|acuite|brickwork|credit\s+rating|rating\s+upgrade|rating\s+downgrade|upgraded|downgraded|reaffirms|outlook\s+revised)\b/i;
 
@@ -298,7 +298,8 @@ const title = String(a.title || '');
 const full = title + ' ' + String(a.desc || '');
 if (EXCLUDE_NON_COMPANY_RX.test(full)) return false;
 if (a.sourceId === 'gnews-sebi' || /\bsebi\b/i.test(title)) return false;
-if (IPO_CORE_RX.test(title) || CALLS_CORE_RX.test(title) || DIV_RX.test(title) || SPLIT_RX.test(title) || BONUS_RX.test(title) || /\b(ex-dividend|record date|dividend history)\b/i.test(title)) return false;
+const isBlockOrBulkDeal = /\b(block deals?|bulk deals?|equity change hands)\b/i.test(title);
+if (!isBlockOrBulkDeal && (IPO_CORE_RX.test(title) || CALLS_CORE_RX.test(title) || DIV_RX.test(title) || SPLIT_RX.test(title) || BONUS_RX.test(title) || /\b(ex-dividend|record date|dividend history)\b/i.test(title))) return false;
 const indTickers = (a.tickers || new Array()).filter(t => !NON_INDIAN_TICKERS.has(t));
 if (/\b(buy or sell|should you buy|hold or sell|what should investors do|gold, silver prices|gold price today|silver price today|mcx gold|commodities today)\b/i.test(title)) return false;
 const hasCatalyst = CATALYST_EARNINGS_RX.test(title) || CATALYST_ORDERS_RX.test(title) || CATALYST_DEALS_RX.test(title) || CATALYST_USFDA_RX.test(title) || CATALYST_RATINGS_RX.test(title);
@@ -337,6 +338,7 @@ return Object.values(stats)
 }, [normalizedCatalysts]);
 const callsArticles = useMemo(() => {
 return allCombined.filter(a => {
+if (/\b(block deals?|bulk deals?|equity change hands)\b/i.test(String(a.title || ''))) return false;
 const full = (a.title || '') + ' ' + (a.desc || '');
 if (IPO_CORE_RX.test(a.title || '')) return false;
 return a.sourceId === 'gnews-stock-calls' || CALLS_CORE_RX.test(full);
