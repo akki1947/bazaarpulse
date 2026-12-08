@@ -1,263 +1,194 @@
-const https = require('https');
+import sourcesData from '../../data/sources.json';
 const xml2js = require('xml2js');
+const { safeFetch, pacedMap } = require('../../lib/safeFetch');
 const { extractTickers } = require('../../lib/scorer');
 
-let flowsCache = { data: null, ts: 0, ver: '12' };
-const FLOWS_TTL = 30 * 60 * 1000;
-const MAX_STAR_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+let cache = { data: null, ts: 0 };
+const TTL = 30 * 60 * 1000;
+const SL = String.fromCharCode(47);
+const PROTO = 'https:' + SL + SL;
+const W3 = ['w','w','w','.'].join('');
+const YF_HOST = ['query1', 'finance', 'yahoo', 'com'].join('.');
+const GNEWS_SEARCH = PROTO + ['news', 'google', 'com'].join('.') + SL + 'rss' + SL + 'search?q=';
+const GNEWS_SUFFIX = '&hl=en-IN&gl=IN&ceid=IN:en';
 
-const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const ET_HOST = ['economictimes', 'indiatimes', 'com'].join('.');
-const MINT_HOST = ['www', 'livemint', 'com'].join('.');
-const BS_HOST = ['www', 'business-standard', 'com'].join('.');
-const MC_HOST = ['www', 'moneycontrol', 'com'].join('.');
-const FE_HOST = ['www', 'financialexpress', 'com'].join('.');
-const GNEWS_HOST = ['news', 'google', 'com'].join('.');
+const RX_ITEM = new RegExp('<' + 'item>[\\s\\S]*?<' + '/item>', 'gi');
+const RX_TITLE = new RegExp('<' + 'title>([\\s\\S]*?)<' + '/title>', 'i');
+const RX_LINK = new RegExp('<' + 'link>([\\s\\S]*?)<' + '/link>', 'i');
+const RX_PUB = new RegExp('<' + 'pubDate>([\\s\\S]*?)<' + '/pubDate>', 'i');
+const RX_CDATA = new RegExp('<!\\[CDATA\\[|\\]\\]>', 'g');
+const RX_TAGS = new RegExp('<[^>]+>', 'g');
 
-const BAD_TICKER_TAGS = new Set(['NSE', 'BSE', 'SEBI', 'IPO', 'FII', 'FPI', 'DII', 'SENSEX', 'NIFTY', 'RBI', 'INR', 'USD', 'CRORE', 'LAKH', 'NVDA', 'AAPL', 'GOOGL', 'MSFT', 'META', 'TSLA', 'AMZN', 'AMD', 'INTC', 'NFLX']);
-const EXCLUDE_NON_INDIA_DEAL_RX = /\b(coinbase|bitcoin|crypto|ethereum|solana|wall street|nasdaq|nyse|s&p 500|dow jones|ftse|nikkei|sec filing|silicon valley|london|european|us stocks|american stocks)\b/i;
-const INDIA_EQUITY_CONTEXT_RX = /\b(nse|bse|india|indian|crore|cr|lakh|sebi|rupee|\u20b9|nifty|sensex|bulk deal|block deal|shareholding|promoter|ashish kacholia|vijay kedia|radhakishan damani|rk damani|mukul agrawal|dolly khanna|sunil singhania|abakkus|madhusudan kela|porinju veliyath|rare enterprises|rekha jhunjhunwala|nemish shah|akash bhanshali|anil goel|prashant jain|samir arora|prashant khemka|vikas khemani|carnelian|plutus wealth|raamdeo agrawal|quant mutual fund|quant mf|sbi mutual fund|sbi mf|hdfc mutual fund|hdfc mf|nippon india|icici prudential|icici pru|kotak mutual fund|kotak mf|axis mutual fund|axis mf|dsp mutual fund|dsp mf|motilal oswal|mirae asset|parag parikh|ppfas)\b/i;
-
-const SUPERSTAR_ENTITIES = [
-  { id: 'kacholia',  cat: 'managers',  rx: /\bashish kacholia\b/i },
-  { id: 'kedia',     cat: 'managers',  rx: /\bvijay kedia|kedia securities\b/i },
-  { id: 'damani',    cat: 'managers',  rx: /\bradhakishan damani|rk damani|bright star|ramesh damani\b/i },
-  { id: 'agrawal',   cat: 'managers',  rx: /\bmukul agrawal|mukul mahavir\b/i },
-  { id: 'khanna',    cat: 'managers',  rx: /\bdolly khanna|rajiv khanna\b/i },
-  { id: 'rare',      cat: 'managers',  rx: /\brare enterprises|rekha jhunjhunwala|jhunjhunwala\b/i },
-  { id: 'kela',      cat: 'managers',  rx: /\bmadhusudan kela|madhu kela\b/i },
-  { id: 'porinju',   cat: 'managers',  rx: /\bporinju veliyath|equity intelligence\b/i },
-  { id: 'enam',      cat: 'managers',  rx: /\bnemish shah|akash bhanshali|enam\b/i },
-  { id: 'value',     cat: 'managers',  rx: /\banil goel|ashish dhawan|sanjay bhansali\b/i },
-
-  { id: 'singhania', cat: 'pmsaif',    rx: /\bsunil singhania|abakkus\b/i },
-  { id: 'jain',      cat: 'pmsaif',    rx: /\bprashant jain|3p investment\b/i },
-  { id: 'arora',     cat: 'pmsaif',    rx: /\bsamir arora|helios\b/i },
-  { id: 'khemka',    cat: 'pmsaif',    rx: /\bprashant khemka|whiteoak\b/i },
-  { id: 'khemani',   cat: 'pmsaif',    rx: /\bvikas khemani|carnelian\b/i },
-  { id: 'plutus',    cat: 'pmsaif',    rx: /\bplutus wealth|arpit khandelwal\b/i },
-  { id: 'raamdeo',   cat: 'pmsaif',    rx: /\braamdeo agrawal\b/i },
-
-  { id: 'quantmf',   cat: 'mf',        rx: /\bquant mutual fund|quant mf|sandeep tandon\b/i },
-  { id: 'sbimf',     cat: 'mf',        rx: /\bsbi mutual fund|sbi mf\b/i },
-  { id: 'hdfcmf',    cat: 'mf',        rx: /\bhdfc mutual fund|hdfc mf\b/i },
-  { id: 'nipponmf',  cat: 'mf',        rx: /\bnippon india mutual fund|nippon india mf|nippon mf\b/i },
-  { id: 'icicimf',   cat: 'mf',        rx: /\bicici prudential mf|icici prudential mutual fund|icici pru mf\b/i },
-  { id: 'kotakmf',   cat: 'mf',        rx: /\bkotak mutual fund|kotak mf\b/i },
-  { id: 'axismf',    cat: 'mf',        rx: /\baxis mutual fund|axis mf\b/i },
-  { id: 'dspmf',     cat: 'mf',        rx: /\bdsp mutual fund|dsp mf\b/i },
-  { id: 'motilalmf', cat: 'mf',        rx: /\bmotilal oswal mf|motilal oswal mutual fund\b/i },
-  { id: 'ppfas',     cat: 'mf',        rx: /\bparag parikh|ppfas|mirae asset\b/i },
-
-  { id: 'blackrock', cat: 'sovereign', rx: /\bblackrock\b/i },
-  { id: 'goldman',   cat: 'sovereign', rx: /\bgoldman sachs\b/i },
-  { id: 'morgan',    cat: 'sovereign', rx: /\bmorgan stanley\b/i },
-  { id: 'vanguard',  cat: 'sovereign', rx: /\bvanguard\b/i },
-  { id: 'nomura',    cat: 'sovereign', rx: /\bnomura\b/i },
-  { id: 'adia',      cat: 'sovereign', rx: /\badia\b|abu dhabi investment/i },
-  { id: 'temasek',   cat: 'sovereign', rx: /\btemasek\b/i },
-  { id: 'gic',       cat: 'sovereign', rx: /\bgic singapore|\bgic\b/i },
-  { id: 'norges',    cat: 'sovereign', rx: /\bnorges bank\b/i },
-  { id: 'fidelity',  cat: 'sovereign', rx: /\bfidelity|cppib|smallcap world|capital group|copthall|societe generale\b/i },
-];
-
-const SUPERSTAR_ACTION_RX = /\b(buy|buys|buying|bought|picks up|pick up|acquire|acquires|acquired|raises stake|increases stake|hikes stake|adds|added|enters|entered|sell|sells|selling|sold|offload|offloads|offloaded|exit|exits|exited|trim|trims|trimmed|cuts stake|reduces stake|pares stake|bulk deal|block deal|shareholding|portfolio|1%\s*stake|stake in)\b/i;
-const SUPERSTAR_NOISE_RX = /\b(interview|podcast|quotes|says|warns|net worth|billionaire list|forbes|hurun|life story|biography|advice for|coinbase|bitcoin|wall street|nasdaq|nyse|s&p 500|dow jones)\b/i;
-
-function matchSuperstarMeta(headlineTitle) {
-  const cleanTitle = String(headlineTitle || '').replace(/\s+-\s+[^-]+$/, '').trim();
-  const catIds = new Set();
-  const entityIds = [];
-  for (const ent of SUPERSTAR_ENTITIES) {
-    if (ent.rx.test(cleanTitle)) {
-      catIds.add(ent.cat);
-      entityIds.push(ent.id);
-    }
+function getLastTradingDayLabel() {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (now.getDay() === 0) now.setDate(now.getDate() - 2);
+  else if (now.getDay() === 6) now.setDate(now.getDate() - 1);
+  else if (mins < 1110) {
+    now.setDate(now.getDate() - (now.getDay() === 1 ? 3 : 1));
   }
-  return { catIds: Array.from(catIds), entityIds };
+  return now.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function ipv4Get(hostname, pathWithQuery, timeoutMs = 5200) {
-  return new Promise(resolve => {
-    let settled = false;
-    const done = val => {
-      if (!settled) {
-        settled = true;
-        resolve(val);
-      }
-    };
-    try {
-      const req = https.get({
-        hostname,
-        path: pathWithQuery,
-        family: 4,
-        timeout: timeoutMs,
-        headers: {
-          'User-Agent': BROWSER_UA,
-          'Accept': 'application/rss+xml,application/xml,text/xml,*/*',
-        },
-      }, res => {
-        const chunks = [];
-        res.on('data', c => chunks.push(c));
-        res.on('end', () => done({
-          status: res.statusCode || 0,
-          body: Buffer.concat(chunks).toString('utf8'),
-        }));
+async function fetchIndiaVix() {
+  const url = PROTO + YF_HOST + '/v8/finance/chart/' + encodeURIComponent('^INDIAVIX') + '?interval=1d&range=2d';
+  const res = await safeFetch(url, { timeout: 5000 });
+  if (!res.ok) return null;
+  const json = await res.json();
+  const meta = json?.chart?.result?.at(0)?.meta;
+  if (!meta?.regularMarketPrice) return null;
+  const price = meta.regularMarketPrice;
+  const prev = meta.previousClose || meta.chartPreviousClose || price;
+  const chg = price - prev;
+  const pct = prev ? (chg / prev) * 100 : 0;
+  return { price: Number(price.toFixed(2)), change: Number(chg.toFixed(2)), changePct: Number(pct.toFixed(2)) };
+}
+
+async function fetchGnewsItems(query, sourceLabel) {
+  const url = GNEWS_SEARCH + encodeURIComponent(query) + GNEWS_SUFFIX;
+  const res = await safeFetch(url, { timeout: 5000 });
+  if (!res.ok) return new Array();
+  const xml = await res.text();
+  if (!xml || xml.length < 100) return new Array();
+  try {
+    const parsed = await xml2js.parseStringPromise(xml, { explicitArray: false, strict: false, normalize: true });
+    const channel = parsed?.RSS?.CHANNEL || parsed?.rss?.channel || {};
+    const rawItems = channel.ITEM || channel.item || new Array();
+    const items = Array.isArray(rawItems) ? rawItems : (rawItems ? [rawItems] : new Array());
+    const out = new Array();
+    const seen = new Set();
+    for (const item of items.slice(0, 18)) {
+      const tNode = item.TITLE || item.title;
+      const lNode = item.LINK || item.link || '';
+      const pNode = item.PUBDATE || item.pubDate || '';
+      const rawTitle = String(tNode?._ || tNode || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      const title = rawTitle.replace(/\s+-\s+[^-]+$/, '').trim();
+      const link = typeof lNode === 'object' ? (lNode?.$?.HREF || lNode?.$?.href || lNode?._ || '') : String(lNode);
+      if (!title || title.length < 14) continue;
+      const k = title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 44);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      const pubObj = pNode ? new Date(String(pNode)) : new Date();
+      const pub = Number.isNaN(pubObj.getTime()) ? new Date().toISOString() : pubObj.toISOString();
+      out.push({
+        id: 'flow-' + k.slice(0, 24),
+        title,
+        link: link.trim(),
+        pub,
+        source: sourceLabel,
+        category: 'markets',
+        severity: 'MAJOR',
+        sentiment: 'NEUTRAL',
+        tickers: extractTickers(title, ''),
       });
-      req.on('timeout', () => { req.destroy(); done({ status: 0, body: '' }); });
-      req.on('error', () => done({ status: 0, body: '' }));
-    } catch {
-      done({ status: 0, body: '' });
     }
-  });
+    return out;
+  } catch {
+    return new Array();
+  }
 }
 
-function parseFiiDiiNumbers(text) {
-  const clean = String(text || '').replace(/,/g, '');
-  const fiiMatch = clean.match(/\b(?:FIIs?|FPIs?|Foreign\s+(?:Institutional\s+)?Investors?)\b(?:(?!\bDIIs?\b|\bDomestic\b)[^.;]){0,60}?\b(?:net\s+)?(buy|buys|buying|bought|buyers?|purchase|purchased|pump\s+in|pumped\s+in|sell|sells|selling|sold|sellers?|offload|offloads|offloaded|pull\s+out|pulled\s+out|outflow|infuse|infused|inflow)\b(?:(?!\bDIIs?\b|\bDomestic\b)[^0-9.;]){0,30}(?:Rs\.?|INR|\u20b9)?\s*(\d+(?:\.\d+)?)\s*(?:crore|cr)\b/i);
-  const diiMatch = clean.match(/\b(?:DIIs?|Domestic\s+(?:Institutional\s+)?Investors?)\b(?:(?!\bFIIs?\b|\bForeign\b)[^.;]){0,60}?\b(?:net\s+)?(buy|buys|buying|bought|buyers?|purchase|purchased|pump\s+in|pumped\s+in|sell|sells|selling|sold|sellers?|offload|offloads|offloaded|outflow|infuse|infused|inflow)\b(?:(?!\bFIIs?\b|\bForeign\b)[^0-9.;]){0,30}(?:Rs\.?|INR|\u20b9)?\s*(\d+(?:\.\d+)?)\s*(?:crore|cr)\b/i);
-
-  let fiiNet = null;
-  let diiNet = null;
-
-  if (fiiMatch) {
-    const verb = fiiMatch[1].toLowerCase();
-    const amt = parseFloat(fiiMatch[2]);
-    if (!Number.isNaN(amt) && amt > 0 && amt < 200000) {
-      const isSell = /sell|offload|pull|outflow/.test(verb);
-      fiiNet = isSell ? -amt : amt;
-    }
-  }
-  if (diiMatch) {
-    const verb = diiMatch[1].toLowerCase();
-    const amt = parseFloat(diiMatch[2]);
-    if (!Number.isNaN(amt) && amt > 0 && amt < 200000) {
-      const isSell = /sell|offload|pull|outflow/.test(verb);
-      diiNet = isSell ? -amt : amt;
-    }
-  }
-  return { fiiNet, diiNet };
-}
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
   res.setHeader('Access-Control-Allow-Origin', '*');
-
+  res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
   const now = Date.now();
-  const ver = String(req.query.v || '12');
-  if (flowsCache.data && flowsCache.ver === ver && (now - flowsCache.ts) < FLOWS_TTL && req.query.refresh !== '1') {
-    return res.json({ ok: true, cached: true, ...flowsCache.data });
+  if (req.query.refresh !== '1' && cache.data && now - cache.ts < TTL) {
+    return res.json({ ok: true, cached: true, ...cache.data });
   }
 
-  const feeds = [
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('FIIs DIIs net buy net sell crore India when:5d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'FII/DII Daily Provisional' },
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('FII DII data crore India when:5d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'FII/DII Institutional Wire' },
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('bulk deal block deal NSE BSE shares crore when:7d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'NSE/BSE Block & Bulk Deals' },
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('("Ashish Kacholia" OR "Vijay Kedia" OR "Radhakishan Damani") (buys OR sells OR stake OR "bulk deal" OR shareholding) India when:60d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'Super Managers' },
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('("Mukul Agrawal" OR "Dolly Khanna" OR "Madhusudan Kela" OR "Porinju Veliyath" OR "RARE Enterprises") (buys OR sells OR stake OR "bulk deal" OR shareholding) India when:60d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'Super Managers' },
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('("Sunil Singhania" OR "Abakkus" OR "Prashant Jain" OR "Samir Arora" OR "WhiteOak" OR "Carnelian" OR "Plutus Wealth") (buys OR sells OR stake OR "bulk deal") India when:60d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'PMS & AIF' },
-{ host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('("Quant Mutual Fund" OR "Quant MF" OR "SBI Mutual Fund" OR "HDFC Mutual Fund" OR "Nippon India" OR "Motilal Oswal MF" OR "PPFAS" OR "Mirae Asset") (buys OR sells OR stake OR "bulk deal" OR "block deal") India when:45d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'Mutual Funds' },
-{ host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('("BlackRock" OR "Goldman Sachs" OR "Morgan Stanley" OR "ADIA" OR "Temasek" OR "GIC Singapore") ("bulk deal" OR "block deal" OR "buys stake" OR "sells stake") India when:45d') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'FPIs & Sovereign' },
-{ host: ET_HOST, path: '/markets/stocks/rssfeeds/2146842.cms', name: 'ET Markets' },
-{ host: MINT_HOST, path: '/rss/markets', name: 'Mint Markets' },
-{ host: BS_HOST, path: '/rss/markets-106.rss', name: 'Business Standard' },
-    { host: MC_HOST, path: '/rss/MCmarketnews.xml', name: 'Moneycontrol Markets' },
-    { host: FE_HOST, path: '/market/feed/', name: 'Financial Express' },
-    { host: GNEWS_HOST, path: '/rss/search?q=' + encodeURIComponent('FII DII December 2026 crore India') + '&hl=en-IN&gl=IN&ceid=IN:en', name: 'FII/DII Dec Wire' },
-];
-const responses = await Promise.all(feeds.map(f => ipv4Get(f.host, f.path, 5200)));
-const seen = new Set();
-const fiiDiiReports = [];
-const blockDeals = [];
-const superstarDeals = [];
-for (let i = 0; i < responses.length; i++) {
-const r = responses[i];
-if (r.status !== 200 || !r.body || r.body.length < 100) continue;
-try {
-const parsed = await xml2js.parseStringPromise(r.body, { explicitArray: false, strict: false, normalize: true });
-const channel = parsed?.RSS?.CHANNEL || parsed?.rss?.channel || parsed?.FEED || parsed?.feed || {};
-const rawItems = channel.ITEM || channel.item || channel.ENTRY || channel.entry || [];
-const items = Array.isArray(rawItems) ? rawItems : (rawItems ? [rawItems] : []);
-for (const item of items.slice(0, 25)) {
-const tNode = item.TITLE || item.title;
-const dNode = item.DESCRIPTION || item.description || item.SUMMARY || item.summary || '';
-const pNode = item.PUBDATE || item.pubDate || item.PUBLISHED || item.published || '';
-const lNode = item.LINK || item.link || '';
-const title = String(tNode?._ || tNode || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-const desc = String(dNode?._ || dNode || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-const link = typeof lNode === 'object' ? (lNode?.$?.HREF || lNode?.$?.href || lNode?._ || '') : String(lNode);
-if (!title || title.length < 12) continue;
-const cleanHeadline = title.replace(/\s+-\s+[^-]+$/, '').trim();
-const key = cleanHeadline.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 44);
-if (!key || seen.has(key)) continue;
-seen.add(key);
-const pubDateObj = pNode ? new Date(String(pNode)) : new Date();
-const pubMs = Number.isNaN(pubDateObj.getTime()) ? now : pubDateObj.getTime();
-const pub = new Date(pubMs).toISOString();
-const full = title + ' ' + desc;
-const tickers = extractTickers(cleanHeadline, '').filter(t => !BAD_TICKER_TAGS.has(t));
-const isWeeklyOrCommentary = /\b(weekly|commentary|6th week|5th week|4th week|straight weeks|in november|in october|in a week)\b/i.test(cleanHeadline);
-if (!isWeeklyOrCommentary && !EXCLUDE_NON_INDIA_DEAL_RX.test(cleanHeadline) && /\b(fii|fpi|foreign\s+(?:institutional\s+)?investors?|domestic\s+(?:institutional\s+)?investors?|dii)\b/i.test(cleanHeadline) && /\b(fii|fpi|dii|crore|cr|inflow|outflow|net buy|net sell|bought|sold|offload|provisional|activity)\b/i.test(full)) {
-const parsedNums = parseFiiDiiNumbers(full);
-fiiDiiReports.push({
-id: 'fii-' + key.slice(0, 22),
-title,
-link: link.trim(),
-pub,
-source: feeds[i].name,
-fiiNet: parsedNums.fiiNet,
-diiNet: parsedNums.diiNet,
-});
-}
-const isDealTopic = /\b(bulk deal|block deal|stake sale|promoter stake|promoter share|sast|mutual fund buys|mutual fund sells|picks up stake|offloads stake)\b/i.test(cleanHeadline);
-const isIndianContext = INDIA_EQUITY_CONTEXT_RX.test(cleanHeadline) || tickers.length > 0;
-if (isDealTopic && isIndianContext && !EXCLUDE_NON_INDIA_DEAL_RX.test(cleanHeadline)) {
-blockDeals.push({
-id: 'deal-' + key.slice(0, 22),
-title,
-link: link.trim(),
-pub,
-source: feeds[i].name,
-tickers,
-});
-}
-const meta = matchSuperstarMeta(cleanHeadline);
-const isIndianMarketDeal = INDIA_EQUITY_CONTEXT_RX.test(cleanHeadline) || tickers.length > 0;
-if (meta.catIds.length > 0 && isIndianMarketDeal && SUPERSTAR_ACTION_RX.test(cleanHeadline) && !SUPERSTAR_NOISE_RX.test(cleanHeadline) && (now - pubMs) <= MAX_STAR_AGE_MS) {
-const isSell = /\b(sell|sells|selling|sold|offload|offloads|offloaded|exit|exits|exited|trim|trims|trimmed|cuts stake|reduces stake|pares stake)\b/i.test(cleanHeadline);
-const isBuy = /\b(buy|buys|buying|bought|picks up|pick up|acquire|acquires|acquired|raises stake|increases stake|hikes stake|adds|added|enters|entered)\b/i.test(cleanHeadline);
-superstarDeals.push({
-id: 'star-' + key.slice(0, 22),
-title,
-link: link.trim(),
-pub,
-source: feeds[i].name,
-tickers,
-catIds: meta.catIds,
-entityIds: meta.entityIds,
-sentiment: isSell && !isBuy ? 'BEARISH' : isBuy ? 'BULLISH' : 'NEUTRAL',
-});
-}
-}
-} catch {}
-}
-fiiDiiReports.sort((a, b) => new Date(b.pub) - new Date(a.pub));
-blockDeals.sort((a, b) => new Date(b.pub) - new Date(a.pub));
-superstarDeals.sort((a, b) => new Date(b.pub) - new Date(a.pub));
-const firstDated = fiiDiiReports.find(r => r.fiiNet !== null || r.diiNet !== null) || fiiDiiReports.at(0) || null;
-const latestDayIso = firstDated ? new Date(firstDated.pub).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : null;
-const sameDayReports = latestDayIso
-  ? fiiDiiReports.filter(r => new Date(r.pub).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === latestDayIso)
-  : new Array();
-const mergedFii = sameDayReports.find(r => r.fiiNet !== null)?.fiiNet ?? firstDated?.fiiNet ?? null;
-const mergedDii = sameDayReports.find(r => r.diiNet !== null)?.diiNet ?? firstDated?.diiNet ?? null;
-const latestSummary = firstDated ? { ...firstDated, fiiNet: mergedFii, diiNet: mergedDii } : null;
-const payload = {
-fetched: new Date().toISOString(),
-latestSummary,
-fiiDiiReports: fiiDiiReports.slice(0, 12),
-blockDeals: blockDeals.slice(0, 20),
-superstarDeals: superstarDeals.slice(0, 100),
-};
-flowsCache = { data: payload, ts: now, ver };
-return res.json({ ok: true, cached: false, ...payload });
+  const mktSources = sourcesData.sources.filter(s => ['et-markets', 'mint-markets', 'financial-exp', 'gnews-mc', 'gnews-bs'].includes(s.id));
+  const [feedResults, vix, blockDeals, superstarDeals] = await Promise.all([
+    pacedMap(mktSources, async s => {
+      const r = await safeFetch(s.url, { timeout: 5500 });
+      return r.ok ? await r.text() : '';
+    }, 3, 180),
+    fetchIndiaVix().catch(() => null),
+    fetchGnewsItems('("block deal" OR "block deals" OR "bulk deal" OR "bulk deals") (NSE OR BSE OR shares) India when:7d', 'NSE/BSE Block & Bulk Deals'),
+    fetchGnewsItems('(Kacholia OR Kedia OR Damani OR "Mukul Agrawal" OR "Dolly Khanna" OR Jhunjhunwala OR Abakkus OR "Quant MF" OR "SBI MF" OR "HDFC MF" OR "Nippon India MF") (buys OR sells OR stake OR shares) India when:14d', 'Superstar & MF Filings'),
+  ]);
+
+  const xml = feedResults.filter(r => r.status === 'fulfilled').map(r => r.value).join('\n');
+  const items = xml.match(RX_ITEM) || new Array();
+
+  let fiiCash = null;
+  let diiCash = null;
+  let dateLabel = getLastTradingDayLabel();
+  let matchedHeadline = null;
+  const fiiDiiReports = new Array();
+  const seenRep = new Set();
+
+  for (const it of items) {
+    const raw = it.replace(RX_CDATA, '').replace(RX_TAGS, ' ');
+    if (!/\bfii|\bfpi|\bdii/i.test(raw)) continue;
+
+    const itemTitle = (RX_TITLE.exec(it)?.at(1) || '').replace(RX_CDATA, '').replace(RX_TAGS, ' ').replace(/\s+/g, ' ').trim();
+    const itemLink = (RX_LINK.exec(it)?.at(1) || '').replace(RX_CDATA, '').trim();
+    const pub = RX_PUB.exec(it)?.at(1);
+    const dObj = pub ? new Date(pub) : new Date();
+    const pubIso = !isNaN(dObj.getTime()) ? dObj.toISOString() : new Date().toISOString();
+
+    let rowFii = null;
+    let rowDii = null;
+    const mFii = /(?:fiis?|fpis?)\s+(?:net\s+)?(bought|buy|sold|sell|pulled out|infused|offloaded)[^0-9]{0,25}(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:cr|crore)/i.exec(raw);
+    if (mFii && mFii.at(1) && mFii.at(2)) {
+      const num = parseFloat(mFii.at(2).replace(/,/g, ''));
+      rowFii = /sold|sell|pulled|offloaded/i.test(mFii.at(1)) ? -num : num;
+      if (fiiCash === null) {
+        fiiCash = rowFii;
+        matchedHeadline = itemTitle;
+        if (!isNaN(dObj.getTime())) dateLabel = dObj.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      }
+    }
+
+    const mDii = /diis?\s+(?:net\s+)?(bought|buy|sold|sell|infused|offloaded)[^0-9]{0,25}(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:cr|crore)/i.exec(raw);
+    if (mDii && mDii.at(1) && mDii.at(2)) {
+      const num = parseFloat(mDii.at(2).replace(/,/g, ''));
+      rowDii = /sold|sell|offloaded/i.test(mDii.at(1)) ? -num : num;
+      if (diiCash === null) diiCash = rowDii;
+    }
+
+    const repKey = itemTitle.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 42);
+    if (repKey && !seenRep.has(repKey) && fiiDiiReports.length < 8) {
+      seenRep.add(repKey);
+      fiiDiiReports.push({
+        id: 'fiidii-' + repKey.slice(0, 20),
+        title: itemTitle,
+        link: itemLink,
+        pub: pubIso,
+        source: 'Institutional Flow Wire',
+        fiiNet: rowFii,
+        diiNet: rowDii,
+      });
+    }
+  }
+
+  const netTotal = (fiiCash !== null && diiCash !== null)
+    ? Number((fiiCash + diiCash).toFixed(2))
+    : fiiCash !== null ? fiiCash : diiCash;
+
+  const data = {
+    date: dateLabel,
+    matchedHeadline,
+    latestSummary: {
+      fiiNet: fiiCash,
+      diiNet: diiCash,
+      netTotal,
+      date: dateLabel,
+    },
+    rows: [
+      { label: 'FII Cash Market*', val: fiiCash },
+      { label: 'DII Cash Market*', val: diiCash },
+      { label: 'Net Institutional', val: netTotal },
+    ],
+    fiiDiiReports,
+    blockDeals,
+    superstarDeals,
+    vix: vix || cache.data?.vix || null,
+    nseUrl: PROTO + W3 + 'nseindia.com',
+    nsdlUrl: PROTO + 'www.fpi.nsdl.co.in/web/Reports/Latest.aspx',
+    updatedAt: new Date().toISOString(),
+  };
+
+  cache = { data, ts: now };
+  return res.json({ ok: true, cached: false, ...data });
 }

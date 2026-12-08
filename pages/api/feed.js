@@ -245,6 +245,15 @@ const startupSources = [
 const articles = await getStreamArticles('startups', startupSources, /\b(startup|startups|raises|raised|funding|seed|series a|series b|unicorn|venture capital|fintech|saas)\b/i);
 return res.json({ ok: true, stream: 'startups', count: articles.length, articles });
 }
+if (req.query.stream === 'markets') {
+  const mktSources = [
+    { id: 'et-markets',       name: 'ET Markets',       url: PROTO + 'indiatimes.com' + SL + 'markets' + SL + 'rssfeeds' + SL + '1977021501.cms', priority: 1 },
+    { id: 'livemint-markets', name: 'Mint Markets',     url: PROTO + W3 + 'livemint.com' + SL + 'rss' + SL + 'markets', priority: 1 },
+    { id: 'gnews-nse-movers', name: 'NSE & BSE Wire',   url: gnewsUrl('(NSE OR BSE OR Nifty OR Sensex) (shares OR stock OR earnings OR order OR deal) India when:3d'), priority: 1 },
+  ];
+  const articles = await getStreamArticles('markets', mktSources, /\b(nse|bse|nifty|sensex|shares|stock|earnings|order|deal|fii|dii)\b/i);
+  return res.json({ ok: true, stream: 'markets', count: articles.length, articles });
+}
 if (req.query.stream === 'corpactions') {
 const corpSources = [
 { id: 'et-stocks',              name: 'ET Markets Stocks',   url: PROTO + 'indiatimes.com' + SL + 'markets' + SL + 'stocks' + SL + 'rssfeeds' + SL + '2146842.cms', priority: 1 },

@@ -128,12 +128,12 @@ const CAL_SUB_TABS = [
 
 const MARKET_PORTALS = portalsData.stockMarketPortals;
 
-const NON_INDIAN_TICKERS = new Set(['NVDA', 'AAPL', 'GOOGL', 'GOOG', 'MSFT', 'META', 'TSLA', 'AMZN', 'AMD', 'INTC', 'NFLX', 'OPENAI']);
+const NON_INDIAN_TICKERS = new Set(['NVDA', 'AAPL', 'GOOGL', 'GOOG', 'MSFT', 'META', 'TSLA', 'AMZN', 'AMD', 'INTC', 'NFLX', 'OPENAI', 'NSE', 'BSE', 'SEBI', 'RBI', 'IPO', 'GMP', 'FII', 'FPI', 'DII', 'NSDL', 'CDSL', 'MCX', 'NFO', 'NAV', 'AUM', 'ETF', 'GDP', 'CPI', 'WPI', 'GST', 'UPI', 'USFDA', 'ANDA', 'ICRA', 'CRISIL']);
 const EXCLUDE_NON_COMPANY_RX = /\b(reservation bill|presidential assent|pentagon|trump|elizabeth warren|white house|senate|congress|datanomics:|what should you do about it|cryptography crisis|crypto,\s*bank shares|vidhan sabha|lok sabha|rajya sabha)\b/i;
 const INDIAN_COMPANY_RX = /\b(tata|reliance|infosys|hdfc|icici|sbi\b|state bank|adani|mahindra|maruti|bajaj|larsen|l&t|hal\b|hindustan aeronautics|bel\b|bharat electronics|bhel|ntpc|ongc|itc\b|zomato|swiggy|airtel|bharti|sun pharma|cipla|dr reddy|lupin|zydus|jsw|vedanta|kotak|axis bank|wipro|hcl|dlf|prestige|oberoi|lodha|titan|asian paints|indigo|interglobe|suzlon|ireda|irctc|irfc|rvnl|coal india|power grid|tvs motor|kalyan jewellers|vodafone idea|union bank|pnb|bank of baroda|canara bank|fii|fpi|dii|nse|bse|sebi|usfda|nifty|sensex)\b/i;
 
 const CATALYST_EARNINGS_RX = /\b(q1|q2|q3|q4|quarterly results|net profit|pat\b|ebitda|margin|margins|revenue jumps|revenue rises|revenue falls|earnings|guidance|sales volume|monthly sales|profit surges|profit drops)\b/i;
-const CATALYST_ORDERS_RX   = /\b(order win|bags order|wins order|letter of award|\bloa\b|contract|capex|expansion|commissioning|joint venture|\bjv\b|mou|new plant|capacity|order book)\b/i;
+const CATALYST_ORDERS_RX   = /\b(order win|bags order|wins order|letter of award|\bloa\b|contract|order cancel(?:led|lation)|contract cancel(?:led|lation)|contract terminat(?:ed|ion)|contract dispute|debarred|blacklisted|capex|expansion|commissioning|joint venture|\bjv\b|mou|new plant|capacity|order book)\b/i;
 const CATALYST_DEALS_RX    = /\b(acquires|acquired|acquisition|merger|demerger|stake sale|block deals?|bulk deals?|equity change hands|promoter|buyback|fundraise|qip|preferential issue|subsidiary)\b/i;
 const CATALYST_USFDA_RX    = /\b(usfda|u\.s\.\s*fda|fda|form\s*483|\beir\b|establishment\s+inspection\s+report|anda|warning\s+letter|import\s+alert|cdsco)\b/i;
 const CATALYST_RATINGS_RX  = /\b(crisil|icra|care\s+ratings|india\s+ratings|ind-ra|acuite|brickwork|credit\s+rating|rating\s+upgrade|rating\s+downgrade|upgraded|downgraded|reaffirms|outlook\s+revised)\b/i;
@@ -235,7 +235,7 @@ router.replace({ pathname: router.pathname, query: { tab: id } }, undefined, { s
 const { data: ipoData, isLoading: ipoLoading } = useSWR('/api/feed?stream=ipo', fetcher, { revalidateOnFocus: false });
 const { data: caData, isLoading: caLoading } = useSWR('/api/feed?stream=corpactions', fetcher, { revalidateOnFocus: false });
 const { data: catStreamData } = useSWR('/api/feed?stream=markets', fetcher, { revalidateOnFocus: false });
-const { data: catWireData } = useSWR('/api/catalysts-feed?v=7', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
@@ -273,7 +273,7 @@ return dedupeAndSortNewest([
 ...(Array.isArray(catStreamData?.articles) ? catStreamData.articles : new Array()),
 ...(Array.isArray(catWireData?.articles) ? catWireData.articles : new Array()),
 ]);
-}, [ipoData, caData, mainData]);
+}, [ipoData, caData, mainData, catStreamData, catWireData]);
 const ipoArticles = useMemo(() => {
 return allCombined.filter(a => {
 const full = (a.title || '') + ' ' + (a.desc || '');
