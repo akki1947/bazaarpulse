@@ -308,16 +308,24 @@ isLoading
 ),
 E('div', { className: 'shell-aside' },
 E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
-E('div', { className: 'w-head' }, '\ud83d\uddf3\ufe0f Poll Sections'),
+E('div', { className: 'w-head' }, '\ud83c\udf10 Key Incumbent Leaders Watch'),
 E('div', { className: 'w-body', style: { padding: 0 } },
-ELECTION_CARDS.slice(1).map(c => E('div', {
+COUNTRIES.slice(0, 7).map((c, i) => E('div', {
 key: c.id,
-className: 'aside-row ' + (tab === c.id ? 'active' : ''),
-onClick: () => setTab(prev => prev === c.id ? 'ALL' : c.id),
-style: { padding: '9px 12px', margin: 0, cursor: 'pointer', borderLeft: tab === c.id ? '3px solid #f59e0b' : '3px solid transparent' }
+style: {
+display: 'flex',
+justifyContent: 'space-between',
+alignItems: 'center',
+gap: 8,
+padding: '8px 12px',
+borderBottom: i < 6 ? '1px solid var(--border)' : 'none',
 },
-E('span', null, c.label),
-E('span', { style: { color: '#f59e0b', fontWeight: 800, fontFamily: 'var(--font-mono)' } }, grouped[c.id]?.length || 0)
+},
+E('div', { style: { minWidth: 0 } },
+E('div', { style: { fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, c.flag + ' ' + c.name),
+E('div', { style: { fontSize: '0.65rem', color: 'var(--muted)' } }, c.role + ': ' + c.leader)
+),
+E('span', { style: { fontSize: '0.62rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#f59e0b', background: 'var(--bg)', border: '1px solid var(--border2)', padding: '2px 6px', borderRadius: 4, flexShrink: 0 } }, c.id.toUpperCase())
 ))
 )
 ),
