@@ -5,6 +5,7 @@ import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
 import CatalystDrawer from '../components/ui/CatalystDrawer';
 import { normalizeSymbol, matchesWatchedTicker } from '../lib/watchlist';
+import { ensureMainArticles } from './api/feed';
 
 const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
@@ -123,7 +124,7 @@ function formatAgeShort(pub) {
   if (hrs < 24) return hrs + 'h ago';
   return Math.round(hrs / 24) + 'd ago';
 }
-export default function NewsPage() {
+export default function NewsPage({ initialFeed = null }) {
   const router = useRouter();
   const [sector, setSector] = useState('ALL');
   const [signalMode, setSignalMode] = useState('HIGH');
@@ -133,6 +134,22 @@ export default function NewsPage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
   const [savedItems, setSavedItems] = useState(new Array());
   const [savedOnly, setSavedOnly] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState(-1);
+  const [copiedDigest, setCopiedDigest] = useState(false);
+  const [canSpeak, setCanSpeak] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      setCanSpeak(true);
+    }
+    return () => {
+      try {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch {}
+    };
+  }, new Array());
 
   useEffect(() => {
     try {
@@ -176,6 +193,7 @@ export default function NewsPage() {
 
   const { data: govtStreamData } = useSWR('/api/feed?stream=govt', fetcher, { revalidateOnFocus: false });
   const { data, error, isLoading, isValidating, mutate } = useSWR('/api/feed', fetcher, {
+    fallbackData: initialFeed || undefined,
     refreshInterval: 5 * 60 * 1000,
     revalidateOnFocus: false,
   });
@@ -261,10 +279,129 @@ export default function NewsPage() {
 
   const digestStories = useMemo(() => {
     const indiaPool = cleanArticles.filter(isIndiaOnlyNewsArticle);
-    const crits = indiaPool.filter(a => a.severity === 'CRITICAL');
-    const majors = indiaPool.filter(a => a.severity === 'MAJOR');
-    return [...crits, ...majors].slice(0, 5);
+    const ranked = [
+      ...indiaPool.filter(a => a.severity === 'CRITICAL'),
+      ...indiaPool.filter(a => a.severity === 'MAJOR'),
+    ];
+    const stop = new Set(['india', 'indian', 'says', 'amid', 'after', 'over', 'today', 'check', 'rates', 'prices', 'must', 'with', 'from', 'that', 'this']);
+    const picked = new Array();
+    const seenTopicTokens = new Array();
+
+    for (const item of ranked) {
+      if (picked.length >= 5) break;
+      const words = String(item.title || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 4 && !stop.has(w));
+      const isDuplicateStory = seenTopicTokens.some(prevWords => {
+        const overlap = words.filter(w => prevWords.includes(w));
+        return overlap.length >= 2;
+      });
+      if (isDuplicateStory) continue;
+      seenTopicTokens.push(words);
+      picked.push(item);
+    }
+    return picked;
   }, [cleanArticles]);
+
+  const stopAudioBriefing = () => {
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {}
+    setSpeakingIdx(-1);
+  };
+
+  const selectIndianFemaleAnchorVoice = voices => {
+    if (!Array.isArray(voices) || voices.length === 0) return null;
+    const femaleHints = /female|heera|neerja|kavya|raveena|aditi|veena|priya|swara|lekha|aria|jenny|sonia|libby|samantha|victoria|zira/i;
+    const maleHints = /\bmale\b|ravi|prabhat|hemant|madhur|daniel|david|mark|george|rishi/i;
+
+    return (
+      voices.find(v => /en[-_]IN/i.test(v.lang) && femaleHints.test(v.name)) ||
+      voices.find(v => /en[-_]IN/i.test(v.lang) && !maleHints.test(v.name)) ||
+      voices.find(v => /india/i.test(v.name) && !maleHints.test(v.name)) ||
+      voices.find(v => /en[-_](GB|AU|US)/i.test(v.lang) && femaleHints.test(v.name)) ||
+      voices.find(v => /^en/i.test(v.lang) && !maleHints.test(v.name)) ||
+      voices.at(0)
+    );
+  };
+
+  const toggleAudioBriefing = () => {
+    if (speakingIdx >= 0) {
+      stopAudioBriefing();
+      return;
+    }
+    if (!canSpeak || digestStories.length === 0) return;
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const voices = synth.getVoices ? synth.getVoices() : new Array();
+      const anchorVoice = selectIndianFemaleAnchorVoice(voices);
+
+      digestStories.forEach((story, idx) => {
+        const cleanHeadline = String(story.title || '')
+          .replace(/\s*\|\s*[^|]+$/, '')
+          .replace(/\s+-\s+[^-]+$/, '')
+          .trim();
+        const prefix = idx === 0
+          ? 'Namaskar. Welcome to BazaarPulse Market Briefing. Our top headline: '
+          : idx === digestStories.length - 1
+            ? 'And finally, story ' + (idx + 1) + ': '
+            : 'Next, story ' + (idx + 1) + ': ';
+        const utter = new SpeechSynthesisUtterance(prefix + cleanHeadline + '.');
+        if (anchorVoice) utter.voice = anchorVoice;
+        utter.lang = 'en-IN';
+        utter.rate = 0.96;
+        utter.pitch = 1.05;
+        utter.onstart = () => setSpeakingIdx(idx);
+        utter.onend = () => {
+          if (idx === digestStories.length - 1) setSpeakingIdx(-1);
+        };
+        utter.onerror = () => setSpeakingIdx(-1);
+        synth.speak(utter);
+      });
+    } catch {
+      setSpeakingIdx(-1);
+    }
+  };
+
+  const buildDigestText = () => {
+    const dateStr = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date());
+    const lines = digestStories.map((d, i) => (i + 1) + '. ' + d.title + ' (' + (d.source || 'Wire') + ')');
+    return [
+      '*BazaarPulse \u2014 India Market & Macro Briefing (' + dateStr + ')*',
+      '',
+      ...lines,
+      '',
+      'Live Portal: https://vercel.app',
+      '_Informational only \u00b7 Not SEBI registered_',
+    ].join('\n');
+  };
+
+  const copyDigestToClipboard = () => {
+    if (digestStories.length === 0) return;
+    const text = buildDigestText();
+    try {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard.writeText(text);
+      }
+      setCopiedDigest(true);
+      setTimeout(() => setCopiedDigest(false), 2200);
+    } catch {}
+  };
+
+  const whatsappShareUrl = useMemo(() => {
+    if (digestStories.length === 0) return 'https://whatsapp.com' + encodeURIComponent('BazaarPulse Live Portal: https://vercel.app');
+    return 'https://whatsapp.com' + encodeURIComponent(buildDigestText());
+  }, [digestStories]);
 
   const hasActiveFilter = sector !== 'ALL' || signalMode !== 'HIGH' || timeWin !== 'all' || Boolean(ticker) || Boolean(searchText.trim()) || savedOnly;
 
@@ -446,11 +583,75 @@ E('div', { className: 'shell-aside' },
 E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', null, '\u26a1 60-Second Executive Digest'),
-E('span', { style: { fontSize: '0.64rem', fontFamily: 'var(--font-mono)', color: '#f59e0b', fontWeight: 800 } }, 'TOP 5')
+E('span', { style: { fontSize: '0.64rem', fontFamily: 'var(--font-mono)', color: '#f59e0b', fontWeight: 800 } }, speakingIdx >= 0 ? ('PLAYING ' + (speakingIdx + 1) + '/' + digestStories.length) : 'TOP 5')
 ),
+digestStories.length > 0
+? E('div', {
+style: {
+display: 'flex',
+alignItems: 'center',
+gap: 6,
+padding: '8px 12px',
+borderBottom: '1px solid var(--border)',
+background: 'var(--raised)',
+}
+},
+canSpeak
+? E('button', {
+type: 'button',
+onClick: toggleAudioBriefing,
+style: {
+display: 'inline-flex',
+alignItems: 'center',
+gap: 5,
+padding: '4px 9px',
+borderRadius: 5,
+fontSize: '0.68rem',
+fontWeight: 800,
+fontFamily: 'var(--font-mono)',
+background: speakingIdx >= 0 ? 'var(--red)' : '#f59e0b',
+color: speakingIdx >= 0 ? '#ffffff' : '#111827',
+border: '1px solid ' + (speakingIdx >= 0 ? 'var(--red)' : '#f59e0b'),
+}
+}, speakingIdx >= 0 ? '\u25a0 Stop' : '\u25b6 Listen (60s)')
+: null,
+E('button', {
+type: 'button',
+onClick: copyDigestToClipboard,
+style: {
+marginLeft: 'auto',
+padding: '4px 8px',
+borderRadius: 5,
+fontSize: '0.67rem',
+fontWeight: 700,
+background: 'var(--surface)',
+color: copiedDigest ? 'var(--green)' : 'var(--body)',
+border: '1px solid ' + (copiedDigest ? 'var(--green)' : 'var(--border2)'),
+}
+}, copiedDigest ? '\u2713 Copied' : 'Copy'),
+E('a', {
+href: whatsappShareUrl,
+target: '_blank',
+rel: 'noreferrer noopener',
+referrerPolicy: 'no-referrer',
+style: {
+padding: '4px 8px',
+borderRadius: 5,
+fontSize: '0.67rem',
+fontWeight: 800,
+background: 'rgba(34,197,94,0.12)',
+color: 'var(--green)',
+border: '1px solid rgba(34,197,94,0.35)',
+textDecoration: 'none',
+}
+}, 'WhatsApp \u2197')
+)
+: null,
 E('div', { className: 'w-body', style: { padding: '4px 12px 10px' } },
 digestStories.length > 0
-? digestStories.map((d, i) => E('a', {
+? digestStories.map((d, i) => {
+const isSpeakingThis = speakingIdx === i;
+return E('a', {
 key: d.id || d.link || i,
 href: d.link,
 target: '_blank',
@@ -458,7 +659,11 @@ rel: 'noreferrer noopener',
 referrerPolicy: 'no-referrer',
 style: {
 display: 'block',
-padding: '9px 0',
+padding: '9px 6px',
+margin: '0 -6px',
+borderRadius: 6,
+background: isSpeakingThis ? 'rgba(245,158,11,0.12)' : 'transparent',
+borderLeft: isSpeakingThis ? '3px solid #f59e0b' : '3px solid transparent',
 borderBottom: i < digestStories.length - 1 ? '1px solid var(--border)' : 'none',
 }
 },
@@ -469,7 +674,8 @@ E('div', { style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bri
 E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, (d.source || 'Wire') + MID_DOT + formatAgeShort(d.pub))
 )
 )
-))
+);
+})
 : E('div', { style: { padding: '12px 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'Compiling top breaking highlights...')
 )
 ),
@@ -517,4 +723,29 @@ style: { fontSize: '0.72rem', color: 'var(--muted)', flexShrink: 0 }
 )
 )
 );
+}
+
+export async function getStaticProps() {
+  try {
+    const articles = await Promise.race([
+      ensureMainArticles(),
+      new Promise(resolve => setTimeout(() => resolve(new Array()), 6000)),
+    ]);
+    return {
+      props: {
+        initialFeed: {
+          ok: true,
+          cached: true,
+          count: articles.length,
+          articles: articles.slice(0, 140),
+        },
+      },
+      revalidate: 180,
+    };
+  } catch {
+    return {
+      props: { initialFeed: null },
+      revalidate: 60,
+    };
+  }
 }
