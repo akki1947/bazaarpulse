@@ -35,7 +35,6 @@ export default function IndiaPopWidget() {
     className: 'pop-fashion-pill',
     title: 'Live Estimated Population Counter (India & World)',
     style: {
-      display: 'inline-flex',
       alignItems: 'center',
       padding: '1.5px',
       borderRadius: 999,

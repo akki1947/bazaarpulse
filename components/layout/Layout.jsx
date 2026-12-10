@@ -1,19 +1,23 @@
 import Head from 'next/head';
-import { useState, useEffect } from 'react';
-import useSWR from 'swr';
+import React, { useState, useEffect, useRef } from 'react';
+import useSWR, { SWRConfig, useSWRConfig } from 'swr';
 import Topbar from './Topbar';
 import TickerStrip from './TickerStrip';
 import NavBar from './NavBar';
 
 const fetcher = url => fetch(url).then(r => r.json());
+const SWR_CACHE_KEY = 'bp-swr-offline-cache-v1';
+const E = React.createElement;
 
-export default function Layout({ children, title='BazaarPulse', desc='India-centric financial intelligence dashboard' }) {
+function LayoutInner({ children, title, desc, cacheRef }) {
   const [isDark, setIsDark] = useState(true);
-  const [lang,   setLang]   = useState('en');
+  const [lang, setLang] = useState('en');
   const [visitorCount, setVisitorCount] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const { mutate } = useSWRConfig();
 
-  const { data } = useSWR('/api/feed', fetcher, { revalidateOnFocus:false, refreshInterval:0 });
-  const articles = data?.articles || [];
+  const { data } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false, refreshInterval: 0 });
+  const articles = data?.articles || new Array();
 
   useEffect(() => {
     try {
@@ -24,7 +28,50 @@ export default function Layout({ children, title='BazaarPulse', desc='India-cent
       document.documentElement.classList.toggle('light', !dark);
       if (l) setLang(l);
     } catch {}
-  }, []);
+
+    // Hydrate cached SWR entries after initial hydration so SSR and client HTML always match
+    try {
+      const raw = window.localStorage.getItem(SWR_CACHE_KEY);
+      if (raw && cacheRef?.current) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (const [k, v] of parsed) {
+            if (!cacheRef.current.has(k) && v !== undefined) {
+              cacheRef.current.set(k, v);
+              mutate(k, v.data !== undefined ? v.data : v, { revalidate: true });
+            }
+          }
+        }
+      }
+    } catch {}
+
+    const saveCache = () => {
+      try {
+        if (!cacheRef?.current) return;
+        const entries = Array.from(cacheRef.current.entries()).slice(-25);
+        window.localStorage.setItem(SWR_CACHE_KEY, JSON.stringify(entries));
+      } catch {}
+    };
+
+    if (typeof navigator !== 'undefined') {
+      setIsOffline(!navigator.onLine);
+    }
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('beforeunload', saveCache);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('beforeunload', saveCache);
+    };
+  }, new Array());
 
   useEffect(() => {
     let active = true;
@@ -43,7 +90,7 @@ export default function Layout({ children, title='BazaarPulse', desc='India-cent
         .catch(() => {});
     } catch {}
     return () => { active = false; };
-  }, []);
+  }, new Array());
 
   const toggleTheme = () => {
     const next = !isDark;
@@ -58,51 +105,88 @@ export default function Layout({ children, title='BazaarPulse', desc='India-cent
     try { localStorage.setItem('bp-lang', next); } catch {}
   };
 
-  return (
-    <>
-      <Head>
-        <title>{title} — BazaarPulse</title>
-        <meta name="description" content={desc}/>
-        <meta name="viewport" content="width=device-width, initial-scale=1"/>
-        <meta property="og:title" content={`${title} — BazaarPulse`}/>
-        <meta property="og:description" content={desc}/>
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#f59e0b" />
-      </Head>
-      <div className="sticky-chrome">
-        <Topbar isDark={isDark} onThemeToggle={toggleTheme} lang={lang} onLangToggle={toggleLang} articles={articles}/>
-        <TickerStrip/>
-        <NavBar lang={lang}/>
-      </div>
-      <main className="main-shell-wrap">
-        {children}
-      </main>
-      <footer className="site-footer">
-        <div style={{maxWidth:1440,margin:'0 auto',paddingLeft:44,display:'flex',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:10}}>
-          <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-            <span style={{color:'var(--body)',fontWeight:700}}>BazaarPulse v3.17</span>
-            {typeof visitorCount === 'number' && (
-              <span style={{
-                display:'inline-flex',
-                alignItems:'center',
-                gap:6,
-                background:'rgba(245,158,11,0.14)',
-                border:'1px solid rgba(245,158,11,0.45)',
-                color:'#f59e0b',
-                fontFamily:'var(--font-mono)',
-                fontSize:'0.72rem',
-                fontWeight:800,
-                padding:'2px 9px',
-                borderRadius:999,
-              }}>
-                <span style={{width:6,height:6,borderRadius:'50%',background:'var(--green)'}}/>
-                Visitors: {visitorCount.toLocaleString('en-IN')}
-              </span>
-            )}
-          </div>
-          <span>Not SEBI registered · Not financial advice · Informational only · © 2026</span>
-        </div>
-      </footer>
-    </>
+  return E(React.Fragment, null,
+    E(Head, null,
+      E('title', null, title + ' \u2014 BazaarPulse'),
+      E('meta', { name: 'description', content: desc }),
+      E('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }),
+      E('meta', { property: 'og:title', content: title + ' \u2014 BazaarPulse' }),
+      E('meta', { property: 'og:description', content: desc }),
+      E('link', { rel: 'manifest', href: '/manifest.json' }),
+      E('link', { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }),
+      E('link', { rel: 'apple-touch-icon', href: '/icon.svg' }),
+      E('meta', { name: 'theme-color', content: '#f59e0b' }),
+      E('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }),
+      E('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' })
+    ),
+    E('div', { className: 'sticky-chrome' },
+      isOffline
+        ? E('div', {
+            style: {
+              background: '#f59e0b',
+              color: '#111827',
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              textAlign: 'center',
+              padding: '4px 12px',
+              letterSpacing: '0.03em',
+            },
+          }, 'OFFLINE MODE \u2014 Showing last-fetched headlines & saved Reading List')
+        : null,
+      E(Topbar, { isDark, onThemeToggle: toggleTheme, lang, onLangToggle: toggleLang, articles }),
+      E(TickerStrip),
+      E(NavBar, { lang })
+    ),
+    E('main', { className: 'main-shell-wrap' }, children),
+    E('footer', { className: 'site-footer' },
+      E('div', {
+        className: 'footer-inner',
+        style: {
+          maxWidth: 1440,
+          margin: '0 auto',
+          paddingLeft: 44,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 10,
+        },
+      },
+        E('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
+          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.21'),
+          typeof visitorCount === 'number'
+            ? E('span', {
+                style: {
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: 'rgba(245,158,11,0.14)',
+                  border: '1px solid rgba(245,158,11,0.45)',
+                  color: '#f59e0b',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  padding: '2px 9px',
+                  borderRadius: 999,
+                },
+              },
+                E('span', { style: { width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' } }),
+                'Visitors: ' + visitorCount.toLocaleString('en-IN')
+              )
+            : null
+        ),
+        E('span', null, 'Not SEBI registered \u00b7 Not financial advice \u00b7 Informational only \u00b7 \u00a9 2026')
+      )
+    )
+  );
+}
+
+export default function Layout({ children, title = 'BazaarPulse', desc = 'India-centric financial intelligence dashboard' }) {
+  const cacheRef = useRef(null);
+  if (!cacheRef.current) {
+    cacheRef.current = new Map();
+  }
+  return E(SWRConfig, { value: { provider: () => cacheRef.current } },
+    E(LayoutInner, { title, desc, cacheRef }, children)
   );
 }

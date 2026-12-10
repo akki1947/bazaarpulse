@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import IndiaPopWidget from '../ui/IndiaPopWidget';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 
 const E = React.createElement;
 
@@ -11,6 +12,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
   const [results, setResults] = useState([]);
   const [showRes, setShowRes] = useState(false);
   const searchRef = useRef(null);
+  const router = useRouter();
 
   useEffect(() => {
     const tick = () => {
@@ -52,7 +54,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
       )
       .slice(0, 6);
     setResults(hits);
-    setShowRes(hits.length > 0);
+    setShowRes(true);
   }, [query, articles]);
 
   useEffect(() => {
@@ -185,7 +187,8 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
           placeholder: 'Search news, stocks, sectors...',
           value: query,
           onChange: e => setQuery(e.target.value),
-          onFocus: () => results.length && setShowRes(true),
+          onFocus: () => query.trim().length >= 2 && setShowRes(true),
+          onKeyDown: e => { if (e.key === 'Enter' && query.trim()) { setShowRes(false); router.push('/?q=' + encodeURIComponent(query.trim())); } if (e.key === 'Escape') setShowRes(false); },
           style: {
             height: 32,
             width: '100%',
@@ -208,6 +211,8 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
               style: {
                 position: 'absolute',
                 right: 8,
+                top: '50%',
+                transform: 'translateY(-50%)',
                 background: 'none',
                 border: 'none',
                 color: 'var(--muted)',
@@ -235,6 +240,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
       ),
       showRes
         ? E('div', {
+            className: 'tb-search-dropdown',
             style: {
               position: 'absolute',
               top: 'calc(100% + 6px)',
@@ -249,6 +255,9 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
               overflowY: 'auto',
             },
           },
+            results.length === 0
+              ? E('div', { style: { padding: '12px 14px', fontSize: '0.75rem', color: 'var(--muted)', textAlign: 'center' } }, 'No instant matches for "' + query.trim() + '" \u2014 press Enter to filter feed.')
+              : null,
             results.map(a =>
               E('a', {
                 key: a.id,
