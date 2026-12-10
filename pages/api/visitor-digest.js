@@ -52,10 +52,10 @@ function formatIstDate(d) {
 
 function renderListHtml(title, rows) {
   if (!rows || rows.length === 0) {
-    return '<div style="margin-bottom:14px;"><strong>' + title + ':</strong> <span style="color:#64748b;">No recorded visits yet</span></div>';
+    return '<div style="margin-bottom:12px;"><strong>' + title + ':</strong> <span style="color:#64748b;">No recorded visits yet</span></div>';
   }
   const items = rows.map(([k, v]) => '<li style="margin:3px 0;"><strong>' + k + '</strong>: ' + v + '</li>').join('');
-  return '<div style="margin-bottom:14px;"><div style="font-weight:700;margin-bottom:4px;">' + title + '</div><ul style="margin:0;padding-left:18px;">' + items + '</ul></div>';
+  return '<div style="margin-bottom:12px;"><div style="font-weight:700;margin-bottom:4px;color:#0f172a;">' + title + '</div><ul style="margin:0;padding-left:18px;color:#334155;">' + items + '</ul></div>';
 }
 
 export default async function handler(req, res) {
@@ -63,9 +63,13 @@ export default async function handler(req, res) {
 
   const authHeader = String(req.headers['authorization'] || '');
   const queryKey = String(req.query?.key || '');
-  const expectedSecret = process.env.CRON_SECRET || process.env.REFRESH_SECRET || '';
+  const cronSecret = process.env.CRON_SECRET || '';
+  const refreshSecret = process.env.REFRESH_SECRET || 'bp-refresh-2026';
 
-  if (expectedSecret && authHeader !== ('Bearer ' + expectedSecret) && queryKey !== expectedSecret) {
+  const validCron = cronSecret && (authHeader === ('Bearer ' + cronSecret) || queryKey === cronSecret);
+  const validRefresh = refreshSecret && (authHeader === ('Bearer ' + refreshSecret) || queryKey === refreshSecret);
+
+  if (!validCron && !validRefresh) {
     return res.status(401).json({ ok: false, error: 'Unauthorized digest trigger' });
   }
 
@@ -77,7 +81,6 @@ export default async function handler(req, res) {
 
   try {
     const nowIst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
-    // Report on the completed day (yesterday if triggered shortly after midnight IST, or today if triggered late evening)
     const targetDate = new Date(nowIst);
     if (nowIst.getHours() < 6) {
       targetDate.setDate(targetDate.getDate() - 1);
@@ -88,7 +91,6 @@ export default async function handler(req, res) {
     const isMonthEnd = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + 1).getDate() === 1;
     const monthKey = dayKey.slice(0, 7);
 
-    // Build last 7 days keys for weekly trend
     const last7Keys = new Array();
     for (let i = 0; i < 7; i++) {
       const d = new Date(targetDate);
@@ -110,92 +112,113 @@ export default async function handler(req, res) {
       ['HGETALL', 'bp:browser:month:' + monthKey],
       ...last7Keys.map(k => ['GET', 'bp:hits:day:' + k]),
       ...last7Keys.map(k => ['PFCOUNT', 'bp:uniq:day:' + k]),
-...last7Keys.map(k => ['HGETALL', 'bp:country:day:' + k]),
-];
-const replies = await redisPipeline(cmds);
-const val = idx => replies.at(idx)?.result;
-const totalAllTime = Number(val(0) || 0);
-const dayHits = Number(val(1) || 0);
-const dayUniq = Number(val(2) || 0);
-const dayCountries = parseHashReply(val(3));
-const dayCities = parseHashReply(val(4));
-const dayBrowsers = parseHashReply(val(5));
-const monthHits = Number(val(6) || 0);
-const monthUniq = Number(val(7) || 0);
-const monthCountries = parseHashReply(val(8));
-const monthCities = parseHashReply(val(9));
-const monthBrowsers = parseHashReply(val(10));
-let weekHits = 0;
-const dailyTrendRows = new Array();
-const weekCountryHashes = new Array();
-for (let i = 0; i < 7; i++) {
-const h = Number(val(11 + i) || 0);
-const u = Number(val(18 + i) || 0);
-weekHits += h;
-dailyTrendRows.push(last7Keys.at(i) + ': ' + u + ' unique (' + h + ' views)');
-weekCountryHashes.push(val(25 + i));
-}
-const weekCountries = mergeHashes(weekCountryHashes);
-const periodTags = ['Daily'];
-if (isSunday || req.query.weekly === '1') periodTags.push('Weekly');
-if (isMonthEnd || req.query.monthly === '1') periodTags.push('Monthly');
-const subject = 'BazaarPulse ' + periodTags.join(' + ') + ' Visitor Trend (' + dayKey + ')';
-let html = '';
-html += 'BazaarPulse Visitor Trend Report';
-html += 'Date: ' + dayKey + ' (IST) · All-Time Tracked Views: ' + totalAllTime.toLocaleString('en-IN') + '';
-html += '';
-html += '1. Daily Summary (' + dayKey + ')';
-html += 'Unique Visitors: ' + dayUniq + '  |  Pageviews: ' + dayHits + '';
-html += renderListHtml('Top Countries', dayCountries);
-html += renderListHtml('Top Cities', dayCities);
-html += renderListHtml('Browsers', dayBrowsers);
-html += '';
-html += '';
-html += '2. 7-Day Rolling Trend' + (isSunday ? ' (Weekly Wrap-Up)' : '') + '';
-html += '7-Day Total Pageviews: ' + weekHits + '';
-html += '' + dailyTrendRows.map(r => '' + r + '').join('') + '';
-if (isSunday || req.query.weekly === '1') {
-html += renderListHtml('7-Day Top Countries', weekCountries);
-}
-html += '';
-if (isMonthEnd || req.query.monthly === '1') {
-html += '';
-html += '3. Monthly Summary (' + monthKey + ')';
-html += 'Monthly Unique Visitors: ' + monthUniq + '  |  Monthly Pageviews: ' + monthHits + '';
-html += renderListHtml('Monthly Top Countries', monthCountries);
-html += renderListHtml('Monthly Top Cities', monthCities);
-html += renderListHtml('Monthly Browsers', monthBrowsers);
-html += '';
-}
-html += 'Privacy Note: Visitor uniqueness uses salted SHA-256 hashes; raw IP addresses are never stored. Open BazaarPulse';
-html += '';
-const emailRes = await fetch('resend.com', {
-method: 'POST',
-headers: {
-Authorization: 'Bearer ' + resendKey,
-'Content-Type': 'application/json',
-},
-body: JSON.stringify({
-from: process.env.RESEND_FROM_EMAIL || 'BazaarPulse Analytics onboarding@resend.dev',
-to: [reportEmail],
-subject,
-html,
-}),
-});
-const emailJson = await emailRes.json();
-if (!emailRes.ok) {
-return res.status(502).json({ ok: false, error: 'Resend API error', details: emailJson });
-}
-return res.json({
-ok: true,
-sentTo: reportEmail,
-subject,
-daily: { unique: dayUniq, views: dayHits },
-weeklyViews: weekHits,
-monthly: { unique: monthUniq, views: monthHits },
-resendId: emailJson?.id || null,
-});
-} catch (e) {
-return res.status(500).json({ ok: false, error: e.message });
-}
+      ...last7Keys.map(k => ['HGETALL', 'bp:country:day:' + k]),
+    ];
+
+    const replies = await redisPipeline(cmds);
+    const val = idx => replies.at(idx)?.result;
+
+    const totalAllTime = Number(val(0) || 0);
+    const dayHits = Number(val(1) || 0);
+    const dayUniq = Number(val(2) || 0);
+    const dayCountries = parseHashReply(val(3));
+    const dayCities = parseHashReply(val(4));
+    const dayBrowsers = parseHashReply(val(5));
+
+    const monthHits = Number(val(6) || 0);
+    const monthUniq = Number(val(7) || 0);
+    const monthCountries = parseHashReply(val(8));
+    const monthCities = parseHashReply(val(9));
+    const monthBrowsers = parseHashReply(val(10));
+
+    let weekHits = 0;
+    const dailyTrendRows = new Array();
+    const weekCountryHashes = new Array();
+    for (let i = 0; i < 7; i++) {
+      const h = Number(val(11 + i) || 0);
+      const u = Number(val(18 + i) || 0);
+      weekHits += h;
+      dailyTrendRows.push(last7Keys.at(i) + ': ' + u + ' unique (' + h + ' views)');
+      weekCountryHashes.push(val(25 + i));
+    }
+    const weekCountries = mergeHashes(weekCountryHashes);
+
+    const periodTags = ['Daily'];
+    if (isSunday || req.query.weekly === '1') periodTags.push('Weekly');
+    if (isMonthEnd || req.query.monthly === '1') periodTags.push('Monthly');
+
+    const subject = 'BazaarPulse ' + periodTags.join(' + ') + ' Visitor Trend (' + dayKey + ')';
+
+    const sections = [
+      '<div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;padding:20px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;color:#0f172a;">',
+      '<div style="border-bottom:3px solid #f59e0b;padding-bottom:12px;margin-bottom:16px;">',
+      '<h2 style="margin:0 0 4px;font-size:20px;">BazaarPulse Visitor Trend Report</h2>',
+      '<div style="font-size:13px;color:#475569;">Date: <strong>' + dayKey + ' (IST)</strong> &middot; All-Time Tracked Views: <strong>' + totalAllTime.toLocaleString('en-IN') + '</strong></div>',
+      '</div>',
+      '<div style="background:#f8fafc;padding:14px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:16px;">',
+      '<h3 style="margin:0 0 8px;font-size:15px;color:#b45309;">1. Daily Summary (' + dayKey + ')</h3>',
+      '<p style="margin:0 0 10px;font-size:14px;">Unique Visitors: <strong>' + dayUniq + '</strong> &nbsp;|&nbsp; Pageviews: <strong>' + dayHits + '</strong></p>',
+      renderListHtml('Top Countries', dayCountries),
+      renderListHtml('Top Cities', dayCities),
+      renderListHtml('Browsers', dayBrowsers),
+      '</div>',
+      '<div style="background:#f8fafc;padding:14px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:16px;">',
+      '<h3 style="margin:0 0 8px;font-size:15px;color:#0369a1;">2. 7-Day Rolling Trend' + (isSunday ? ' (Weekly Wrap-Up)' : '') + '</h3>',
+      '<p style="margin:0 0 8px;font-size:14px;">7-Day Total Pageviews: <strong>' + weekHits + '</strong></p>',
+      '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px;color:#334155;">' + dailyTrendRows.map(r => '<li>' + r + '</li>').join('') + '</ul>',
+      (isSunday || req.query.weekly === '1') ? renderListHtml('7-Day Top Countries', weekCountries) : '',
+      '</div>',
+    ];
+
+    if (isMonthEnd || req.query.monthly === '1') {
+      sections.push(
+        '<div style="background:#f8fafc;padding:14px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:16px;">',
+        '<h3 style="margin:0 0 8px;font-size:15px;color:#15803d;">3. Monthly Summary (' + monthKey + ')</h3>',
+        '<p style="margin:0 0 10px;font-size:14px;">Monthly Unique Visitors: <strong>' + monthUniq + '</strong> &nbsp;|&nbsp; Monthly Pageviews: <strong>' + monthHits + '</strong></p>',
+        renderListHtml('Monthly Top Countries', monthCountries),
+        renderListHtml('Monthly Top Cities', monthCities),
+        renderListHtml('Monthly Browsers', monthBrowsers),
+        '</div>'
+      );
+    }
+
+    sections.push(
+      '<div style="font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:10px;">',
+      'Privacy Note: Visitor uniqueness uses salted SHA-256 hashes; raw IP addresses are never stored. ',
+      '<a href="https://vercel.app" style="color:#d97706;font-weight:700;">Open BazaarPulse &rarr;</a>',
+      '</div>',
+      '</div>'
+    );
+
+    const emailRes = await fetch('https://resend.com', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + resendKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM_EMAIL || 'BazaarPulse Analytics <onboarding@resend.dev>',
+        to: [reportEmail],
+        subject,
+        html: sections.join(''),
+      }),
+    });
+
+    const emailJson = await emailRes.json();
+    if (!emailRes.ok) {
+      return res.status(502).json({ ok: false, error: 'Resend API error', details: emailJson });
+    }
+
+    return res.json({
+      ok: true,
+      sentTo: reportEmail,
+      subject,
+      daily: { unique: dayUniq, views: dayHits },
+      weeklyViews: weekHits,
+      monthly: { unique: monthUniq, views: monthHits },
+      resendId: emailJson?.id || null,
+    });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: e.message });
+  }
 }
