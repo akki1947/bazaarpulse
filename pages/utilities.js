@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 
@@ -424,7 +425,9 @@ const RULES = [
 { rule: '10% SIP Step',  desc: 'Increase SIP by 10-15% every year to beat inflation impact.' },
 ];
 export default function UtilitiesPage() {
+const router = useRouter();
 const [active, setActive] = useState('brokerage');
+useEffect(() => { if (!router.isReady) return; const t = String(router.query?.tool || '').toLowerCase(); if (t && TOOLS.some(x => x.id === t)) setActive(t); }, [router.isReady, router.query]);
 const tool = TOOLS.find(t => t.id === active) || TOOLS.at(0);
 return E(Layout, { title: 'Utilities' + MID_DOT + tool.label, desc: 'Indian Equity Brokerage, STCG/LTCG Tax, Step-Up SIP, FD, EMI, Goal Planner, and CAGR calculators' },
 E('div', { className: 'shell' },

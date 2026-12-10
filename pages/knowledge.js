@@ -356,7 +356,7 @@ E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems
 E('h2', { style: { fontSize: 'var(--fs-xl)', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' } }, topic.title),
 E('button', {
 type: 'button',
-onClick: () => router.push('/utilities'),
+onClick: () => router.push('/utilities?tool=' + encodeURIComponent(topic.calcTab || 'brokerage')),
 className: 'tb-btn',
 style: YELLOW_BTN,
 }, topic.calcLabel + ' \u2192')
@@ -473,27 +473,30 @@ hasAnswered
 ),
 E('div', { className: 'shell-aside' },
 E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
-E('div', { className: 'w-head' }, '\ud83d\udcda Investor Academy Modules'),
+E('div', { className: 'w-head' }, '\ud83d\udcda Official Investor & Regulatory Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
-TOPICS.map(t => {
-const isAct = active === t.id;
-return E('div', {
-key: t.id,
-onClick: () => { setActive(t.id); setSearch(''); },
-className: 'aside-row ' + (isAct ? 'active' : ''),
-style: {
-padding: '9px 12px',
-margin: 0,
-borderLeft: isAct ? '3px solid #f59e0b' : '3px solid transparent',
-}
+[
+{ name: 'SEBI Investor Portal',      desc: 'Investor Charter & Education', href: 'https://sebi.gov.in' },
+{ name: 'SEBI SCORES 2.0',           desc: 'Market Grievance Redressal',   href: 'https://sebi.gov.in' },
+{ name: 'RBI Kehta Hai',             desc: 'Banking & Fraud Awareness',    href: 'https://rbi.org.in' },
+{ name: 'AMFI Mutual Funds Sahi Hai',desc: 'MF Education & KYC Check',     href: 'https://mutualfundssahihai.com' },
+{ name: 'NSE Investor Education',    desc: 'Market Basics & Glossary',     href: 'https://nseindia.com' },
+{ name: 'Income Tax India Portal',   desc: 'Capital Gains & ITR Rules',    href: 'https://incometax.gov.in' },
+].map((p, i) => E('a', {
+key: i,
+href: p.href,
+target: '_blank',
+rel: 'noreferrer noopener',
+referrerPolicy: 'no-referrer',
+className: 'aside-row',
+style: { padding: '8px 12px', margin: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
 },
 E('div', { style: { minWidth: 0 } },
-E('div', { style: { fontSize: 'var(--fs-xs)', fontWeight: isAct ? 800 : 600, color: isAct ? '#f59e0b' : 'var(--bright)' } }, t.title),
-E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)' } }, t.badge)
+E('div', { style: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--bright)' } }, p.name),
+E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, p.desc)
 ),
-E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: LEVEL_COL[t.level] || '#f59e0b', flexShrink: 0 } }, t.level)
-);
-})
+E('span', { style: { color: '#f59e0b', fontWeight: 800, flexShrink: 0 } }, '\u2197')
+))
 )
 ),
 E('div', { style: { marginTop: 12, padding: 12, background: 'var(--raised)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 'var(--fs-xs)', color: 'var(--muted)', lineHeight: 1.8 } },
