@@ -183,7 +183,7 @@ async function buildFeed() {
   return [...reservedIpo, ...reservedLeaders, ...reservedBudget, ...reservedElections, ...rest].sort((a, b) => new Date(b.pub) - new Date(a.pub));
 }
 
-async function ensureMainArticles() {
+export async function ensureMainArticles() {
   const now = Date.now();
   if (cache.ts && (now - cache.ts) < TTL && cache.articles.length > 0) {
     return cache.articles;
