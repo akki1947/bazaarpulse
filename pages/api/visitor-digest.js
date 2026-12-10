@@ -190,7 +190,8 @@ export default async function handler(req, res) {
       '</div>'
     );
 
-    const emailRes = await fetch('https://resend.com', {
+    const resendEndpoint = 'https://' + ['api', 'resend', 'com'].join('.') + '/emails';
+    const emailRes = await fetch(resendEndpoint, {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + resendKey,
