@@ -30,6 +30,7 @@ const YELLOW_BTN = {
 const PRIMARY_TABS = [
   { id: 'ipo',         label: 'IPO',          badge: 'PRIMARY MARKET',    accent: 'var(--blue)' },
   { id: 'catalysts',   label: 'Catalysts',    badge: 'EARNINGS & DEALS',  accent: 'var(--cyan)' },
+  { id: 'momentum',    label: 'Momentum',     badge: 'F&O SWING SCANNER', accent: 'var(--cyan)' },
   { id: 'calls',       label: 'Stock Calls',  badge: 'IDEAS & TARGETS',   accent: 'var(--green)' },
   { id: 'corpactions', label: 'Corp Actions', badge: 'DIVIDENDS & SPLITS',accent: '#f59e0b' },
   { id: 'calendar',    label: 'Calendar',     badge: 'HOLIDAYS & EVENTS', accent: 'var(--red)' },
@@ -50,6 +51,13 @@ const CATALYST_SUB_TABS = [
   { id: 'deals',      label: 'M&A & Block Deals' },
   { id: 'usfda',      label: 'USFDA' },
   { id: 'ratings',    label: 'Ratings' },
+];
+
+const SCANNER_SUB_TABS = [
+  { id: 'ALL',           label: 'All Technical Setups' },
+  { id: 'breakout52w',   label: '52W High + Vol Surge' },
+  { id: 'pullback20ema', label: '20-EMA Trend Pullback' },
+  { id: 'rsleader',      label: 'RS Leaders vs NIFTY' },
 ];
 
 const CALLS_SUB_TABS = [
@@ -196,6 +204,7 @@ const [ipoTab, setIpoTab] = useState('ALL');
 const [catalystTab, setCatalystTab] = useState('ALL');
   const [catalystMood, setCatalystMood] = useState('ALL');
   const [catalystQuery, setCatalystQuery] = useState('');
+const [scannerTab, setScannerTab] = useState('ALL');
 const [callTab, setCallTab] = useState('ALL');
 const [corpTab, setCorpTab] = useState('ALL');
 const [superstarCat, setSuperstarCat] = useState('ALL');
@@ -219,7 +228,7 @@ return subscribeWatchlist(sync);
 }, new Array());
 useEffect(() => {
 const q = String(router.query?.tab || '').toLowerCase();
-if (['ipo', 'catalysts', 'calls', 'corpactions', 'calendar', 'watchlist', 'superstar'].includes(q)) {
+if (['ipo', 'catalysts', 'momentum', 'calls', 'corpactions', 'calendar', 'watchlist', 'superstar'].includes(q)) {
 setBranch(q);
 } else if (['dividends', 'split', 'bonus'].includes(q)) {
 setBranch('corpactions');
@@ -239,6 +248,7 @@ const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { reval
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=2', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -376,9 +386,16 @@ entityIds: matchedEnts.map(e => e.id),
 const rawStars = dedupeAndSortNewest([...apiStars, ...feedStars]);
 const superstar = new Array();
 const eventSeen = new Set();
+const maxStarAgeMs = 21 * 24 * 60 * 60 * 1000;
+const nowMs = Date.now();
+const starPromoOrNoiseRx = /\b(smart nivesh|zee business|sebi registration number|fund manager|fund managers|sitting out|interview|podcast|quotes|says|warns|net worth|nfo\b|sip calculator)\b/i;
+const starActionRx = /\b(buy|buys|buying|bought|picks up|acquire|acquires|raises stake|increases stake|adds|enters|sell|sells|selling|sold|offload|offloads|exit|exits|trim|trims|cuts stake|reduces stake|bulk deal|block deal|shareholding|anchor book|stake in)\b/i;
 for (const s of rawStars) {
+const pubMs = s.pub ? new Date(s.pub).getTime() : 0;
+if (!pubMs || (nowMs - pubMs) > maxStarAgeMs) continue;
 const cleanT = String(s.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
 if (nonIndiaRx.test(cleanT) || !indiaGateRx.test(cleanT)) continue;
+if (starPromoOrNoiseRx.test(cleanT) || !starActionRx.test(cleanT)) continue;
 const cleanTopic = cleanT.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 36);
 if (cleanTopic && eventSeen.has(cleanTopic)) continue;
 if (cleanTopic) eventSeen.add(cleanTopic);
@@ -463,6 +480,7 @@ const blockDealsList = Array.isArray(flowsData?.blockDeals) ? flowsData.blockDea
 const getBranchCount = id => {
 if (id === 'ipo') return ipoArticles.length;
 if (id === 'catalysts') return catalystArticles.length;
+if (id === 'momentum') return Array.isArray(scannerData?.results) ? scannerData.results.length : 0;
 if (id === 'calls') return callsArticles.length;
 if (id === 'corpactions') return corpBuckets.ALL.length;
 if (id === 'calendar') return upcomingCalEvents.length;
@@ -502,6 +520,8 @@ isBranchLoading = mainLoading && caLoading && activeFeed.length === 0;
 if (buzzTicker) {
 activeFeed = allCombined.filter(a => matchesWatchedTicker(a, buzzTicker));
 }
+const scannerRows = Array.isArray(scannerData?.results) ? scannerData.results : new Array();
+const filteredScannerRows = scannerTab === 'ALL' ? scannerRows : scannerRows.filter(r => Array.isArray(r.setups) && r.setups.includes(scannerTab));
 const calTypeMeta = type => {
 if (type === 'holiday') return { label: 'NSE/BSE HOLIDAY', col: 'var(--red)' };
 if (type === 'macro-india') return { label: 'INDIA MACRO / RBI', col: 'var(--cyan)' };
@@ -599,8 +619,8 @@ E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems
 E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'FII / FPI vs DII Institutional Cash & Derivatives Activity'),
 E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
 ),
-(flowsData?.fiiDiiReports || new Array()).length > 0
-? (flowsData?.fiiDiiReports || new Array()).slice(0, 6).map((r, i, arr) =>
+(flowsData?.fiiDeals || new Array()).length > 0
+? (flowsData?.fiiDeals || new Array()).slice(0, 6).map((r, i, arr) =>
 E('div', { key: r.id || i, style: { padding: '8px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 } },
 E('div', { style: { minWidth: 0 } },
 E('a', { href: r.link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', display: 'block', lineHeight: 1.4 } }, r.title),
@@ -614,7 +634,7 @@ r.diiNet !== null ? E('div', { style: { color: r.diiNet >= 0 ? 'var(--green)' : 
 : null
 )
 )
-: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No recent FII/DII flow bulletins in the current window.')
+: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, E('span', null, 'Check official provisional cash data on ', E('a', { href: 'https://nseindia.com', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' or ', E('a', { href: 'https://nsdl.co.in', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
 )
 : null,
 activeDrawer === 'deals'
@@ -677,7 +697,7 @@ buzzTicker
 ? ('Watchlist Focus: $' + selectedWatchTicker + ' (Sorted Newest First)')
 : (branchMeta.label + ' Feed (Sorted Newest First)'),
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Clear Stock Filter') : null,
-E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : activeFeed.length) + ' items')
+E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'momentum' && !buzzTicker ? filteredScannerRows.length : activeFeed.length) + ' items')
 ),
 (buzzTicker ? E(CatalystDrawer, { symbol: buzzTicker, localArticles: activeFeed, onClose: () => setBuzzTicker(null) }) : null),
         branch === 'calendar' && !buzzTicker
@@ -918,7 +938,91 @@ style: corpTab === t.id ? YELLOW_BTN : undefined,
 }, t.label + ' (' + (corpBuckets[t.id]?.length || 0) + ')'))
 )
 : null,
-isBranchLoading
+branch === 'momentum' && !buzzTicker
+? E('div', null,
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 } },
+SCANNER_SUB_TABS.map(t => {
+const cnt = t.id === 'ALL' ? scannerRows.length : scannerRows.filter(r => Array.isArray(r.setups) && r.setups.includes(t.id)).length;
+return E('button', {
+key: t.id,
+type: 'button',
+onClick: () => setScannerTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
+className: 'fchip ' + (scannerTab === t.id ? 'on' : ''),
+style: scannerTab === t.id ? YELLOW_BTN : undefined,
+}, t.label + ' (' + cnt + ')');
+})
+),
+E('div', { style: { padding: '9px 12px', background: 'var(--raised)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--cyan)', borderRadius: 8, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem', color: 'var(--body)' } },
+E('span', null, 'Objective technical screen across ' + (scannerData?.universeSize || 30) + ' liquid NSE F&O leaders (indicative EOD/delayed). Click any row to verify news catalysts.'),
+E('span', { style: { fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#f59e0b' } }, 'NIFTY 20D: ' + ((scannerData?.nifty20dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty20dPct || 0) + '%')
+),
+scannerLoading && scannerRows.length === 0
+? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 76, marginBottom: 10 } }))
+: filteredScannerRows.length > 0
+? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 9 } },
+filteredScannerRows.map(row => {
+const isUp = row.dayChgPct >= 0;
+const setupLabels = {
+breakout52w: { text: '52W HIGH + VOL', col: '#f59e0b' },
+pullback20ema: { text: '20-EMA PULLBACK', col: 'var(--cyan)' },
+rsleader: { text: 'RS LEADER', col: 'var(--green)' },
+};
+return E('div', {
+key: row.symbol,
+onClick: () => setBuzzTicker(row.symbol),
+style: {
+background: 'var(--surface)',
+border: '1px solid var(--border)',
+borderLeft: '4px solid ' + (isUp ? 'var(--green)' : 'var(--red)'),
+borderRadius: 8,
+padding: '11px 14px',
+cursor: 'pointer',
+display: 'flex',
+justifyContent: 'space-between',
+alignItems: 'center',
+flexWrap: 'wrap',
+gap: 10,
+},
+},
+E('div', { style: { minWidth: 180, flex: 1 } },
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 } },
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
+E('span', { style: { fontSize: '0.68rem', color: 'var(--muted)' } }, row.name + MID_DOT + row.sector),
+(row.setups || new Array()).map(s => {
+const meta = setupLabels[s] || { text: s, col: '#f59e0b' };
+return E('span', {
+key: s,
+style: {
+fontSize: '0.60rem',
+fontWeight: 800,
+fontFamily: 'var(--font-mono)',
+color: meta.col,
+background: 'var(--raised)',
+border: '1px solid var(--border2)',
+padding: '2px 6px',
+borderRadius: 4,
+},
+}, meta.text);
+})
+),
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: '0.71rem', fontFamily: 'var(--font-mono)', color: 'var(--body)' } },
+E('span', null, 'Vol: ', E('strong', { style: { color: row.volRatio >= 1.4 ? '#f59e0b' : 'var(--bright)' } }, row.volRatio + 'x 20D')),
+E('span', null, 'From High: ', E('strong', null, '-' + row.distFrom52wPct + '%')),
+row.distFrom20EmaPct !== null ? E('span', null, 'Vs 20-EMA: ', E('strong', null, (row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%')) : null,
+E('span', null, '20D RS vs NIFTY: ', E('strong', { style: { color: row.rsVsNifty >= 0 ? 'var(--green)' : 'var(--red)' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '%'))
+)
+),
+E('div', { style: { textAlign: 'right', flexShrink: 0 } },
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.96rem', fontWeight: 800, color: 'var(--bright)' } }, '\u20b9' + row.ltp.toLocaleString('en-IN')),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: isUp ? 'var(--green)' : 'var(--red)' } }, (isUp ? '+' : '') + row.dayChgPct + '%'),
+E('div', { style: { fontSize: '0.62rem', color: '#f59e0b', fontWeight: 700, marginTop: 2 } }, 'Verify Catalysts \u2192')
+)
+);
+})
+)
+: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No NSE F&O leaders currently meet this objective technical screen.')
+)
+: isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
 : activeFeed.length > 0
 ? E('div', { key: branch + '-' + superstarCat + '-' + superstarName + '-' + corpTab + '-' + ipoTab + '-' + catalystTab + '-' + callTab + '-' + (buzzTicker || 'all') },
