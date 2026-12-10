@@ -1,32 +1,32 @@
-# BazaarPulse v3.22 -- Developer & Maintainer Handbook
+# BazaarPulse v3.23 -- Developer & Maintainer Handbook
 
 Zero-cost live financial, macro, policy, and geopolitical intelligence terminal built for Indian retail investors and traders.
 
 ---
 
 ## 1. Core Architecture & Stack
-- **Framework:** Next.js 16 (Pages Router, Turbopack), React (`React.createElement` architecture), SWR client caching.
-- **Data Sources:** 100% zero-cost public RSS feeds, Google News topic/query feeds, Yahoo Finance chart endpoints (`query1`/`query2` dual-host fallback), Frankfurter FX, Gold-API, Kraken crypto, and official statutory portals (NSE, BSE, SEBI, RBI, MoSPI, ECI, MEA, PMO, IndiaAI).
-- **PWA & Offline Resilience (`public/sw.js`, `public/manifest.json`, `Layout.jsx`):**
-  - Standalone home-screen installable PWA with vector app icon (`public/icon.svg`).
-  - Service Worker pre-caches core App Shell routes and Next.js static assets for instant startup, with Network-First + Offline Cache fallback for `/api/*` endpoints and post-mount `localStorage` SWR persistence.
+- **Framework:** Next.js 16 (Pages Router, Turbopack), React (`React.createElement` architecture), SWR client caching, and Incremental Static Regeneration (`ISR`).
+- **Data Sources:** 100% zero-cost public RSS feeds, Google News topic/query feeds, Yahoo Finance chart endpoints (`query1`/`query2` dual-host fallback), Frankfurter FX, Gold-API, Kraken crypto, UNHCR / UN OCHA ReliefWeb, and official statutory portals (NSE, BSE, SEBI, RBI, MoSPI, ECI, MEA, PMO, IndiaAI).
+- **ISR & PWA Offline Resilience (`pages/index.js`, `public/sw.js`, `public/manifest.json`, `Layout.jsx`):**
+  - Homepage pre-renders live headlines on frame 1 via `getStaticProps` (`revalidate: 180`) with zero cold-start loading flash.
+  - Standalone home-screen installable PWA with vector app icon (`public/icon.svg`), App Shell Service Worker pre-caching, Network-First + Offline Cache fallback for `/api/*` endpoints, and post-mount `localStorage` SWR persistence.
 
 ---
 
-## 2. Completed Milestones (Phases 1 - 14)
+## 2. Completed Milestones (Phases 1 - 15)
 - **Top Chrome, Footer Telemetry & Market Ticker (`Topbar.jsx`, `TickerStrip.jsx`, `NavBar.jsx`, `Layout.jsx`, `IndiaPopWidget.jsx`):**
   - Streamlined Topbar with `Cmd+K` / `Ctrl+K` command search, instant dropdown feedback, `Enter` archive filtering, full-width mobile search dropdown, IST live clock, and `NSE/BSE OPEN/CLOSED` pill.
-  - Static per-ticker light-shaded quote cards (`NIFTY 50`, `SENSEX`, `Dow Jones`, `S&P 500`, `NASDAQ`, sector indices, FX, metals, crypto) with tiny SVG directional arrows and pause/resume toggle.
-  - Navigation ordered cleanly as `News`, `Macro`, `Startups`, `Stock Market`, `Elections`, `Govt & Policy`, `World Leaders`, `War Zone`, `AI & ML`, `Reports`, `Utilities`, `Knowledge`.
+  - Static per-ticker light-shaded quote cards (`NIFTY 50`, `SENSEX`, `Dow Jones`, `S&P 500`, `NASDAQ`, sector indices, FX, metals, crypto) with tiny SVG directional arrows and pause/resume control.
+  - Navigation ordered as `News`, `Macro`, `Startups`, `Stock Market`, `Elections`, `Govt & Policy`, `World Leaders`, `War Zone`, `AI & ML`, `Reports`, `Utilities`, `Knowledge`.
   - Live India & World population telemetry pill placed in the site footer alongside the visitor counter.
-- **Stock Market Hub (`/stock-market`):**
-  - Unified NSE/BSE IPOs, Corporate Catalysts (`CatalystDrawer`), Stock Calls, Corporate Actions, Superstar Investors, Trading Calendar, and `localStorage`-backed Watchlist.
+- **News Briefing (`/`) & Stock Market Hub (`/stock-market`):**
+  - ISR-backed executive briefing with 60-Second Top 5 Digest and `localStorage` Reading List; unified NSE/BSE IPOs, Corporate Catalysts (`CatalystDrawer`), Stock Calls, Corporate Actions, Superstar Investors, Trading Calendar, and Watchlist.
 - **Macro Economy (`/macro`):**
   - Live `USD/INR`, `India VIX`, and NSE FII/DII official link strip, noise-filtered macro stream, India Policy Benchmarks, and RBI MPC calendar.
-- **Startups (`/micro`), Elections (`/elections`), Govt & Policy (`/government`), World Leaders (`/world-leaders`), & AI & ML (`/ai`):**
-  - Mutually exclusive top pillar cards, orthogonal sub-filter chips, and non-duplicative right-rail widgets.
-- **Reports & Editorials (`/research`):**
-  - Mutually exclusive pillars (`Editorials & Commentary`, `Critical World Reports`, `India Official Reports`, `Household & Citizen Impact`) featuring a dedicated 13-report **India Official Reports** directory.
+- **Zero-Duplication Domain Hubs (`/micro`, `/elections`, `/government`, `/world-leaders`, `/warzone`, `/ai`):**
+  - Mutually exclusive top pillar cards, orthogonal sub-filter chips, and non-duplicative right-rail widgets across Startups, Elections, Govt & Policy, World Leaders, War Zone, and AI & ML.
+- **Reports & Editorials (`/research`), Utilities (`/utilities`), & Knowledge Base (`/knowledge`):**
+  - Dedicated 13-report **India Official Reports** directory (`RBI`, `MoSPI/NSO`, `Ministry of Finance`, `NITI Aayog`, `FSI`, `NCRB`), 9 FY 2026-27 financial calculators with direct `?tool=` deep-linking from Investor Academy modules, and searchable 35+ term glossary.
 
 ---
 

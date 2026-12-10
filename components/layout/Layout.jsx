@@ -153,7 +153,7 @@ function LayoutInner({ children, title, desc, cacheRef }) {
         },
       },
         E('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
-          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.21'),
+          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.23'),
           typeof visitorCount === 'number'
             ? E('span', {
                 style: {
