@@ -4,6 +4,7 @@ import useSWR, { SWRConfig, useSWRConfig } from 'swr';
 import Topbar from './Topbar';
 import TickerStrip from './TickerStrip';
 import NavBar from './NavBar';
+import IndiaPopWidget from '../ui/IndiaPopWidget';
 
 const fetcher = url => fetch(url).then(r => r.json());
 const SWR_CACHE_KEY = 'bp-swr-offline-cache-v1';
@@ -29,7 +30,6 @@ function LayoutInner({ children, title, desc, cacheRef }) {
       if (l) setLang(l);
     } catch {}
 
-    // Hydrate cached SWR entries after initial hydration so SSR and client HTML always match
     try {
       const raw = window.localStorage.getItem(SWR_CACHE_KEY);
       if (raw && cacheRef?.current) {
@@ -173,7 +173,8 @@ function LayoutInner({ children, title, desc, cacheRef }) {
                 E('span', { style: { width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' } }),
                 'Visitors: ' + visitorCount.toLocaleString('en-IN')
               )
-            : null
+            : null,
+          E(IndiaPopWidget)
         ),
         E('span', null, 'Not SEBI registered \u00b7 Not financial advice \u00b7 Informational only \u00b7 \u00a9 2026')
       )

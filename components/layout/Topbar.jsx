@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import IndiaPopWidget from '../ui/IndiaPopWidget';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
@@ -312,7 +311,6 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
           )
         : null
     ),
-E(IndiaPopWidget),
 E('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
 E('span', {
 className: 'tb-clock',

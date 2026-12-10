@@ -652,9 +652,7 @@ html.light .ticker-bar {
   }
   .tb-search kbd,
   .tb-clock,
-  .pop-fashion-pill {
-    display: none !important;
-  }
+  .topbar .pop-fashion-pill { display: none !important; }
   .mkt-status {
     padding: 0 8px !important;
     font-size: 0.62rem !important;
@@ -715,9 +713,7 @@ html.light .ticker-bar {
 }
 
 @media (max-width: 960px) {
-  .pop-fashion-pill {
-    display: none !important;
-  }
+  .topbar .pop-fashion-pill { display: none !important; }
   .tb-search {
     flex: 1 1 auto !important;
     min-width: 120px !important;
@@ -740,3 +736,79 @@ html.light .ticker-bar {
     z-index: 999 !important;
   }
 }
+.ticker-bar {
+  background: #090d16 !important;
+}
+html.light .ticker-bar {
+  background: #f1f5f9 !important;
+}
+
+.t-shaded-card.t-card-flat {
+  background: linear-gradient(180deg, #161f30 0%, #111827 100%) !important;
+  border-color: #263248 !important;
+}
+.t-shaded-card.t-card-up {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, #131c2c 100%) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+.t-shaded-card.t-card-dn {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, #131c2c 100%) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+html.light .t-shaded-card.t-card-flat {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+  border-color: #cbd5e1 !important;
+}
+html.light .t-shaded-card.t-card-up {
+  background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%) !important;
+  border-color: #86efac !important;
+}
+html.light .t-shaded-card.t-card-dn {
+  background: linear-gradient(135deg, #fee2e2 0%, #fef2f2 100%) !important;
+  border-color: #fca5a5 !important;
+}/* ── Static Per-Ticker Light-Shaded Palettes (Independent of Price Direction) ── */
+.t-static-card {
+border: 1px solid var(--border2) !important;
+box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+/* Dark Mode Static Shades */
+.t-pal-0 { background: #162033 !important; border-color: #263654 !important; }
+.t-pal-1 { background: #1e1b2e !important; border-color: #332e4d !important; }
+.t-pal-2 { background: #142629 !important; border-color: #213e42 !important; }
+.t-pal-3 { background: #241f18 !important; border-color: #3d3426 !important; }
+.t-pal-4 { background: #15241e !important; border-color: #233c32 !important; }
+.t-pal-5 { background: #231926 !important; border-color: #3b2940 !important; }
+.t-pal-6 { background: #18212b !important; border-color: #2a394a !important; }
+.t-pal-7 { background: #211d24 !important; border-color: #38313d !important; }
+/* Light Mode Static Light-Shaded Pastels */
+html.light .t-pal-0 { background: #eff6ff !important; border-color: #bfdbfe !important; }
+html.light .t-pal-1 { background: #f5f3ff !important; border-color: #ddd6fe !important; }
+html.light .t-pal-2 { background: #ecfeff !important; border-color: #a5f3fc !important; }
+html.light .t-pal-3 { background: #fffbeb !important; border-color: #fde68a !important; }
+html.light .t-pal-4 { background: #ecfdf5 !important; border-color: #a7f3d0 !important; }
+html.light .t-pal-5 { background: #fdf4ff !important; border-color: #f5d0fe !important; }
+html.light .t-pal-6 { background: #f0f9ff !important; border-color: #bae6fd !important; }
+html.light .t-pal-7 { background: #fff1f2 !important; border-color: #fecdd3 !important; }
+.t-static-card {
+  border: 1px solid var(--border2) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+
+.t-pal-0 { background: #162033 !important; border-color: #263654 !important; }
+.t-pal-1 { background: #1e1b2e !important; border-color: #332e4d !important; }
+.t-pal-2 { background: #142629 !important; border-color: #213e42 !important; }
+.t-pal-3 { background: #241f18 !important; border-color: #3d3426 !important; }
+.t-pal-4 { background: #15241e !important; border-color: #233c32 !important; }
+.t-pal-5 { background: #231926 !important; border-color: #3b2940 !important; }
+.t-pal-6 { background: #18212b !important; border-color: #2a394a !important; }
+.t-pal-7 { background: #211d24 !important; border-color: #38313d !important; }
+
+html.light .t-pal-0 { background: #eff6ff !important; border-color: #bfdbfe !important; }
+html.light .t-pal-1 { background: #f5f3ff !important; border-color: #ddd6fe !important; }
+html.light .t-pal-2 { background: #ecfeff !important; border-color: #a5f3fc !important; }
+html.light .t-pal-3 { background: #fffbeb !important; border-color: #fde68a !important; }
+html.light .t-pal-4 { background: #ecfdf5 !important; border-color: #a7f3d0 !important; }
+html.light .t-pal-5 { background: #fdf4ff !important; border-color: #f5d0fe !important; }
+html.light .t-pal-6 { background: #f0f9ff !important; border-color: #bae6fd !important; }
+html.light .t-pal-7 { background: #fff1f2 !important; border-color: #fecdd3 !important; }

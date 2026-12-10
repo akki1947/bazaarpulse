@@ -6,7 +6,10 @@ const MEM_TTL = 10 * 60 * 1000;
 const ECB_HOST = ['api', 'frankfurter', 'app'].join('.');
 const GOLD_HOST = ['api', 'gold-api', 'com'].join('.');
 const KRAKEN_HOST = ['api', 'kraken', 'com'].join('.');
-const YAHOO_HOST = ['query1', 'finance', 'yahoo', 'com'].join('.');
+const YAHOO_HOSTS = [
+  ['query1', 'finance', 'yahoo', 'com'].join('.'),
+  ['query2', 'finance', 'yahoo', 'com'].join('.'),
+];
 const u = (h, p) => 'https://' + h + p;
 
 async function fetchForexFree() {
@@ -14,7 +17,7 @@ async function fetchForexFree() {
   if (!res.ok) throw new Error('ECB ' + res.status);
   const d = await res.json();
   const inr = d?.rates?.INR;
-  if (!inr) return [];
+  if (!inr) return new Array();
   return [
     { name: 'USD/INR', type: 'forex', price: Number(inr.toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' },
     d.rates.EUR ? { name: 'EUR/INR', type: 'forex', price: Number((inr / d.rates.EUR).toFixed(2)), change: 0, changePct: 0, up: true, source: 'ecb-free' } : null,
@@ -50,18 +53,34 @@ async function fetchKrakenCrypto() {
 }
 
 async function fetchYahooChart(item) {
-  const res = await safeFetch(u(YAHOO_HOST, '/v8/finance/chart/' + encodeURIComponent(item.sym) + '?interval=1d&range=2d'), {
-    timeout: 6500,
-  });
-  if (!res.ok) throw new Error('Yahoo ' + res.status);
-  const json = await res.json();
-  const meta = json?.chart?.result?.at(0)?.meta;
-  if (!meta?.regularMarketPrice) throw new Error('No price');
-  const price = meta.regularMarketPrice;
-  const prev = meta.chartPreviousClose || meta.previousClose || price;
-  const change = price - prev;
-  const pct = prev ? (change / prev) * 100 : 0;
-  return { name: item.name, type: item.type, price: Number(price.toFixed(2)), change: Number(change.toFixed(2)), changePct: Number(pct.toFixed(2)), up: change >= 0, source: 'yahoo-free' };
+  let lastErr = new Error('Yahoo unavailable');
+  for (const host of YAHOO_HOSTS) {
+    try {
+      const res = await safeFetch(u(host, '/v8/finance/chart/' + encodeURIComponent(item.sym) + '?interval=1d&range=5d'), {
+        timeout: 6000,
+      });
+      if (!res.ok) {
+        lastErr = new Error('Yahoo ' + res.status);
+        continue;
+      }
+      const json = await res.json();
+      const result = json?.chart?.result?.at(0);
+      const meta = result?.meta;
+      const closes = (result?.indicators?.quote?.at(0)?.close || new Array()).filter(v => typeof v === 'number');
+      const price = meta?.regularMarketPrice || closes.at(-1);
+      if (!price) {
+        lastErr = new Error('No price');
+        continue;
+      }
+      const prev = meta?.previousClose || meta?.chartPreviousClose || (closes.length > 1 ? closes.at(-2) : price);
+      const change = price - prev;
+      const pct = prev ? (change / prev) * 100 : 0;
+      return { name: item.name, type: item.type, price: Number(price.toFixed(2)), change: Number(change.toFixed(2)), changePct: Number(pct.toFixed(2)), up: change >= 0, source: 'yahoo-free' };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
 }
 
 function getSession() {
@@ -75,28 +94,28 @@ function getSession() {
   return 'closed';
 }
 
-async function fetchAllFree(errors = []) {
+async function fetchAllFree(errors = new Array()) {
   const indicesList = [
-    { sym: '^NSEI',      name: 'NIFTY 50',     type: 'index'     },
-    { sym: '^BSESN',     name: 'SENSEX',       type: 'index'     },
-    { sym: '^NSEBANK',   name: 'NIFTY Bank',   type: 'index'     },
-    { sym: '^INDIAVIX',  name: 'India VIX',    type: 'volatility'},
-    { sym: 'INDIAVIX.NS',name: 'India VIX',    type: 'volatility'},
-    { sym: '^CNXIT',     name: 'NIFTY IT',     type: 'index'     },
-    { sym: '^CNXAUTO',   name: 'NIFTY Auto',   type: 'sector'    },
-    { sym: '^CNXPHARMA', name: 'NIFTY Pharma', type: 'sector'    },
-    { sym: '^CNXFMCG',   name: 'NIFTY FMCG',   type: 'sector'    },
-    { sym: '^CNXMETAL',  name: 'NIFTY Metal',  type: 'sector'    },
-    { sym: '^CNXENERGY', name: 'NIFTY Energy', type: 'sector'    },
-    { sym: '^GSPC',      name: 'S&P 500',      type: 'index'     },
-    { sym: '^IXIC',      name: 'NASDAQ',       type: 'index'     },
-    { sym: 'BZ=F',       name: 'Crude Brent',  type: 'commodity' },
+    { sym: '^NSEI',      name: 'NIFTY 50',     type: 'index'      },
+    { sym: '^BSESN',     name: 'SENSEX',       type: 'index'      },
+    { sym: '^DJI',       name: 'Dow Jones',    type: 'index'      },
+    { sym: '^GSPC',      name: 'S&P 500',      type: 'index'      },
+    { sym: '^IXIC',      name: 'NASDAQ',       type: 'index'      },
+    { sym: '^NSEBANK',   name: 'NIFTY Bank',   type: 'index'      },
+    { sym: '^INDIAVIX',  name: 'India VIX',    type: 'volatility' },
+    { sym: '^CNXIT',     name: 'NIFTY IT',     type: 'index'      },
+    { sym: '^CNXAUTO',   name: 'NIFTY Auto',   type: 'sector'     },
+    { sym: '^CNXPHARMA', name: 'NIFTY Pharma', type: 'sector'     },
+    { sym: '^CNXFMCG',   name: 'NIFTY FMCG',   type: 'sector'     },
+    { sym: '^CNXMETAL',  name: 'NIFTY Metal',  type: 'sector'     },
+    { sym: '^CNXENERGY', name: 'NIFTY Energy', type: 'sector'     },
+    { sym: 'BZ=F',       name: 'Crude Brent',  type: 'commodity'  },
   ];
   const [idxRes, forex, metals, crypto] = await Promise.all([
-    pacedMap(indicesList, fetchYahooChart, 3, 180),
-    fetchForexFree().catch(e => { errors.push('forex: ' + e.message); return []; }),
-    fetchMetalsFree().catch(e => { errors.push('metals: ' + e.message); return []; }),
-    fetchKrakenCrypto().catch(e => { errors.push('crypto: ' + e.message); return []; }),
+    pacedMap(indicesList, fetchYahooChart, 4, 150),
+    fetchForexFree().catch(e => { errors.push('forex: ' + e.message); return new Array(); }),
+    fetchMetalsFree().catch(e => { errors.push('metals: ' + e.message); return new Array(); }),
+    fetchKrakenCrypto().catch(e => { errors.push('crypto: ' + e.message); return new Array(); }),
   ]);
   const indices = idxRes.filter((r, i) => {
     if (r.status === 'rejected') errors.push(indicesList.at(i).name + ': ' + r.reason?.message);
@@ -111,7 +130,7 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800');
   const now = Date.now();
-  const errors = [];
+  const errors = new Array();
   if (req.query.refresh === '1' || req.query.debug === '1') {
     const data = await fetchAllFree(errors);
     if (data.quotes.length > 0) memCache = { data, ts: now };
@@ -121,5 +140,5 @@ export default async function handler(req, res) {
   const data = await fetchAllFree(errors);
   if (data.quotes.length > 0) memCache = { data, ts: now };
   const payload = data.quotes.length > 0 ? data : (memCache.data || data);
-  return res.json({ ok: true, cached: false, errors: payload.quotes.length ? [] : errors, ...payload });
+  return res.json({ ok: true, cached: false, errors: payload.quotes.length ? new Array() : errors, ...payload });
 }
