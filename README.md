@@ -1,4 +1,4 @@
-# BazaarPulse v3.23 -- Developer & Maintainer Handbook
+# BazaarPulse v3.24 -- Developer & Maintainer Handbook
 
 Zero-cost live financial, macro, policy, and geopolitical intelligence terminal built for Indian retail investors and traders.
 
@@ -27,6 +27,11 @@ Zero-cost live financial, macro, policy, and geopolitical intelligence terminal 
   - Mutually exclusive top pillar cards, orthogonal sub-filter chips, and non-duplicative right-rail widgets across Startups, Elections, Govt & Policy, World Leaders, War Zone, and AI & ML.
 - **Reports & Editorials (`/research`), Utilities (`/utilities`), & Knowledge Base (`/knowledge`):**
   - Dedicated 13-report **India Official Reports** directory (`RBI`, `MoSPI/NSO`, `Ministry of Finance`, `NITI Aayog`, `FSI`, `NCRB`), 9 FY 2026-27 financial calculators with direct `?tool=` deep-linking from Investor Academy modules, and searchable 35+ term glossary.
+
+---
+
+- **Privacy-Safe Visitor Telemetry & Email Digest (/api/visitors, /api/visitor-digest, ercel.json):**
+  - Tracks daily, 7-day rolling, and monthly unique visitors (salted SHA-256 hash, zero raw IP storage), pageviews, countries, cities, and browsers via Upstash Redis, with automated daily/weekly/monthly HTML reports via Resend.
 
 ---
 
