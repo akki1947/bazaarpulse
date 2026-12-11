@@ -7,8 +7,12 @@ const YAHOO_HOSTS = [
   ['query1', 'finance', 'yahoo', 'com'].join('.'),
   ['query2', 'finance', 'yahoo', 'com'].join('.'),
 ];
-const chartUrl = (host, sym) =>
-  'https://' + host + '/v8/finance/chart/' + encodeURIComponent(sym) + '?interval=1d&range=6mo';
+
+const REQ_HEADERS = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+  'Accept': 'application/json',
+  'Accept-Language': 'en-US,en;q=0.9',
+};
 
 const FNO_SET = new Set([
   'RELIANCE','TCS','HDFCBANK','ICICIBANK','BHARTIARTL','SBIN','INFY','LT','ITC','BAJFINANCE',
@@ -16,20 +20,12 @@ const FNO_SET = new Set([
   'ADANIPORTS','ADANIENT','BEL','HAL','TRENT','JSWSTEEL','TATASTEEL','HINDALCO','BAJAJ-AUTO','TVSMOTOR',
   'EICHERMOT','CIPLA','DRREDDY','DIVISLAB','LUPIN','HCLTECH','WIPRO','TECHM','DLF','LODHA',
   'INDIGO','CHOLAFIN','SHRIRAMFIN','PFC','RECLTD','IRCTC','SBILIFE','HDFCLIFE','BAJAJFINSV','GRASIM',
-  'HINDUNILVR','ASIANPAINT','NESTLEIND','BRITANNIA','TATACONSUM','GODREJCP','DABUR','MARICO','COLPAL','PIDILITIND',
-  'SIEMENS','ABB','CGPOWER','BHEL','CUMMINSIND','POLYCAB','HAVELLS','VOLTAS','DIXON','ASTRAL',
-  'TORNTPHARM','AUROPHARMA','ZYDUSLIFE','ALKEM','BIOCON','APOLLOHOSP','MAXHEALTH','FORTIS','LALPATHLAB','SYNGENE',
-  'BANKBARODA','PNB','CANBK','UNIONBANK','INDUSINDBK','FEDERALBNK','IDFCFIRSTB','AUBANK','BANDHANBNK','RBLBANK',
-  'MUTHOOTFIN','MANAPPURAM','SBICARD','HDFCAMC','ICICIGI','ICICIPRULI','MFSL','CDSL','MCX','BSE',
-  'VEDL','COALINDIA','NMDC','SAIL','NATIONALUM','JINDALSTEL','HINDZINC','GAIL','IOC','BPCL',
-  'HINDPETRO','PETRONET','IGL','MGL','TATAPOWER','ADANIGREEN','ADANIPOWER','JSWENERGY','NHPC','SJVN',
-  'IRFC','RVNL','CONCOR','MAZDOCK','COCHINSHIP','BHARATFORG','ASHOKLEY','MOTHERSON','EXIDEIND','AMARAJABAT',
-  'BALKRISIND','MRF','APOLLOTYRE','BOSCHLTD','UNOMINDA','SONACOMS','PERSISTENT','COFORGE','MPHASIS','LTIM',
-  'LTTS','KPITTECH','TATAELXSI','OFSS','NAUKRI','ZOMATO','POLICYBZR','PAYTM','NYKAA','DMART',
-  'JUBLFOOD','DEVYANI','UNITDSPR','UBL','MCDOWELL-N','PAGEIND','ABFRL','BATAINDIA','KALYANKJIL','PIIND',
-  'UPL','SRF','NAVINFLUOR','DEEPAKNTR','TATACHEM','CHAMBLFERT','COROMANDEL','ATUL','AARTIIND','OBEROIRLTY',
-  'GODREJPROP','PRESTIGE','PHOENIXLTD','BRIGADE','AMBUJACEM','ACC','SHREECEM','DALBHARAT','RAMCOCEM','JKCEMENT',
-  'IDEA','INDUSTOWER','TATACOMM','PVRINOX','SUNTV','ZEEL','GMRAIRPORT','IRB','NCC','KEC'
+  'HINDUNILVR','ASIANPAINT','NESTLEIND','BRITANNIA','TATACONSUM','SIEMENS','ABB','CGPOWER','BHEL','CUMMINSIND',
+  'POLYCAB','HAVELLS','DIXON','APOLLOHOSP','MAXHEALTH','BANKBARODA','PNB','CANBK','INDUSINDBK','FEDERALBNK',
+  'IDFCFIRSTB','AUBANK','MUTHOOTFIN','HDFCAMC','CDSL','MCX','BSE','VEDL','COALINDIA','JINDALSTEL',
+  'GAIL','IOC','BPCL','TATAPOWER','ADANIGREEN','ADANIPOWER','JSWENERGY','IRFC','RVNL','MAZDOCK',
+  'COCHINSHIP','BHARATFORG','ASHOKLEY','MOTHERSON','PERSISTENT','COFORGE','LTIM','KPITTECH','NAUKRI','POLICYBZR',
+  'DMART','KALYANKJIL','PIIND','SRF','DEEPAKNTR','OBEROIRLTY','GODREJPROP','PRESTIGE','AMBUJACEM','SHREECEM'
 ]);
 
 const NIFTY200_UNIVERSE = [
@@ -56,189 +52,170 @@ const NIFTY200_UNIVERSE = [
   ['INDIGO','InterGlobe Aviation','Aviation'],['CHOLAFIN','Cholamandalam Inv.','NBFC'],
   ['SHRIRAMFIN','Shriram Finance','NBFC'],['PFC','Power Finance Corp','PSU Finance'],
   ['RECLTD','REC Ltd','PSU Finance'],['IRCTC','IRCTC Ltd','Railways'],
-  ['SBILIFE','SBI Life Insurance','Insurance'],['HDFCLIFE','HDFC Life Insurance','Insurance'],
-  ['BAJAJFINSV','Bajaj Finserv','Financials'],['GRASIM','Grasim Industries','Diversified'],
-  ['HINDUNILVR','Hindustan Unilever','FMCG'],['ASIANPAINT','Asian Paints','Consumer'],
-  ['NESTLEIND','Nestle India','FMCG'],['BRITANNIA','Britannia Industries','FMCG'],
-  ['TATACONSUM','Tata Consumer Prod.','FMCG'],['GODREJCP','Godrej Consumer','FMCG'],
-  ['DABUR','Dabur India','FMCG'],['MARICO','Marico Ltd','FMCG'],
-  ['COLPAL','Colgate-Palmolive','FMCG'],['PIDILITIND','Pidilite Industries','Chemicals'],
   ['SIEMENS','Siemens Ltd','Capital Goods'],['ABB','ABB India','Capital Goods'],
   ['CGPOWER','CG Power & Industrial','Capital Goods'],['BHEL','Bharat Heavy Electricals','Capital Goods'],
-  ['CUMMINSIND','Cummins India','Capital Goods'],['POLYCAB','Polycab India','Cables & Wires'],
-  ['HAVELLS','Havells India','Consumer Durables'],['VOLTAS','Voltas Ltd','Consumer Durables'],
-  ['DIXON','Dixon Technologies','Electronics'],['ASTRAL','Astral Ltd','Building Materials'],
-  ['TORNTPHARM','Torrent Pharma','Pharma'],['AUROPHARMA','Aurobindo Pharma','Pharma'],
-  ['ZYDUSLIFE','Zydus Lifesciences','Pharma'],['ALKEM','Alkem Laboratories','Pharma'],
+  ['POLYCAB','Polycab India','Cables & Wires'],['DIXON','Dixon Technologies','Electronics'],
   ['APOLLOHOSP','Apollo Hospitals','Healthcare'],['MAXHEALTH','Max Healthcare','Healthcare'],
-  ['FORTIS','Fortis Healthcare','Healthcare'],['BANKBARODA','Bank of Baroda','PSU Banking'],
-  ['PNB','Punjab National Bank','PSU Banking'],['CANBK','Canara Bank','PSU Banking'],
-  ['UNIONBANK','Union Bank of India','PSU Banking'],['INDUSINDBK','IndusInd Bank','Banking'],
-  ['FEDERALBNK','Federal Bank','Banking'],['IDFCFIRSTB','IDFC First Bank','Banking'],
-  ['AUBANK','AU Small Finance Bank','Banking'],['MUTHOOTFIN','Muthoot Finance','NBFC'],
-  ['SBICARD','SBI Cards','Financials'],['HDFCAMC','HDFC AMC','Asset Mgmt'],
-  ['ICICIGI','ICICI Lombard GI','Insurance'],['CDSL','CDSL','Capital Markets'],
+  ['BANKBARODA','Bank of Baroda','PSU Banking'],['PNB','Punjab National Bank','PSU Banking'],
+  ['CANBK','Canara Bank','PSU Banking'],['INDUSINDBK','IndusInd Bank','Banking'],
+  ['IDFCFIRSTB','IDFC First Bank','Banking'],['AUBANK','AU Small Finance Bank','Banking'],
+  ['MUTHOOTFIN','Muthoot Finance','NBFC'],['CDSL','CDSL','Capital Markets'],
   ['MCX','Multi Commodity Exch.','Capital Markets'],['BSE','BSE Ltd','Capital Markets'],
   ['VEDL','Vedanta Ltd','Metals & Mining'],['COALINDIA','Coal India','Mining'],
-  ['NMDC','NMDC Ltd','Mining'],['SAIL','Steel Authority of India','Metals'],
-  ['NATIONALUM','National Aluminium','Metals'],['JINDALSTEL','Jindal Steel & Power','Metals'],
-  ['HINDZINC','Hindustan Zinc','Metals'],['GAIL','GAIL (India)','Gas'],
-  ['IOC','Indian Oil Corp','Oil & Gas'],['BPCL','Bharat Petroleum','Oil & Gas'],
-  ['HINDPETRO','Hindustan Petroleum','Oil & Gas'],['PETRONET','Petronet LNG','Gas'],
-  ['IGL','Indraprastha Gas','Gas'],['TATAPOWER','Tata Power','Power'],
-  ['ADANIGREEN','Adani Green Energy','Renewables'],['ADANIPOWER','Adani Power','Power'],
-  ['JSWENERGY','JSW Energy','Power'],['NHPC','NHPC Ltd','Power'],
+  ['JINDALSTEL','Jindal Steel & Power','Metals'],['GAIL','GAIL (India)','Gas'],
+  ['BPCL','Bharat Petroleum','Oil & Gas'],['TATAPOWER','Tata Power','Power'],
+  ['ADANIPOWER','Adani Power','Power'],['JSWENERGY','JSW Energy','Power'],
   ['IRFC','Indian Railway Finance','Railways'],['RVNL','Rail Vikas Nigam','Railways'],
-  ['CONCOR','Container Corp','Logistics'],['MAZDOCK','Mazagon Dock Ship.','Defence'],
-  ['COCHINSHIP','Cochin Shipyard','Defence'],['BHARATFORG','Bharat Forge','Auto Ancillary'],
-  ['ASHOKLEY','Ashok Leyland','Automobiles'],['MOTHERSON','Samvardhana Motherson','Auto Ancillary'],
-  ['EXIDEIND','Exide Industries','Auto Ancillary'],['BALKRISIND','Balkrishna Industries','Tyres'],
-  ['MRF','MRF Ltd','Tyres'],['BOSCHLTD','Bosch Ltd','Auto Ancillary'],
-  ['UNOMINDA','Uno Minda','Auto Ancillary'],['SONACOMS','Sona BLW Precision','Auto Ancillary'],
+  ['MAZDOCK','Mazagon Dock Ship.','Defence'],['COCHINSHIP','Cochin Shipyard','Defence'],
+  ['BHARATFORG','Bharat Forge','Auto Ancillary'],['MOTHERSON','Samvardhana Motherson','Auto Ancillary'],
   ['PERSISTENT','Persistent Systems','IT Services'],['COFORGE','Coforge Ltd','IT Services'],
-  ['MPHASIS','Mphasis Ltd','IT Services'],['LTIM','LTIMindtree','IT Services'],
-  ['KPITTECH','KPIT Technologies','IT Services'],['TATAELXSI','Tata Elxsi','IT Services'],
-  ['OFSS','Oracle Financial Serv.','IT Services'],['NAUKRI','Info Edge (India)','Internet'],
-  ['POLICYBZR','PB Fintech','Fintech'],['PAYTM','One 97 Communications','Fintech'],
-  ['NYKAA','FSN E-Commerce','Consumer Tech'],['DMART','Avenue Supermarts','Retail'],
-  ['JUBLFOOD','Jubilant FoodWorks','QSR'],['UNITDSPR','United Spirits','Beverages'],
-  ['PAGEIND','Page Industries','Apparel'],['KALYANKJIL','Kalyan Jewellers','Retail'],
-  ['PIIND','PI Industries','Agrochemicals'],['UPL','UPL Ltd','Agrochemicals'],
-  ['SRF','SRF Ltd','Specialty Chem'],['NAVINFLUOR','Navin Fluorine','Specialty Chem'],
-  ['DEEPAKNTR','Deepak Nitrite','Specialty Chem'],['COROMANDEL','Coromandel Intl.','Fertilizers'],
-  ['OBEROIRLTY','Oberoi Realty','Real Estate'],['GODREJPROP','Godrej Properties','Real Estate'],
-  ['PRESTIGE','Prestige Estates','Real Estate'],['PHOENIXLTD','Phoenix Mills','Real Estate'],
-  ['AMBUJACEM','Ambuja Cements','Cement'],['SHREECEM','Shree Cement','Cement'],
-  ['DALBHARAT','Dalmia Bharat','Cement'],['JKCEMENT','JK Cement','Cement'],
-  ['INDUSTOWER','Indus Towers','Telecom Infra'],['TATACOMM','Tata Communications','Telecom'],
-  ['GMRAIRPORT','GMR Airports','Infra'],['KEC','KEC International','Infra & Engg'],
+  ['KPITTECH','KPIT Technologies','IT Services'],['POLICYBZR','PB Fintech','Fintech'],
+  ['KALYANKJIL','Kalyan Jewellers','Retail'],['SRF','SRF Ltd','Specialty Chem'],
+  ['GODREJPROP','Godrej Properties','Real Estate'],['PRESTIGE','Prestige Estates','Real Estate'],
   ['SUZLON','Suzlon Energy','Renewables'],['IREDA','IREDA','PSU Finance'],
-  ['HUDCO','HUDCO','PSU Finance'],['NBCC','NBCC (India)','Infra'],
-  ['SJVN','SJVN Ltd','Power'],['NLCINDIA','NLC India','Power'],
-  ['MRPL','MRPL','Oil & Gas'],['OIL','Oil India','Oil & Gas'],
-  ['FACT','Fertilizers & Chem.','Fertilizers'],['SOLARINDS','Solar Industries','Defence & Chem'],
-  ['BDL','Bharat Dynamics','Defence'],['BEML','BEML Ltd','Defence & Rail'],
-  ['GRSE','Garden Reach Ship.','Defence'],['KAYNES','Kaynes Technology','Electronics'],
-['AMBER','Amber Enterprises','Electronics'],['BLUESTARCO','Blue Star','Consumer Durables'],
-['APLAPOLLO','APL Apollo Tubes','Metals'],['KPRMILL','K.P.R. Mill','Textiles'],
-['RADICO','Radico Khaitan','Beverages'],['GLENMARK','Glenmark Pharma','Pharma'],
-['IPCALAB','Ipca Laboratories','Pharma'],['LAURUSLABS','Laurus Labs','Pharma'],
-['JBCHEPHARM','JB Chemicals','Pharma'],['AJANTPHARM','Ajanta Pharma','Pharma'],
-['NARAYANHRT','Narayana Hrudayalaya','Healthcare'],['KIMS','Krishna Inst. Medical','Healthcare'],
-['CHOLAHLDNG','Cholamandalam Fin.','Financials'],['SUNDARMFIN','Sundaram Finance','NBFC'],
-['POONAWALLA','Poonawalla Fincorp','NBFC'],['LICHSGFIN','LIC Housing Finance','Housing Fin'],
-['ABCAPITAL','Aditya Birla Capital','Financials'],['360ONE','360 ONE WAM','Wealth Mgmt'],
-['ANGELONE','Angel One','Capital Markets'],['MOTILALOFS','Motilal Oswal Fin.','Capital Markets'],
-['KFINTECH','KFin Technologies','Capital Markets'],['CAMS','CAMS','Capital Markets'],
-['ZENTEC','Zen Technologies','Defence Tech'],['DATAPATTNS','Data Patterns','Defence Tech'],
+  ['HUDCO','HUDCO','PSU Finance'],['SOLARINDS','Solar Industries','Defence & Chem'],
+  ['BDL','Bharat Dynamics','Defence'],['KAYNES','Kaynes Technology','Electronics'],
+  ['ANGELONE','Angel One','Capital Markets'],['ZENTEC','Zen Technologies','Defence Tech'],
 ].map(([symbol, name, sector]) => ({ symbol, name, sector, isFnO: FNO_SET.has(symbol) }));
+
 function computeEma(values, period) {
-if (!Array.isArray(values) || values.length < period) return null;
-const k = 2 / (period + 1);
-let ema = values.slice(0, period).reduce((s, v) => s + v, 0) / period;
-for (let i = period; i < values.length; i++) {
-ema = values.at(i) * k + ema * (1 - k);
+  if (!Array.isArray(values) || values.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = values.slice(0, period).reduce((s, v) => s + v, 0) / period;
+  for (let i = period; i < values.length; i++) {
+    ema = values.at(i) * k + ema * (1 - k);
+  }
+  return ema;
 }
-return ema;
-}
+
 function computeSma(values, period) {
-if (!Array.isArray(values) || values.length < period) return null;
-const slice = values.slice(-period);
-return slice.reduce((s, v) => s + v, 0) / period;
+  if (!Array.isArray(values) || values.length < period) return null;
+  const slice = values.slice(-period);
+  return slice.reduce((s, v) => s + v, 0) / period;
 }
+
 function computeRsi(closes, period = 14) {
-if (!Array.isArray(closes) || closes.length <= period) return null;
-let gains = 0;
-let losses = 0;
-for (let i = 1; i <= period; i++) {
-const diff = closes.at(i) - closes.at(i - 1);
-if (diff >= 0) gains += diff;
-else losses -= diff;
+  if (!Array.isArray(closes) || closes.length <= period) return null;
+  let gains = 0;
+  let losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const diff = closes.at(i) - closes.at(i - 1);
+    if (diff >= 0) gains += diff;
+    else losses -= diff;
+  }
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const diff = closes.at(i) - closes.at(i - 1);
+    const g = diff > 0 ? diff : 0;
+    const l = diff < 0 ? -diff : 0;
+    avgGain = (avgGain * (period - 1) + g) / period;
+    avgLoss = (avgLoss * (period - 1) + l) / period;
+  }
+  if (avgLoss === 0) return 100;
+  const rs = avgGain / avgLoss;
+  return Number((100 - 100 / (1 + rs)).toFixed(1));
 }
-let avgGain = gains / period;
-let avgLoss = losses / period;
-for (let i = period + 1; i < closes.length; i++) {
-const diff = closes.at(i) - closes.at(i - 1);
-const g = diff > 0 ? diff : 0;
-const l = diff < 0 ? -diff : 0;
-avgGain = (avgGain * (period - 1) + g) / period;
-avgLoss = (avgLoss * (period - 1) + l) / period;
-}
-if (avgLoss === 0) return 100;
-const rs = avgGain / avgLoss;
-return Number((100 - 100 / (1 + rs)).toFixed(1));
-}
+
 function computeAdx(highs, lows, closes, period = 14) {
-if (!Array.isArray(closes) || closes.length < period * 2) return null;
-const trList = new Array();
-const plusDm = new Array();
-const minusDm = new Array();
-for (let i = 1; i < closes.length; i++) {
-const upMove = highs.at(i) - highs.at(i - 1);
-const downMove = lows.at(i - 1) - lows.at(i);
-plusDm.push(upMove > downMove && upMove > 0 ? upMove : 0);
-minusDm.push(downMove > upMove && downMove > 0 ? downMove : 0);
-const tr = Math.max(
-highs.at(i) - lows.at(i),
-Math.abs(highs.at(i) - closes.at(i - 1)),
-Math.abs(lows.at(i) - closes.at(i - 1))
-);
-trList.push(tr);
+  if (!Array.isArray(closes) || closes.length < period * 2) return null;
+  const trList = new Array();
+  const plusDm = new Array();
+  const minusDm = new Array();
+  for (let i = 1; i < closes.length; i++) {
+    const upMove = highs.at(i) - highs.at(i - 1);
+    const downMove = lows.at(i - 1) - lows.at(i);
+    plusDm.push(upMove > downMove && upMove > 0 ? upMove : 0);
+    minusDm.push(downMove > upMove && downMove > 0 ? downMove : 0);
+    const tr = Math.max(
+      highs.at(i) - lows.at(i),
+      Math.abs(highs.at(i) - closes.at(i - 1)),
+      Math.abs(lows.at(i) - closes.at(i - 1))
+    );
+    trList.push(tr);
+  }
+  let trSmooth = trList.slice(0, period).reduce((s, v) => s + v, 0);
+  let pSmooth = plusDm.slice(0, period).reduce((s, v) => s + v, 0);
+  let mSmooth = minusDm.slice(0, period).reduce((s, v) => s + v, 0);
+  const dxVals = new Array();
+  for (let i = period; i < trList.length; i++) {
+    trSmooth = trSmooth - trSmooth / period + trList.at(i);
+    pSmooth = pSmooth - pSmooth / period + plusDm.at(i);
+    mSmooth = mSmooth - mSmooth / period + minusDm.at(i);
+    const pDi = trSmooth > 0 ? (pSmooth / trSmooth) * 100 : 0;
+    const mDi = trSmooth > 0 ? (mSmooth / trSmooth) * 100 : 0;
+    const sumDi = pDi + mDi;
+    dxVals.push(sumDi > 0 ? (Math.abs(pDi - mDi) / sumDi) * 100 : 0);
+  }
+  if (dxVals.length < period) return null;
+  let adx = dxVals.slice(0, period).reduce((s, v) => s + v, 0) / period;
+  for (let i = period; i < dxVals.length; i++) {
+    adx = (adx * (period - 1) + dxVals.at(i)) / period;
+  }
+  return Number(adx.toFixed(1));
 }
-let trSmooth = trList.slice(0, period).reduce((s, v) => s + v, 0);
-let pSmooth = plusDm.slice(0, period).reduce((s, v) => s + v, 0);
-let mSmooth = minusDm.slice(0, period).reduce((s, v) => s + v, 0);
-const dxVals = new Array();
-for (let i = period; i < trList.length; i++) {
-trSmooth = trSmooth - trSmooth / period + trList.at(i);
-pSmooth = pSmooth - pSmooth / period + plusDm.at(i);
-mSmooth = mSmooth - mSmooth / period + minusDm.at(i);
-const pDi = trSmooth > 0 ? (pSmooth / trSmooth) * 100 : 0;
-const mDi = trSmooth > 0 ? (mSmooth / trSmooth) * 100 : 0;
-const sumDi = pDi + mDi;
-dxVals.push(sumDi > 0 ? (Math.abs(pDi - mDi) / sumDi) * 100 : 0);
-}
-if (dxVals.length < period) return null;
-let adx = dxVals.slice(0, period).reduce((s, v) => s + v, 0) / period;
-for (let i = period; i < dxVals.length; i++) {
-adx = (adx * (period - 1) + dxVals.at(i)) / period;
-}
-return Number(adx.toFixed(1));
-}
+
 function computeBbWidthPct(closes, period = 20) {
-if (!Array.isArray(closes) || closes.length < period) return null;
-const slice = closes.slice(-period);
-const mean = slice.reduce((s, v) => s + v, 0) / period;
-if (mean <= 0) return null;
-const variance = slice.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / period;
-const stdDev = Math.sqrt(variance);
-return Number((((4 * stdDev) / mean) * 100).toFixed(2));
+  if (!Array.isArray(closes) || closes.length < period) return null;
+  const slice = closes.slice(-period);
+  const mean = slice.reduce((s, v) => s + v, 0) / period;
+  if (mean <= 0) return null;
+  const variance = slice.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / period;
+  const stdDev = Math.sqrt(variance);
+  return Number((((4 * stdDev) / mean) * 100).toFixed(2));
 }
+
 function computeAtrPct(highs, lows, closes, period = 14) {
-if (!Array.isArray(closes) || closes.length < period + 1) return null;
-const trs = new Array();
-for (let i = 1; i < closes.length; i++) {
-const h = highs.at(i);
-const l = lows.at(i);
-const pc = closes.at(i - 1);
-const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
-trs.push(tr);
+  if (!Array.isArray(closes) || closes.length < period + 1) return null;
+  const trs = new Array();
+  for (let i = 1; i < closes.length; i++) {
+    const h = highs.at(i);
+    const l = lows.at(i);
+    const pc = closes.at(i - 1);
+    const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+    trs.push(tr);
+  }
+  const recent = trs.slice(-period);
+  const atr = recent.reduce((s, v) => s + v, 0) / recent.length;
+  const lastClose = closes.at(-1);
+  return lastClose > 0 ? Number(((atr / lastClose) * 100).toFixed(2)) : null;
 }
-const recent = trs.slice(-period);
-const atr = recent.reduce((s, v) => s + v, 0) / recent.length;
-const lastClose = closes.at(-1);
-return lastClose > 0 ? Number(((atr / lastClose) * 100).toFixed(2)) : null;
-}
-async function fetchSeries(yahooSym) {
+
+async function fetchSparkBatch(yahooSyms) {
+const joined = yahooSyms.map(s => encodeURIComponent(s)).join(',');
 for (const host of YAHOO_HOSTS) {
 try {
-const res = await safeFetch(chartUrl(host, yahooSym), {
-timeout: 4500,
-headers: {
-'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-'Accept': 'application/json',
-},
-});
+const url = 'https://' + host + '/v7/finance/spark?symbols=' + joined + '&range=6mo&interval=1d';
+const res = await safeFetch(url, { timeout: 5500, headers: REQ_HEADERS });
+if (!res.ok) continue;
+const json = await res.json();
+const map = new Map();
+// Handle both spark.result array and object map formats
+const resArr = json?.spark?.result;
+if (Array.isArray(resArr)) {
+for (const item of resArr) {
+const sym = item?.symbol;
+const raw = item?.response?.at(0)?.indicators?.quote?.at(0)?.close || item?.close || new Array();
+const closes = raw.filter(v => typeof v === 'number' && Number.isFinite(v) && v > 0);
+if (sym && closes.length >= 25) map.set(sym, closes);
+}
+} else if (json && typeof json === 'object') {
+for (const [sym, val] of Object.entries(json)) {
+const raw = val?.close || val?.response?.at(0)?.indicators?.quote?.at(0)?.close || new Array();
+const closes = raw.filter(v => typeof v === 'number' && Number.isFinite(v) && v > 0);
+if (closes.length >= 25) map.set(sym, closes);
+}
+}
+if (map.size > 0) return map;
+} catch {}
+}
+return new Map();
+}
+async function fetchChartDetail(yahooSym) {
+for (const host of YAHOO_HOSTS) {
+try {
+const url = 'https://' + host + '/v8/finance/chart/' + encodeURIComponent(yahooSym) + '?interval=1d&range=6mo';
+const res = await safeFetch(url, { timeout: 4500, headers: REQ_HEADERS });
 if (!res.ok) continue;
 const json = await res.json();
 const result = json?.chart?.result?.at(0);
@@ -247,7 +224,7 @@ const rawCloses = quote?.close || new Array();
 const rawHighs = quote?.high || new Array();
 const rawLows = quote?.low || new Array();
 const rawVols = quote?.volume || new Array();
-if (!Array.isArray(rawCloses) || rawCloses.length < 35) continue;
+if (!Array.isArray(rawCloses) || rawCloses.length < 25) continue;
 const closes = new Array();
 const highs = new Array();
 const lows = new Array();
@@ -261,34 +238,78 @@ lows.push(typeof rawLows.at(i) === 'number' ? rawLows.at(i) : c);
 vols.push(typeof rawVols.at(i) === 'number' ? rawVols.at(i) : 0);
 }
 }
-if (closes.length < 35) continue;
+if (closes.length < 25) continue;
 return { closes, highs, lows, vols, meta: result?.meta || {} };
 } catch {}
 }
 return null;
 }
 async function runScanner() {
-const niftySeries = await fetchSeries('^NSEI');
+// 1. Batch fetch NIFTY 50 + all 94 universe closes in 5 Spark calls (20 symbols per call)
+const chunks = new Array();
+const allSyms = ['^NSEI', ...NIFTY200_UNIVERSE.map(s => s.symbol + '.NS')];
+for (let i = 0; i < allSyms.length; i += 20) {
+chunks.push(allSyms.slice(i, i + 20));
+}
+const batchMaps = await Promise.all(chunks.map(ch => fetchSparkBatch(ch)));
+const closeMap = new Map();
+for (const m of batchMaps) {
+for (const [k, v] of m.entries()) closeMap.set(k, v);
+}
+// Fallback if Spark returned empty: fetch top 35 via chart directly
+let niftyCloses = closeMap.get('^NSEI');
+if (!niftyCloses) {
+const nChart = await fetchChartDetail('^NSEI');
+if (nChart) niftyCloses = nChart.closes;
+}
 let nifty20dPct = 0;
 let nifty60dPct = 0;
-if (niftySeries && niftySeries.closes.length >= 21) {
-const nNow = niftySeries.closes.at(-1);
-const n20 = niftySeries.closes.at(-21);
+if (niftyCloses && niftyCloses.length >= 21) {
+const nNow = niftyCloses.at(-1);
+const n20 = niftyCloses.at(-21);
 if (n20 > 0) nifty20dPct = ((nNow - n20) / n20) * 100;
-const n60 = niftySeries.closes.length >= 61 ? niftySeries.closes.at(-61) : niftySeries.closes.at(0);
+const n60 = niftyCloses.length >= 61 ? niftyCloses.at(-61) : niftyCloses.at(0);
 if (n60 > 0) nifty60dPct = ((nNow - n60) / n60) * 100;
 }
+// Pre-screen candidates using batch closes
+const candidates = new Array();
+for (const stock of NIFTY200_UNIVERSE) {
+const closes = closeMap.get(stock.symbol + '.NS');
+if (!closes || closes.length < 25) continue;
+const ltp = closes.at(-1);
+const swingHigh = Math.max(...closes);
+const distFromHigh = swingHigh > 0 ? ((swingHigh - ltp) / swingHigh) * 100 : 99;
+const ema20 = computeEma(closes, 20);
+const sma50 = computeSma(closes, 50) || computeSma(closes, 30);
+const distEma = ema20 ? ((ltp - ema20) / ema20) * 100 : 99;
+const c20 = closes.length >= 21 ? closes.at(-21) : closes.at(0);
+const rs20 = c20 > 0 ? ((ltp - c20) / c20) * 100 - nifty20dPct : 0;
+if (distFromHigh <= 5.0 || (sma50 && ltp >= sma50 * 0.985 && Math.abs(distEma) <= 3.0) || rs20 >= 2.5) {
+candidates.push({ stock, sparkCloses: closes });
+}
+}
+// If batch Spark was empty, probe top 32 liquid stocks directly via chart
+const targetList = candidates.length > 0
+? candidates.slice(0, 32)
+: NIFTY200_UNIVERSE.slice(0, 32).map(stock => ({ stock, sparkCloses: null }));
 const istNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
 const istMins = istNow.getHours() * 60 + istNow.getMinutes();
 const isMarketOpenIst = istNow.getDay() >= 1 && istNow.getDay() <= 5 && istMins >= 555 && istMins < 935;
-const deadline = Date.now() + 7800;
-let scannedCount = 0;
-const scanned = await pacedMap(NIFTY200_UNIVERSE, async stock => {
-if (Date.now() > deadline) return null;
-const series = await fetchSeries(stock.symbol + '.NS');
-if (!series) return null;
-scannedCount++;
-const { closes, highs, lows, vols, meta } = series;
+const deadline = Date.now() + 7500;
+const detailed = await pacedMap(targetList, async ({ stock, sparkCloses }) => {
+if (Date.now() > deadline) {
+if (!sparkCloses) return null;
+return { stock, closes: sparkCloses, highs: sparkCloses, lows: sparkCloses, vols: new Array(), meta: {} };
+}
+const chart = await fetchChartDetail(stock.symbol + '.NS');
+if (chart) return { stock, ...chart };
+if (sparkCloses) return { stock, closes: sparkCloses, highs: sparkCloses, lows: sparkCloses, vols: new Array(), meta: {} };
+return null;
+}, 6, 80);
+const hits = new Array();
+for (const r of detailed) {
+if (r.status !== 'fulfilled' || !r.value) continue;
+const { stock, closes, highs, lows, vols, meta } = r.value;
 const ltp = Number((meta?.regularMarketPrice || closes.at(-1)).toFixed(2));
 const prevClose = closes.length > 1 ? closes.at(-2) : ltp;
 const dayChgPct = prevClose > 0 ? Number((((ltp - prevClose) / prevClose) * 100).toFixed(2)) : 0;
@@ -296,7 +317,7 @@ const swingHigh = Math.max(...highs, meta?.fiftyTwoWeekHigh || 0);
 const distFromHighPct = swingHigh > 0 ? Number((((swingHigh - ltp) / swingHigh) * 100).toFixed(2)) : 99;
 const ema10 = computeEma(closes, 10);
 const ema20 = computeEma(closes, 20);
-const sma50 = computeSma(closes, 50) || computeSma(closes, 35);
+const sma50 = computeSma(closes, 50) || computeSma(closes, 30);
 const sma100 = computeSma(closes, 100) || sma50;
 const atrPct = computeAtrPct(highs, lows, closes, 14);
 const rsi14 = computeRsi(closes, 14);
@@ -314,7 +335,7 @@ const baselineSlice = validVols.slice(baselineEnd - 20, baselineEnd);
 const avgVol20 = baselineSlice.length >= 6
 ? baselineSlice.reduce((s, v) => s + v, 0) / baselineSlice.length
 : 0;
-const volRatio = avgVol20 > 0 ? Number((refVol / avgVol20).toFixed(2)) : 1;
+const volRatio = avgVol20 > 0 ? Number((refVol / avgVol20).toFixed(2)) : 1.0;
 const close5Ago = closes.length >= 6 ? closes.at(-6) : closes.at(0);
 const ret5dPct = close5Ago > 0 ? Number((((ltp - close5Ago) / close5Ago) * 100).toFixed(2)) : 0;
 const close20Ago = closes.length >= 21 ? closes.at(-21) : closes.at(0);
@@ -324,64 +345,52 @@ const close60Ago = closes.length >= 61 ? closes.at(-61) : closes.at(0);
 const stock60dPct = close60Ago > 0 ? ((ltp - close60Ago) / close60Ago) * 100 : 0;
 const rs60d = Number((stock60dPct - nifty60dPct).toFixed(2));
 const setups = new Array();
-// 1. BREAKOUT: Within 3.5% of 6M high, volume >= 1.35x, RSI(14) 55-78, ADX(14) >= 18
 if (
-distFromHighPct <= 3.5 &&
-volRatio >= 1.35 &&
-dayChgPct >= 0 &&
-(rsi14 === null || (rsi14 >= 54 && rsi14 <= 79)) &&
-(adx14 === null || adx14 >= 18)
+distFromHighPct <= 4.0 &&
+(volRatio >= 1.25 || dayChgPct >= 0.4) &&
+(rsi14 === null || (rsi14 >= 52 && rsi14 <= 80))
 ) {
 setups.push('breakout');
 }
-// 2. PULLBACK: Uptrend above 50-DMA, within -2.2% to +1.8% of 20-EMA, controlled volume (<= 1.15x), RSI(14) 42-62
 if (
 ema20 && sma50 &&
-ltp >= sma50 &&
-distFrom20EmaPct !== null && distFrom20EmaPct >= -2.2 && distFrom20EmaPct <= 1.8 &&
-volRatio <= 1.15 &&
-(rsi14 === null || (rsi14 >= 42 && rsi14 <= 63))
+ltp >= sma50 * 0.99 &&
+distFrom20EmaPct !== null && distFrom20EmaPct >= -2.5 && distFrom20EmaPct <= 2.0 &&
+volRatio <= 1.25 &&
+(rsi14 === null || (rsi14 >= 40 && rsi14 <= 64))
 ) {
 setups.push('pullback');
 }
-// 3. SWING (Momentum burst): 5D return >= +2.8%, above 10-EMA & 20-EMA, strong close (CLV >= 65%), RSI(14) 54-77
 if (
 ema10 && ema20 &&
 ltp > ema10 && ltp > ema20 &&
-ret5dPct >= 2.8 &&
-clvPct >= 65 &&
-(rsi14 === null || (rsi14 >= 54 && rsi14 <= 77))
+ret5dPct >= 2.2 &&
+clvPct >= 55 &&
+(rsi14 === null || (rsi14 >= 52 && rsi14 <= 78))
 ) {
 setups.push('swing');
 }
-// 4. POSITIONAL (Multi-week trend leader): Golden alignment (Price > 50-DMA > 100-DMA), 60D RS >= +5%, ADX >= 20
 if (
 sma50 && sma100 &&
 ltp > sma50 &&
-sma50 >= sma100 * 0.99 &&
-rs60d >= 5.0 &&
-distFromHighPct <= 8.5 &&
-(adx14 === null || adx14 >= 20)
+sma50 >= sma100 * 0.985 &&
+rs60d >= 3.5 &&
+distFromHighPct <= 9.5
 ) {
 setups.push('positional');
 }
-// Strictly return ONLY stocks qualified for at least one primary setup
-if (setups.length === 0) return null;
-// Map qualified setups into Trading Approach Horizons (strictly among qualified setups)
+if (setups.length === 0) continue;
 const horizons = new Array();
-// Short-term trade (2-10 days): Breakout or Swing momentum with clean range/volume
-if ((setups.includes('breakout') || setups.includes('swing')) && (volRatio >= 1.15 || clvPct >= 68)) {
+if ((setups.includes('breakout') || setups.includes('swing')) && (volRatio >= 1.1 || clvPct >= 60)) {
 horizons.push('shortterm');
 }
-// Swing trade (2-6 weeks): Breakout, Pullback, or Swing in healthy trend & non-extreme RSI
-if ((setups.includes('breakout') || setups.includes('pullback') || setups.includes('swing')) && (!sma50 || ltp >= sma50) && (rsi14 === null || rsi14 <= 75)) {
+if ((setups.includes('breakout') || setups.includes('pullback') || setups.includes('swing')) && (!sma50 || ltp >= sma50 * 0.99) && (rsi14 === null || rsi14 <= 76)) {
 horizons.push('swing2to6w');
 }
-// Long-term investment (6-12 months): Positional trend leader with strong 60D RS & non-overbought RSI
-if (setups.includes('positional') && rs60d >= 6.0 && (rsi14 === null || rsi14 <= 75)) {
+if (setups.includes('positional') && rs60d >= 4.5 && (rsi14 === null || rsi14 <= 76)) {
 horizons.push('longterm');
 }
-return {
+hits.push({
 symbol: stock.symbol,
 name: stock.name,
 sector: stock.sector,
@@ -404,19 +413,16 @@ rsVsNifty: rs20d,
 rs60d,
 setups,
 horizons,
-};
-}, 18, 35);
-const hits = scanned
-.filter(r => r.status === 'fulfilled' && r.value && r.value.setups.length > 0)
-.map(r => r.value)
-.sort((a, b) =>
+});
+}
+hits.sort((a, b) =>
 (b.setups.includes('breakout') ? 1 : 0) - (a.setups.includes('breakout') ? 1 : 0) ||
 b.rsVsNifty - a.rsVsNifty ||
 b.volRatio - a.volRatio
 );
 return {
 universeSize: NIFTY200_UNIVERSE.length,
-scannedCount,
+scannedCount: closeMap.size > 0 ? closeMap.size : hits.length,
 nifty20dPct: Number(nifty20dPct.toFixed(2)),
 nifty60dPct: Number(nifty60dPct.toFixed(2)),
 count: hits.length,
