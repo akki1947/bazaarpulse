@@ -55,12 +55,14 @@ async function fetchGnewsItems(query, sourceLabel) {
       const rawTitle = String(tNode?._ || tNode || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
       const title = rawTitle.replace(/\s+-\s+[^-]+$/, '').trim();
       const link = typeof lNode === 'object' ? (lNode?.$?.HREF || lNode?.$?.href || lNode?._ || '') : String(lNode);
-      if (!title || title.length < 14) continue;
+      if (!title || title.length < 14 || /smart nivesh|zee business|sebi registration number/i.test(title)) continue;
       const k = title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 44);
       if (!k || seen.has(k)) continue;
       seen.add(k);
-      const pubObj = pNode ? new Date(String(pNode)) : new Date();
-      const pub = Number.isNaN(pubObj.getTime()) ? new Date().toISOString() : pubObj.toISOString();
+      const pubObj = pNode ? new Date(String(pNode)) : null;
+      if (!pubObj || Number.isNaN(pubObj.getTime())) continue;
+      if ((Date.now() - pubObj.getTime()) > (35 * 24 * 60 * 60 * 1000)) continue;
+      const pub = pubObj.toISOString();
       out.push({
         id: 'flow-' + k.slice(0, 24),
         title,

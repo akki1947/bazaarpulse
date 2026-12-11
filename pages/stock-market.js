@@ -238,7 +238,7 @@ const { data: catStreamData } = useSWR('/api/feed?stream=markets', fetcher, { re
 const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
-const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: flowsData } = useSWR('/api/flows?v=14', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -376,8 +376,12 @@ entityIds: matchedEnts.map(e => e.id),
 const rawStars = dedupeAndSortNewest([...apiStars, ...feedStars]);
 const superstar = new Array();
 const eventSeen = new Set();
+const starMaxAgeMs = 35 * 24 * 60 * 60 * 1000;
 for (const s of rawStars) {
+const sPubMs = s.pub ? new Date(s.pub).getTime() : 0;
+if (!sPubMs || (Date.now() - sPubMs) > starMaxAgeMs) continue;
 const cleanT = String(s.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
+if (/smart nivesh|zee business|sebi registration number/i.test(cleanT)) continue;
 if (nonIndiaRx.test(cleanT) || !indiaGateRx.test(cleanT)) continue;
 const cleanTopic = cleanT.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 36);
 if (cleanTopic && eventSeen.has(cleanTopic)) continue;
@@ -599,8 +603,8 @@ E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems
 E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'FII / FPI vs DII Institutional Cash & Derivatives Activity'),
 E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
 ),
-(flowsData?.fiiDiiReports || new Array()).length > 0
-? (flowsData?.fiiDiiReports || new Array()).slice(0, 6).map((r, i, arr) =>
+(flowsData?.fiiDeals || new Array()).length > 0
+? (flowsData?.fiiDeals || new Array()).slice(0, 6).map((r, i, arr) =>
 E('div', { key: r.id || i, style: { padding: '8px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 } },
 E('div', { style: { minWidth: 0 } },
 E('a', { href: r.link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', display: 'block', lineHeight: 1.4 } }, r.title),
@@ -614,7 +618,7 @@ r.diiNet !== null ? E('div', { style: { color: r.diiNet >= 0 ? 'var(--green)' : 
 : null
 )
 )
-: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No recent FII/DII flow bulletins in the current window.')
+: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, E('span', null, 'Check official provisional cash & FPI data on ', E('a', { href: '', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' or ', E('a', { href: '', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
 )
 : null,
 activeDrawer === 'deals'
@@ -1002,50 +1006,6 @@ E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: '#f59e0b', bac
 ) : null
 )
 ),
-trendingIndianTickers.length > 0 ? E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
-E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-E('span', null, '\ud83d\udd25 Buzzing NSE / BSE Stocks'),
-buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
-),
-E('div', { className: 'w-body', style: { padding: 0 } },
-trendingIndianTickers.map((item, idx) => {
-const active = buzzTicker === item.symbol;
-const isWatched = watchedSet.has(item.symbol);
-const barPct = Math.max(14, Math.round((item.count / maxBuzzCount) * 100));
-const moodCol = item.bull > item.bear ? 'var(--green)' : item.bear > item.bull ? 'var(--red)' : 'var(--cyan)';
-const moodGlyph = item.bull > item.bear ? '\u25b2' : item.bear > item.bull ? '\u25bc' : '\u25cf';
-return E('button', {
-key: item.symbol,
-type: 'button',
-onClick: () => setBuzzTicker(prev => prev === item.symbol ? null : item.symbol),
-className: 'aside-row ' + (active ? 'active' : ''),
-style: {
-width: '100%',
-display: 'flex',
-alignItems: 'center',
-justifyContent: 'space-between',
-gap: 10,
-padding: '9px 12px',
-margin: 0,
-borderLeft: active ? '3px solid #f59e0b' : '3px solid transparent',
-background: active ? 'rgba(245,158,11,0.12)' : 'transparent',
-}
-},
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-E('span', { style: { fontSize: '0.66rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--muted)', width: 18, textAlign: 'left' } }, '#' + (idx + 1)),
-E('span', { style: { fontSize: '0.78rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: active || isWatched ? '#f59e0b' : 'var(--bright)' } }, (isWatched ? '\u2605 ' : '$') + item.symbol),
-E('span', { style: { fontSize: '0.64rem', color: moodCol, fontWeight: 800 } }, moodGlyph)
-),
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
-E('div', { style: { width: 46, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
-E('div', { style: { width: barPct + '%', height: '100%', background: moodCol } })
-),
-E('span', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--body)', minWidth: 22, textAlign: 'right' } }, item.count + 'x')
-)
-);
-})
-)
-) : null,
 E('div', { className: 'widget' },
 E('div', { className: 'w-head' }, '\ud83c\udfdb\ufe0f Official Exchange & Registrar Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
