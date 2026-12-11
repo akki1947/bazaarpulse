@@ -94,6 +94,7 @@ const SUPERSTAR_SUB_ENTITIES = [
   { id: 'khemani',   cat: 'pmsaif',    label: 'Vikas Khemani / Carnelian',rx: /\bvikas khemani|carnelian\b/i },
   { id: 'plutus',    cat: 'pmsaif',    label: 'Plutus Wealth',            rx: /\bplutus wealth|arpit khandelwal\b/i },
   { id: 'raamdeo',   cat: 'pmsaif',    label: 'Raamdeo Agrawal',          rx: /\braamdeo agrawal\b/i },
+  { id: 'otherpms',  cat: 'pmsaif',    label: '360 ONE / Marcellus / ASK',rx: /\b360 one|marcellus|ask investment|unifi capital|buoyant capital\b/i },
 
   { id: 'quantmf',   cat: 'mf',        label: 'Quant MF',                 rx: /\bquant mutual fund|quant mf|sandeep tandon\b/i },
   { id: 'sbimf',     cat: 'mf',        label: 'SBI MF',                   rx: /\bsbi mutual fund|sbi mf\b/i },
@@ -105,6 +106,7 @@ const SUPERSTAR_SUB_ENTITIES = [
   { id: 'dspmf',     cat: 'mf',        label: 'DSP MF',                   rx: /\bdsp mutual fund|dsp mf\b/i },
   { id: 'motilalmf', cat: 'mf',        label: 'Motilal Oswal MF',         rx: /\bmotilal oswal mf|motilal oswal mutual fund\b/i },
   { id: 'ppfas',     cat: 'mf',        label: 'PPFAS / Mirae',            rx: /\bparag parikh|ppfas|mirae asset\b/i },
+  { id: 'tatamf',    cat: 'mf',        label: 'Tata / Bandhan / UTI MF',  rx: /\btata mutual fund|tata mf|bandhan mutual fund|bandhan mf|uti mutual fund|uti mf|canara robeco|franklin templeton|invesco\b/i },
 
   { id: 'blackrock', cat: 'sovereign', label: 'BlackRock',                rx: /\bblackrock\b/i },
   { id: 'goldman',   cat: 'sovereign', label: 'Goldman Sachs',            rx: /\bgoldman sachs\b/i },
@@ -116,6 +118,7 @@ const SUPERSTAR_SUB_ENTITIES = [
   { id: 'gic',       cat: 'sovereign', label: 'GIC Singapore',            rx: /\bgic singapore|\bgic\b/i },
   { id: 'norges',    cat: 'sovereign', label: 'Norges Bank',              rx: /\bnorges bank\b/i },
   { id: 'fidelity',  cat: 'sovereign', label: 'Fidelity / CPPIB',         rx: /\bfidelity|cppib|smallcap world|capital group|copthall|societe generale\b/i },
+  { id: 'gqg',       cat: 'sovereign', label: 'GQG / UBS / BofA',         rx: /\bgqg partners|ubs\b|bofa|citigroup|jpmorgan|hsbc\b/i },
 ];
 
 const CAL_SUB_TABS = [
@@ -238,7 +241,7 @@ const { data: catStreamData } = useSWR('/api/feed?stream=markets', fetcher, { re
 const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
-const { data: flowsData } = useSWR('/api/flows?v=16', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: flowsData } = useSWR('/api/flows?v=35', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -357,53 +360,46 @@ return res;
 }, [callsArticles]);
 const corpBuckets = useMemo(() => {
 const apiStars = Array.isArray(flowsData?.superstarDeals) ? flowsData.superstarDeals : new Array();
-const indiaGateRx = /\b(nse|bse|india|indian|crore|cr|lakh|sebi|rupee|\u20b9|nifty|sensex|bulk deal|block deal|shareholding|promoter|ashish kacholia|vijay kedia|radhakishan damani|rk damani|mukul agrawal|dolly khanna|sunil singhania|abakkus|madhusudan kela|porinju veliyath|rare enterprises|rekha jhunjhunwala|nemish shah|akash bhanshali|anil goel|prashant jain|samir arora|prashant khemka|vikas khemani|carnelian|plutus wealth|raamdeo agrawal|quant mutual fund|quant mf|sbi mutual fund|sbi mf|hdfc mutual fund|hdfc mf|nippon india|icici prudential|icici pru|kotak mutual fund|kotak mf|axis mutual fund|axis mf|dsp mutual fund|dsp mf|motilal oswal|mirae asset|parag parikh|ppfas)\b/i;
-const nonIndiaRx = /\b(coinbase|bitcoin|crypto|ethereum|solana|wall street|nasdaq|nyse|s&p 500|dow jones|ftse|nikkei|sec filing|silicon valley|london|european|us stocks|american stocks)\b/i;
-const instDealActionRx = /\b(buy|buys|buying|bought|picks up|acquire|acquires|raises stake|increases stake|adds|enters|sell|sells|selling|sold|offload|offloads|exit|exits|trim|trims|cuts stake|reduces stake|bulk deal|block deal|shareholding|anchor book|stake in)\b/i;
-const broadInstEntityRx = /\b(mutual fund|mf\b|amc\b|aif\b|pms\b|fpi\b|fii\b|sovereign|capital|partners|ventures|fund|morgan stanley|goldman sachs|whiteoak|tata mf|bandhan mf|uti mf|canara robeco|hsbc mf|franklin|invesco|sundaram|edelweiss|360 one)\b/i;
-const classifyFallbackCat = title => {
-if (/\b(mutual fund|mf\b|amc\b)\b/i.test(title)) return 'mf';
-if (/\b(fpi\b|fii\b|sovereign|morgan stanley|goldman sachs|vanguard|blackrock|gic|temasek|norway|abu dhabi|gqg)\b/i.test(title)) return 'sovereign';
-if (/\b(aif\b|pms\b|partners|ventures|capital|whiteoak|abakkus|carnelian|plutus)\b/i.test(title)) return 'pmsaif';
-return 'managers';
+const nonIndiaRx = /\b(coinbase|bitcoin|crypto|ethereum|solana|wall street|nasdaq|nyse|s&p 500|dow jones|ftse|nikkei|sec filing|13f\b|silicon valley|london|european|us stocks|american stocks|merck|eli lilly|pfizer|moderna|nvidia|apple|microsoft|tesla|amazon)\b/i;
+const instDealActionRx = /\b(buy|buys|buying|bought|picks up|acquire|acquires|raises stake|increases stake|increased exposure|stake increase|stake reduction|adds stake|adds shares|adds new|adds \d+|added stake|added shares|added new|added \d+|new position|new positions|enters|entered|sell|sells|selling|sold|offload|offloads|exit|exits|exited|trim|trims|trimmed|cuts stake|reduces stake|reduced|bulk deal|block deal|shareholding|portfolio|discloses|disclosure|anchor book|anchor investor|pre-ipo|invests|investment|backs|backed|allots|allotted|stake in|sells shares|buys shares|holdings)\b/i;
+const starExcludeNoiseRx = /\b(smart nivesh|zee business|sebi registration number|interview|podcast|quotes|says|warns|net worth|nfo\b|new fund offer|sip calculator|sitting out|market outlook|predicts|target price|responds to|raises questions|reacts to|speaks on|india-china|beats china|what about the economy|advice to|tips for|success story|biography|reality check|market comment|uday kotak|weighs in|takes a dig|investment mantra|golden rule)\b/i;
+const extraManagersRx = /\b(superstar investor|superstar investors|super-investor|ace investor|ace investors)\b/i;
+const extraMfRx = /\b(mutual fund|mutual funds|tata mutual fund|tata mf|bandhan mutual fund|bandhan mf|uti mutual fund|uti mf|canara robeco|hsbc mutual fund|franklin templeton|invesco india|sundaram mutual fund|edelweiss mf)\b/i;
+const extraPmsRx = /\b(pms\b|aif\b|360 one|ask investment|marcellus|unifi capital|buoyant capital|nine rivers)\b/i;
+const extraFpiRx = /\b(fpi\b|fpis\b|fii\b|fiis\b|foreign investor|foreign investors|sovereign wealth|gqg partners|capital group|smallcap world|copthall|societe generale|bofa securities|citigroup|jpmorgan|ubs)\b/i;
+
+const resolveEntityAndCats = title => {
+  const matchedEnts = SUPERSTAR_SUB_ENTITIES.filter(ent => ent.rx.test(title));
+  const cats = new Set(matchedEnts.map(e => e.cat));
+  if (extraManagersRx.test(title)) cats.add('managers');
+  if (extraMfRx.test(title)) cats.add('mf');
+  if (extraPmsRx.test(title)) cats.add('pmsaif');
+  if (extraFpiRx.test(title)) cats.add('sovereign');
+  return {
+    catIds: Array.from(cats),
+    entityIds: matchedEnts.map(e => e.id),
+  };
 };
-const feedStars = allCombined.filter(a => {
-const cleanT = String(a.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
-if (nonIndiaRx.test(cleanT) || !indiaGateRx.test(cleanT)) return false;
-if (/smart nivesh|zee business|sebi registration number|interview|podcast|quotes|says|warns|net worth/i.test(cleanT)) return false;
-const hasEntity = SUPERSTAR_SUB_ENTITIES.some(ent => ent.rx.test(cleanT)) || broadInstEntityRx.test(cleanT);
-return hasEntity && instDealActionRx.test(cleanT);
-}).map(a => {
-const cleanT = String(a.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
-const matchedEnts = SUPERSTAR_SUB_ENTITIES.filter(ent => ent.rx.test(cleanT));
-const cats = matchedEnts.length > 0 ? Array.from(new Set(matchedEnts.map(e => e.cat))) : [classifyFallbackCat(cleanT)];
-return {
-...a,
-desc: '',
-catIds: cats,
-entityIds: matchedEnts.map(e => e.id),
-};
-});
-const rawStars = dedupeAndSortNewest([...apiStars, ...feedStars]);
+
+const rawStars = dedupeAndSortNewest([...apiStars, ...allCombined]);
 const superstar = new Array();
 const eventSeen = new Set();
-const cutoffIso = new Date(Date.UTC(2026, 9, 1)).toISOString();
+
+const minStarMs = Date.now() - 75 * 24 * 60 * 60 * 1000;
 for (const s of rawStars) {
-if (s.pub && String(s.pub) < cutoffIso) continue;
-const cleanT = String(s.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
-if (/smart nivesh|zee business|sebi registration number|interview|podcast|quotes|says|warns|net worth/i.test(cleanT)) continue;
-if (nonIndiaRx.test(cleanT) || !indiaGateRx.test(cleanT)) continue;
-const cleanTopic = cleanT.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 36);
-if (cleanTopic && eventSeen.has(cleanTopic)) continue;
-if (cleanTopic) eventSeen.add(cleanTopic);
-const matchedEnts = SUPERSTAR_SUB_ENTITIES.filter(ent => ent.rx.test(cleanT));
-const catIds = Array.isArray(s.catIds) && s.catIds.length > 0
-? s.catIds
-: (matchedEnts.length > 0 ? Array.from(new Set(matchedEnts.map(e => e.cat))) : [classifyFallbackCat(cleanT)]);
-const entityIds = Array.isArray(s.entityIds) && s.entityIds.length > 0
-? s.entityIds
-: matchedEnts.map(e => e.id);
-superstar.push({ ...s, desc: '', catIds, entityIds });
+  const pubMs = s.pub ? new Date(s.pub).getTime() : 0;
+  if (!pubMs || pubMs < minStarMs) continue;
+  const cleanT = String(s.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
+  if (starExcludeNoiseRx.test(cleanT)) continue;
+  if (nonIndiaRx.test(cleanT)) continue;
+  if (!instDealActionRx.test(cleanT)) continue;
+  const { catIds, entityIds } = resolveEntityAndCats(cleanT);
+  if (catIds.length === 0) continue;
+  if (catIds.includes('managers') && catIds.length === 1 && !/\b(stake|shares|stock|holding|holdings|position|positions|equity|bulk deal|block deal|shareholding|anchor|pre-ipo|discloses|crore|cr\b|lakh|%)\b/i.test(cleanT)) continue;
+  const cleanTopic = cleanT.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 38);
+  if (cleanTopic && eventSeen.has(cleanTopic)) continue;
+  if (cleanTopic) eventSeen.add(cleanTopic);
+  superstar.push({ ...s, desc: '', catIds, entityIds });
 }
 const dividends = allCombined.filter(a => DIV_RX.test((a.title || '') + ' ' + (a.desc || '')));
 const split = allCombined.filter(a => SPLIT_RX.test((a.title || '') + ' ' + (a.desc || '')));
