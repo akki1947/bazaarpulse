@@ -4,6 +4,7 @@ import useSWR from 'swr';
 import Layout from '../components/layout/Layout';
 import ArticleCard from '../components/ui/ArticleCard';
 import CatalystDrawer from '../components/ui/CatalystDrawer';
+import SetupClassifierPanel from '../components/ui/SetupClassifierPanel';
 import CatalystFilterStrip from '../components/ui/CatalystFilterStrip';
 import seedTickers from '../data/nseBseTickers.json';
 import portalsData from '../data/portals.json';
@@ -31,6 +32,7 @@ const PRIMARY_TABS = [
   { id: 'ipo',         label: 'IPO',          badge: 'PRIMARY MARKET',    accent: 'var(--blue)' },
   { id: 'catalysts',   label: 'Catalysts',    badge: 'EARNINGS & DEALS',  accent: 'var(--cyan)' },
   { id: 'calls',       label: 'Stock Calls',  badge: 'IDEAS & TARGETS',   accent: 'var(--green)' },
+  { id: 'screener',    label: 'Stock Screener', badge: 'FUNDAMENTAL + TECH', accent: '#f59e0b' },
   { id: 'corpactions', label: 'Corp Actions', badge: 'DIVIDENDS & SPLITS',accent: '#f59e0b' },
   { id: 'calendar',    label: 'Calendar',     badge: 'HOLIDAYS & EVENTS', accent: 'var(--red)' },
   { id: 'watchlist',   label: 'My Watchlist', badge: 'NSE & BSE TRACKER', accent: '#f59e0b' },
@@ -223,7 +225,7 @@ return subscribeWatchlist(sync);
 }, new Array());
 useEffect(() => {
 const q = String(router.query?.tab || '').toLowerCase();
-if (['ipo', 'catalysts', 'calls', 'corpactions', 'calendar', 'watchlist', 'superstar'].includes(q)) {
+if (['ipo', 'catalysts', 'calls', 'screener', 'corpactions', 'calendar', 'watchlist', 'superstar'].includes(q)) {
 setBranch(q);
 } else if (['dividends', 'split', 'bonus'].includes(q)) {
 setBranch('corpactions');
@@ -244,6 +246,7 @@ const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, 
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=35', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: marketData } = useSWR('/api/market?v=3', fetcher, { revalidateOnFocus: false, dedupingInterval: 10 * 60 * 1000 });
+const { data: screenerData } = useSWR('/api/setup-classifier?v=4', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -682,6 +685,7 @@ return E('button', {
 key: b.id,
 onClick: () => selectBranch(b.id),
 style: {
+gridColumn: b.id === 'watchlist' ? '1 / -1' : 'auto',
 textAlign: 'left',
 background: active ? 'var(--raised)' : 'var(--surface)',
 border: '1px solid ' + (active ? '#f59e0b' : 'var(--border)'),
@@ -707,9 +711,11 @@ buzzTicker
 ? 'NSE/BSE Trading Holidays, RBI MPC, US FOMC & Earnings Calendar (IST)'
 : (branch === 'watchlist' && selectedWatchTicker)
 ? ('Watchlist Focus: $' + selectedWatchTicker + ' (Sorted Newest First)')
+: branch === 'screener'
+? 'Stock Screener (Combinational Fundamental + Technical)'
 : (branchMeta.label + ' Feed (Sorted Newest First)'),
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Clear Stock Filter') : null,
-E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : activeFeed.length) + ' items')
+E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'screener' && !buzzTicker ? (Array.isArray(screenerData?.items) ? screenerData.items.length : 0) : activeFeed.length) + ' items')
 ),
 (buzzTicker ? E(CatalystDrawer, { symbol: buzzTicker, localArticles: activeFeed, onClose: () => setBuzzTicker(null) }) : null),
         branch === 'calendar' && !buzzTicker
@@ -950,7 +956,9 @@ style: corpTab === t.id ? YELLOW_BTN : undefined,
 }, t.label + ' (' + (corpBuckets[t.id]?.length || 0) + ')'))
 )
 : null,
-isBranchLoading
+branch === 'screener' && !buzzTicker
+? E(SetupClassifierPanel, { onSelectTicker: tk => setBuzzTicker(tk) })
+: isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
 : activeFeed.length > 0
 ? E('div', { key: branch + '-' + superstarCat + '-' + superstarName + '-' + corpTab + '-' + ipoTab + '-' + catalystTab + '-' + callTab + '-' + (buzzTicker || 'all') },

@@ -16,6 +16,7 @@
     { "path": "/api/market?refresh=1", "schedule": "45 3 * * 1-5"  },
     { "path": "/api/market?refresh=1", "schedule": "30 7 * * 1-5"  },
     { "path": "/api/market?refresh=1", "schedule": "15 10 * * 1-5" },
-    { "path": "/api/visitor-digest",   "schedule": "30 18 * * *"   }
+    { "path": "/api/visitor-digest",   "schedule": "30 18 * * *"   },
+    { "path": "/api/screener-digest",  "schedule": "30 14 * * 1-5" }
   ]
 }

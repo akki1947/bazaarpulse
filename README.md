@@ -1,4 +1,4 @@
-# BazaarPulse v3.30 -- Developer & Maintainer Handbook
+# BazaarPulse v3.31 -- Developer & Maintainer Handbook
 
 Zero-cost live financial, macro, policy, and geopolitical intelligence terminal built for Indian retail investors and traders.
 

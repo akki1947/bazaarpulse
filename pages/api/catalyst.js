@@ -60,6 +60,8 @@ function rssGet(pathWithQuery, timeoutMs = 4800) {
 }
 
 async function fetchYahooQuoteAndVolume(symbol) {
+  try {
+
   for (const suffix of ['.NS', '.BO']) {
     const yfSym = encodeURIComponent(symbol + suffix);
     const url = 'https://' + YF_HOST + '/v8/finance/chart/' + yfSym + '?interval=1d&range=1mo';
@@ -105,6 +107,10 @@ async function fetchYahooQuoteAndVolume(symbol) {
     };
   }
   return null;
+
+  } catch {
+    return null;
+  }
 }
 
 async function fetchCompanyCatalysts(symbol, companyName) {
