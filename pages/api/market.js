@@ -58,6 +58,7 @@ async function fetchYahooChart(item) {
     try {
       const res = await safeFetch(u(host, '/v8/finance/chart/' + encodeURIComponent(item.sym) + '?interval=1d&range=5d'), {
         timeout: 6000,
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', 'Accept': 'application/json' },
       });
       if (!res.ok) {
         lastErr = new Error('Yahoo ' + res.status);
@@ -103,12 +104,14 @@ async function fetchAllFree(errors = new Array()) {
     { sym: '^IXIC',      name: 'NASDAQ',       type: 'index'      },
     { sym: '^NSEBANK',   name: 'NIFTY Bank',   type: 'index'      },
     { sym: '^INDIAVIX',  name: 'India VIX',    type: 'volatility' },
-    { sym: '^CNXIT',     name: 'NIFTY IT',     type: 'index'      },
-    { sym: '^CNXAUTO',   name: 'NIFTY Auto',   type: 'sector'     },
-    { sym: '^CNXPHARMA', name: 'NIFTY Pharma', type: 'sector'     },
-    { sym: '^CNXFMCG',   name: 'NIFTY FMCG',   type: 'sector'     },
-    { sym: '^CNXMETAL',  name: 'NIFTY Metal',  type: 'sector'     },
-    { sym: '^CNXENERGY', name: 'NIFTY Energy', type: 'sector'     },
+    { sym: '^CNXIT',      name: 'NIFTY IT',     type: 'sector'     },
+    { sym: '^CNXAUTO',    name: 'NIFTY Auto',   type: 'sector'     },
+    { sym: '^CNXPHARMA',  name: 'NIFTY Pharma', type: 'sector'     },
+    { sym: '^CNXFMCG',    name: 'NIFTY FMCG',   type: 'sector'     },
+    { sym: '^CNXMETAL',   name: 'NIFTY Metal',  type: 'sector'     },
+    { sym: '^CNXENERGY',  name: 'NIFTY Energy', type: 'sector'     },
+    { sym: '^CNXREALTY',  name: 'NIFTY Realty', type: 'sector'     },
+    { sym: '^CNXPSUBANK', name: 'NIFTY PSU Bk', type: 'sector'     },
     { sym: 'BZ=F',       name: 'Crude Brent',  type: 'commodity'  },
   ];
   const [idxRes, forex, metals, crypto] = await Promise.all([

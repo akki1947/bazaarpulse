@@ -150,7 +150,8 @@ const CALL_BUY_RX = /\b(buy|accumulate|outperform|overweight|add|bullish|upside|
 const CALL_SELL_RX = /\b(sell|reduce|underperform|underweight|avoid|bearish|downside|book profit|exit|short)\b/i;
 const CALL_INVESTING_RX = /\b(long-term|long term|multibagger|fundamental|valuation|wealth|investing|portfolio|target price|12-month|1-year|fy26|fy27)\b/i;
 const CALL_TRADING_RX = /\b(intraday|swing|positional|breakout|stop loss|stoploss|technical|chart|f&o|futures|options|short-term|short term|momentum|trading)\b/i;
-const DIV_RX = /\b(dividend|dividends|interim dividend|final dividend|special dividend|dividend yield|payout)\b/i;
+const DIV_RX = /\b(dividend|dividends|interim dividend|final dividend|special dividend|dividend yield|dividend payout)\b/i;
+const CORP_NOISE_RX = /\b(fixed deposit|bonds with|senior secured bonds|debenture|\bncd\b|interest rates more than|sip calculator|payout amount)\b/i;
 const SPLIT_RX = /\b(stock split|share split|sub-division|subdivision of shares|face value)\b/i;
 const BONUS_RX = /\b(bonus issue|bonus shares|bonus share|1:1 bonus|2:1 bonus|3:1 bonus|4:1 bonus|5:1 bonus)\b/i;
 function dedupeAndSortNewest(list) {
@@ -242,6 +243,7 @@ const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { reval
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=35', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: marketData } = useSWR('/api/market?v=3', fetcher, { revalidateOnFocus: false, dedupingInterval: 10 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -401,9 +403,18 @@ for (const s of rawStars) {
   if (cleanTopic) eventSeen.add(cleanTopic);
   superstar.push({ ...s, desc: '', catIds, entityIds });
 }
-const dividends = allCombined.filter(a => DIV_RX.test((a.title || '') + ' ' + (a.desc || '')));
-const split = allCombined.filter(a => SPLIT_RX.test((a.title || '') + ' ' + (a.desc || '')));
-const bonus = allCombined.filter(a => BONUS_RX.test((a.title || '') + ' ' + (a.desc || '')));
+const isIndianCorpAction = a => {
+  if (a.category === 'global') return false;
+  const full = (a.title || '') + ' ' + (a.desc || '');
+  if (CORP_NOISE_RX.test(full)) return false;
+  if (/\b(preferred stock|tri-continental|nyse|nasdaq|wall street|s&p 500|dow jones|ftse|nikkei|sec filing|adr\b|us stocks|american stocks)\b/i.test(full)) return false;
+  const hasIndTicker = (a.tickers || new Array()).some(t => !NON_INDIAN_TICKERS.has(t));
+  return hasIndTicker || INDIAN_COMPANY_RX.test(full) || /\b(india|indian|nse|bse|sebi|rupee|rs\.?\s*\d|crore|lakh|nifty|sensex)\b/i.test(full);
+};
+const corpPool = allCombined.filter(isIndianCorpAction);
+const dividends = corpPool.filter(a => DIV_RX.test((a.title || '') + ' ' + (a.desc || '')));
+const split = corpPool.filter(a => SPLIT_RX.test((a.title || '') + ' ' + (a.desc || '')));
+const bonus = corpPool.filter(a => BONUS_RX.test((a.title || '') + ' ' + (a.desc || '')));
 const all = dedupeAndSortNewest([...dividends, ...split, ...bonus]);
 return { ALL: all, superstar, dividends, split, bonus };
 }, [allCombined, flowsData]);
@@ -472,6 +483,13 @@ const branchMeta = branch === 'superstar'
 const E = React.createElement;
 const maxBuzzCount = trendingIndianTickers.at(0)?.count || 1;
 const flowSummary = flowsData?.latestSummary || null;
+const sectorPulseList = useMemo(() => {
+  const qList = Array.isArray(marketData?.quotes) ? marketData.quotes : new Array();
+  return qList
+    .filter(q => /^NIFTY\s+(50|Bank|IT|Auto|Pharma|FMCG|Metal|Energy|Realty|PSU Bk)$/i.test(String(q.name || '')))
+    .map(q => ({ name: q.name, price: q.price, pct: Number((q.changePct || 0).toFixed(2)) }))
+    .sort((a, b) => b.pct - a.pct);
+}, [marketData]);
 const blockDealsList = Array.isArray(flowsData?.blockDeals) ? flowsData.blockDeals : new Array();
 const getBranchCount = id => {
 if (id === 'ipo') return ipoArticles.length;
@@ -1016,6 +1034,38 @@ E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: '#f59e0b', bac
 ) : null
 )
 ),
+sectorPulseList.length > 0
+? E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
+E('div', { className: 'w-head', style: { justifyContent: 'space-between' } },
+E('span', null, '\ud83d\udcca NSE Sectoral Pulse'),
+E('span', { style: { fontSize: '0.62rem', fontFamily: 'var(--font-mono)', color: 'var(--muted)', fontWeight: 800 } }, sectorPulseList.filter(s => s.pct >= 0).length + '/' + sectorPulseList.length + ' UP')
+),
+E('div', { className: 'w-body', style: { padding: '6px 12px' } },
+sectorPulseList.map((sec, idx) => {
+const isUp = sec.pct >= 0;
+const barW = Math.min(100, Math.max(8, Math.round(Math.abs(sec.pct) * 32)));
+return E('div', {
+key: sec.name,
+style: {
+padding: '7px 0',
+borderBottom: idx < sectorPulseList.length - 1 ? '1px solid var(--border)' : 'none',
+},
+},
+E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },
+E('span', { style: { fontSize: '0.74rem', fontWeight: sec.name === 'NIFTY 50' ? 800 : 700, color: sec.name === 'NIFTY 50' ? '#f59e0b' : 'var(--bright)' } }, sec.name === 'NIFTY 50' ? 'NIFTY 50 (Benchmark)' : sec.name),
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)' } },
+E('span', { style: { fontSize: '0.68rem', color: 'var(--muted)' } }, Number(sec.price || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })),
+E('span', { style: { fontSize: '0.71rem', fontWeight: 800, color: isUp ? '#16a34a' : '#dc2626', minWidth: 58, textAlign: 'right' } }, (isUp ? '\u25b2 +' : '\u25bc ') + sec.pct.toFixed(2) + '%')
+)
+),
+E('div', { style: { height: 4, background: 'var(--bg)', borderRadius: 99, overflow: 'hidden' } },
+E('div', { style: { width: barW + '%', height: '100%', background: isUp ? '#16a34a' : '#dc2626', borderRadius: 99 } })
+)
+);
+})
+)
+)
+: null,
 E('div', { className: 'widget' },
 E('div', { className: 'w-head' }, '\ud83c\udfdb\ufe0f Official Exchange & Registrar Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
