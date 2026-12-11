@@ -54,10 +54,11 @@ const CATALYST_SUB_TABS = [
 ];
 
 const SCANNER_SUB_TABS = [
-  { id: 'ALL',           label: 'All Technical Setups' },
-  { id: 'breakout52w',   label: '52W High + Vol Surge' },
-  { id: 'pullback20ema', label: '20-EMA Trend Pullback' },
-  { id: 'rsleader',      label: 'RS Leaders vs NIFTY' },
+  { id: 'ALL',        label: 'All Setups' },
+  { id: 'breakout',   label: 'Breakout' },
+  { id: 'pullback',   label: 'Pullback' },
+  { id: 'swing',      label: 'Swing (3-10D)' },
+  { id: 'positional', label: 'Positional (Trend)' },
 ];
 
 const CALLS_SUB_TABS = [
@@ -334,7 +335,10 @@ return res;
 }, [normalizedCatalysts]);
 const trendingIndianTickers = useMemo(() => {
 const stats = {};
+const freshCutoffMs = Date.now() - (48 * 60 * 60 * 1000);
 for (const a of normalizedCatalysts) {
+const pubTs = a.pub ? new Date(a.pub).getTime() : 0;
+if (!pubTs || pubTs < freshCutoffMs) continue;
 for (const t of (a.tickers || new Array())) {
 if (NON_INDIAN_TICKERS.has(t)) continue;
 if (!stats[t]) stats[t] = { symbol: t, count: 0, bull: 0, bear: 0 };
@@ -387,16 +391,9 @@ entityIds: matchedEnts.map(e => e.id),
 const rawStars = dedupeAndSortNewest([...apiStars, ...feedStars]);
 const superstar = new Array();
 const eventSeen = new Set();
-const maxStarAgeMs = 21 * 24 * 60 * 60 * 1000;
-const nowMs = Date.now();
-const starPromoOrNoiseRx = /\b(smart nivesh|zee business|sebi registration number|fund manager|fund managers|sitting out|interview|podcast|quotes|says|warns|net worth|nfo\b|sip calculator)\b/i;
-const starActionRx = /\b(buy|buys|buying|bought|picks up|acquire|acquires|raises stake|increases stake|adds|enters|sell|sells|selling|sold|offload|offloads|exit|exits|trim|trims|cuts stake|reduces stake|bulk deal|block deal|shareholding|anchor book|stake in)\b/i;
 for (const s of rawStars) {
-const pubMs = s.pub ? new Date(s.pub).getTime() : 0;
-if (!pubMs || (nowMs - pubMs) > maxStarAgeMs) continue;
 const cleanT = String(s.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
 if (nonIndiaRx.test(cleanT) || !indiaGateRx.test(cleanT)) continue;
-if (starPromoOrNoiseRx.test(cleanT) || !starActionRx.test(cleanT)) continue;
 const cleanTopic = cleanT.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 36);
 if (cleanTopic && eventSeen.has(cleanTopic)) continue;
 if (cleanTopic) eventSeen.add(cleanTopic);
@@ -636,7 +633,7 @@ r.diiNet !== null ? E('div', { style: { color: r.diiNet >= 0 ? 'var(--green)' : 
 : null
 )
 )
-: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, E('span', null, 'Check official provisional cash data on ', E('a', { href: 'https://nseindia.com', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' or ', E('a', { href: 'https://nsdl.co.in', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
+: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, E('span', null, 'Check official provisional cash data on ', E('a', { href: 'https://https://nseindia.com/reports/fii-dii', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' or ', E('a', { href: 'https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
 )
 : null,
 activeDrawer === 'deals'
@@ -725,13 +722,15 @@ style: ipoTab === t.id ? YELLOW_BTN : undefined,
 (!buzzTicker && branch === 'catalysts')
 ? E(CatalystFilterStrip, {
 tabs: CATALYST_SUB_TABS,
-counts: Object.fromEntries(CATALYST_SUB_TABS.map(t => [t.id, catalystBuckets[t.id]?.length || 0])),
 activeTab: catalystTab,
-onTabChange: id => setCatalystTab(prev => prev === id && id !== 'ALL' ? 'ALL' : id),
+onTab: setCatalystTab,
+buckets: catalystBuckets,
 mood: catalystMood,
-onMoodChange: setCatalystMood,
+onMood: setCatalystMood,
 query: catalystQuery,
-onQueryChange: setCatalystQuery,
+onQuery: setCatalystQuery,
+bullCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BULLISH').length,
+bearCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BEARISH').length,
 })
 : null,
 (!buzzTicker && branch === 'calls')
@@ -1114,7 +1113,7 @@ E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: '#f59e0b', bac
 ) : null
 )
 ),
-trendingIndianTickers.length > 0 ? E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
+trendingIndianTickers.length >= 2 ? E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', null, '\ud83d\udd25 Buzzing NSE / BSE Stocks'),
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
