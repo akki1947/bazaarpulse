@@ -816,6 +816,7 @@ E('span', { style: { fontSize: '0.66rem', fontWeight: 800, color: '#d97706', bac
 })
 )
 : E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No NIFTY 200 stocks currently meet this objective technical setup.')
+)
 : isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
 : activeFeed.length > 0
