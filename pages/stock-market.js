@@ -476,6 +476,13 @@ const E = React.createElement;
 const maxBuzzCount = trendingIndianTickers.at(0)?.count || 1;
 const flowSummary = flowsData?.latestSummary || null;
 const blockDealsList = Array.isArray(flowsData?.blockDeals) ? flowsData.blockDeals : new Array();
+const rawScannerRows = (Array.isArray(scannerData?.results) ? scannerData.results : new Array()).filter(r => Array.isArray(r.setups) && r.setups.length > 0);
+const scannerRows = scannerFnoOnly ? rawScannerRows.filter(r => r.isFnO) : rawScannerRows;
+const filteredScannerRows = scannerRows.filter(r => {
+if (scannerTab !== 'ALL' && (!Array.isArray(r.setups) || !r.setups.includes(scannerTab))) return false;
+if (scannerHorizon !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(scannerHorizon))) return false;
+return true;
+});
 const getBranchCount = id => {
 if (id === 'ipo') return ipoArticles.length;
 if (id === 'catalysts') return catalystArticles.length;
@@ -519,13 +526,6 @@ isBranchLoading = mainLoading && caLoading && activeFeed.length === 0;
 if (buzzTicker) {
 activeFeed = allCombined.filter(a => matchesWatchedTicker(a, buzzTicker));
 }
-const rawScannerRows = (Array.isArray(scannerData?.results) ? scannerData.results : new Array()).filter(r => Array.isArray(r.setups) && r.setups.length > 0);
-const scannerRows = scannerFnoOnly ? rawScannerRows.filter(r => r.isFnO) : rawScannerRows;
-const filteredScannerRows = scannerRows.filter(r => {
-if (scannerTab !== 'ALL' && (!Array.isArray(r.setups) || !r.setups.includes(scannerTab))) return false;
-if (scannerHorizon !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(scannerHorizon))) return false;
-return true;
-});
 const calTypeMeta = type => {
 if (type === 'holiday') return { label: 'NSE/BSE HOLIDAY', col: 'var(--red)' };
 if (type === 'macro-india') return { label: 'INDIA MACRO / RBI', col: 'var(--cyan)' };
