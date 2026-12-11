@@ -205,6 +205,7 @@ const [catalystTab, setCatalystTab] = useState('ALL');
   const [catalystMood, setCatalystMood] = useState('ALL');
   const [catalystQuery, setCatalystQuery] = useState('');
 const [scannerTab, setScannerTab] = useState('ALL');
+const [scannerFnoOnly, setScannerFnoOnly] = useState(false);
 const [callTab, setCallTab] = useState('ALL');
 const [corpTab, setCorpTab] = useState('ALL');
 const [superstarCat, setSuperstarCat] = useState('ALL');
@@ -248,7 +249,7 @@ const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { reval
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
-const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=3', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
+const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=4', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -700,250 +701,9 @@ buzzTicker
 ? 'Momentum & Positional Scanner (Ranked by Relative Strength & Volume)'
 : (branchMeta.label + ' Feed (Sorted Newest First)'),
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Clear Stock Filter') : null,
-E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'momentum' && !buzzTicker ? filteredScannerRows.length : activeFeed.length) + ' items')
-),
-(buzzTicker ? E(CatalystDrawer, { symbol: buzzTicker, localArticles: activeFeed, onClose: () => setBuzzTicker(null) }) : null),
-        branch === 'calendar' && !buzzTicker
-? E(React.Fragment, null,
-E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
-CAL_SUB_TABS.map(t => E('button', {
-key: t.id,
-type: 'button',
-onClick: () => setCalTab(t.id),
-className: 'fchip ' + (calTab === t.id ? 'on' : ''),
-style: calTab === t.id ? YELLOW_BTN : undefined,
-}, t.label)),
-E('div', { style: { marginLeft: 'auto', display: 'flex', gap: 5 } },
-[
-{ id: 'upcoming', label: 'Upcoming' },
-{ id: '2026', label: '2026' },
-{ id: '2027', label: '2027' },
-{ id: 'all', label: 'All' },
-].map(yr => E('button', {
-key: yr.id,
-type: 'button',
-onClick: () => setCalYear(yr.id),
-className: 'tb-btn',
-style: calYear === yr.id ? YELLOW_BTN : undefined,
-}, yr.label))
-)
-),
-calLoading && filteredCalEvents.length === 0
-? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 74, marginBottom: 10 } }))
-: filteredCalEvents.length > 0
-? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-filteredCalEvents.map(ev => {
-const meta = calTypeMeta(ev.type);
-const isWatchedHit = (ev.tickers || new Array()).some(t => watchedSet.has(t));
-const badgeText = ev.daysDiff === 0 ? 'TODAY' : ev.daysDiff === 1 ? 'TOMORROW' : ev.daysDiff > 1 ? ('IN ' + ev.daysDiff + 'D') : 'PAST';
-return E('div', {
-key: ev.id,
-style: {
-display: 'flex',
-alignItems: 'stretch',
-gap: 12,
-background: isWatchedHit ? 'rgba(245,158,11,0.08)' : 'var(--surface)',
-border: '1px solid ' + (isWatchedHit ? '#f59e0b' : 'var(--border)'),
-borderLeft: '4px solid ' + meta.col,
-borderRadius: 8,
-padding: '10px 14px',
-opacity: ev.daysDiff < 0 ? 0.65 : 1,
-}
-},
-E('div', {
-style: {
-minWidth: 56,
-display: 'flex',
-flexDirection: 'column',
-alignItems: 'center',
-justifyContent: 'center',
-background: 'var(--bg)',
-border: '1px solid var(--border2)',
-borderRadius: 6,
-padding: '5px 7px',
-flexShrink: 0,
-}
-},
-E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: meta.col } }, ev.dateParts.monthShort),
-E('span', { style: { fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--bright)', lineHeight: 1.15 } }, ev.dateParts.dayNum),
-E('span', { style: { fontSize: '0.62rem', color: 'var(--muted)', textTransform: 'uppercase' } }, ev.dateParts.weekday)
-),
-E('div', { style: { flex: 1, minWidth: 0 } },
-E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 4 } },
-E('span', { style: { fontSize: '0.63rem', fontWeight: 800, color: meta.col, letterSpacing: '0.05em' } }, meta.label),
-E('span', { style: { fontSize: '0.63rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: ev.daysDiff >= 0 ? '#f59e0b' : 'var(--muted)', background: 'var(--bg)', border: '1px solid var(--border2)', padding: '1px 6px', borderRadius: 4 } }, badgeText),
-E('span', { style: { marginLeft: 'auto', fontSize: '0.68rem', color: 'var(--muted)', fontFamily: 'var(--font-mono)' } }, ev.exchange)
-),
-E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', lineHeight: 1.35, marginBottom: 3 } }, ev.title),
-E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, ev.session)
-)
-);
-})
-)
-: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No scheduled holidays or events in this filter.')
-)
-: E(React.Fragment, null,
-branch === 'watchlist' && !buzzTicker ? E('div', {
-style: {
-background: 'var(--surface)',
-border: '1px solid var(--border2)',
-borderLeft: '3px solid #f59e0b',
-borderRadius: 8,
-padding: '10px 12px',
-marginBottom: 16,
-}
-},
-E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: watchedTickers.length > 0 ? 8 : 0 } },
-E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 800, color: 'var(--bright)', textTransform: 'uppercase', letterSpacing: '0.06em' } }, '\u2605 Tracked NSE / BSE Tickers (' + watchedTickers.length + ')'),
-selectedWatchTicker ? E('button', { type: 'button', onClick: () => setSelectedWatchTicker(null), className: 'tb-btn', style: { padding: '2px 8px', fontSize: '0.68rem', ...YELLOW_BTN } }, 'Show All Watched') : null
-),
-watchedTickers.length > 0
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
-watchedTickers.map(tk => {
-const active = selectedWatchTicker === tk;
-const cnt = perTickerCounts[tk] || 0;
-const info = getTickerInfo(tk, autocompleteResults);
-return E('span', {
-key: tk,
-style: {
-display: 'inline-flex',
-alignItems: 'center',
-background: active ? '#f59e0b' : 'var(--raised)',
-border: '1px solid ' + (active ? '#f59e0b' : 'var(--border2)'),
-borderRadius: 5,
-overflow: 'hidden',
-}
-},
-E('button', {
-type: 'button',
-onClick: () => setSelectedWatchTicker(prev => prev === tk ? null : tk),
-title: (info?.name || tk) + ' \u2014 click to filter',
-style: {
-fontSize: '0.72rem',
-fontFamily: 'var(--font-mono)',
-fontWeight: 700,
-color: active ? '#111827' : 'var(--bright)',
-background: 'transparent',
-border: 'none',
-padding: '4px 8px',
-}
-}, '$' + tk + MID_DOT + cnt),
-E('button', {
-type: 'button',
-onClick: () => { if (selectedWatchTicker === tk) setSelectedWatchTicker(null); toggleWatchTicker(tk); },
-title: 'Remove $' + tk,
-style: {
-fontSize: '0.72rem',
-color: active ? '#111827' : 'var(--muted)',
-background: 'transparent',
-border: 'none',
-borderLeft: '1px solid var(--border)',
-padding: '4px 6px',
-}
-}, '\u00d7')
-);
-})
-)
-: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No tickers added yet. Search and select a verified NSE or BSE company in the Watchlist box on the right.')
-) : null,
-branch === 'ipo' && !buzzTicker
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
-IPO_SUB_TABS.map(t => E('button', {
-key: t.id,
-onClick: () => setIpoTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
-className: 'fchip ' + (ipoTab === t.id ? 'on' : ''),
-style: ipoTab === t.id ? YELLOW_BTN : undefined,
-}, t.label + ' (' + (ipoBuckets[t.id]?.length || 0) + ')'))
-)
-: null,
-branch === 'catalysts' && !buzzTicker
-  ? E(CatalystFilterStrip, {
-      tabs: CATALYST_SUB_TABS,
-      activeTab: catalystTab,
-      onTab: setCatalystTab,
-      buckets: catalystBuckets,
-      mood: catalystMood,
-      onMood: setCatalystMood,
-      query: catalystQuery,
-      onQuery: setCatalystQuery,
-      bullCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BULLISH').length,
-      bearCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BEARISH').length,
-      liveTickers: trendingIndianTickers.map(x => x.symbol),
-      onSelectTicker: sym => setBuzzTicker(sym),
-    })
-  : null,
-branch === 'calls' && !buzzTicker
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
-CALLS_SUB_TABS.map(t => E('button', {
-key: t.id,
-onClick: () => setCallTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
-className: 'fchip ' + (callTab === t.id ? 'on' : ''),
-style: callTab === t.id ? YELLOW_BTN : undefined,
-}, t.label + ' (' + (callBuckets[t.id]?.length || 0) + ')'))
-)
-: null,
-branch === 'superstar' && !buzzTicker
-? E('div', { style: { marginBottom: 18 } },
-E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: superstarCat !== 'ALL' ? 10 : 0 } },
-SUPERSTAR_CATS.map(cat => {
-const isAct = superstarCat === cat.id;
-const cnt = cat.id === 'ALL'
-? (corpBuckets.superstar || new Array()).length
-: (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.catIds) && a.catIds.includes(cat.id)).length;
-return E('button', {
-key: cat.id,
-type: 'button',
-onClick: () => {
-setBuzzTicker(null);
-setSuperstarName('ALL');
-setSuperstarCat(prev => prev === cat.id && cat.id !== 'ALL' ? 'ALL' : cat.id);
-},
-className: 'fchip ' + (isAct ? 'on' : ''),
-style: isAct ? YELLOW_BTN : undefined,
-}, cat.label + ' (' + cnt + ')');
-})
-),
-superstarCat !== 'ALL'
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 5, padding: '9px 11px', background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid #f59e0b', borderRadius: 8 } },
-E('button', {
-type: 'button',
-onClick: () => { setBuzzTicker(null); setSuperstarName('ALL'); },
-className: 'tb-btn',
-style: superstarName === 'ALL' ? YELLOW_BTN : { fontSize: '0.68rem', padding: '3px 8px' },
-}, 'All ' + (SUPERSTAR_CATS.find(c => c.id === superstarCat)?.label || '')),
-SUPERSTAR_SUB_ENTITIES
-.filter(ent => ent.cat === superstarCat)
-.map(ent => {
-const isEntAct = superstarName === ent.id;
-const entCnt = (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.entityIds) && a.entityIds.includes(ent.id)).length;
-return E('button', {
-key: ent.id,
-type: 'button',
-onClick: () => {
-setBuzzTicker(null);
-setSuperstarName(prev => prev === ent.id ? 'ALL' : ent.id);
-},
-className: 'tb-btn',
-style: isEntAct ? YELLOW_BTN : { fontSize: '0.68rem', padding: '3px 8px', opacity: entCnt === 0 ? 0.55 : 1 },
-}, ent.label + ' (' + entCnt + ')');
-})
-)
-: null
-)
-: null,
-branch === 'corpactions' && !buzzTicker
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
-CORP_SUB_TABS.map(t => E('button', {
-key: t.id,
-onClick: () => setCorpTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
-className: 'fchip ' + (corpTab === t.id ? 'on' : ''),
-style: corpTab === t.id ? YELLOW_BTN : undefined,
-}, t.label + ' (' + (corpBuckets[t.id]?.length || 0) + ')'))
-)
-: null,
-branch === 'momentum' && !buzzTicker
+E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'momentum' && !buzzTicker
 ? E('div', null,
-E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 } },
+E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
 SCANNER_SUB_TABS.map(t => {
 const cnt = t.id === 'ALL' ? scannerRows.length : scannerRows.filter(r => Array.isArray(r.setups) && r.setups.includes(t.id)).length;
 return E('button', {
@@ -953,22 +713,34 @@ onClick: () => setScannerTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t
 className: 'fchip ' + (scannerTab === t.id ? 'on' : ''),
 style: scannerTab === t.id ? YELLOW_BTN : undefined,
 }, t.label + ' (' + cnt + ')');
-})
+}),
+E('button', {
+type: 'button',
+onClick: () => setScannerFnoOnly(prev => !prev),
+className: 'fchip ' + (scannerFnoOnly ? 'on' : ''),
+style: scannerFnoOnly
+? { marginLeft: 'auto', background: '#0f172a', color: '#f59e0b', borderColor: '#f59e0b', fontWeight: 800, fontFamily: 'var(--font-mono)' }
+: { marginLeft: 'auto', fontWeight: 800, fontFamily: 'var(--font-mono)' },
+}, (scannerFnoOnly ? '\u2713 NSE F&O Only' : 'NSE F&O Filter') + ' (' + rawScannerRows.filter(r => r.isFnO).length + ')')
 ),
 E('div', { style: { padding: '9px 12px', background: 'var(--raised)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--cyan)', borderRadius: 8, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem', color: 'var(--body)' } },
-E('span', null, 'Objective technical screen across ' + (scannerData?.universeSize || 30) + ' liquid NSE F&O leaders (indicative EOD/delayed). Click any row to verify news catalysts.'),
-E('span', { style: { fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#f59e0b' } }, 'NIFTY 20D: ' + ((scannerData?.nifty20dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty20dPct || 0) + '%')
+E('span', null, 'Objective NIFTY 200 & F&O technical screen (' + (scannerData?.scannedCount || scannerData?.universeSize || 200) + ' stocks scanned · Not SEBI registered). Click any stock to verify catalysts.'),
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.71rem' } },
+E('span', { style: { color: '#f59e0b' } }, 'NIFTY 20D: ' + ((scannerData?.nifty20dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty20dPct || 0) + '%'),
+E('span', { style: { color: 'var(--cyan)' } }, '60D: ' + ((scannerData?.nifty60dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty60dPct || 0) + '%')
+)
 ),
 scannerLoading && scannerRows.length === 0
-? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 76, marginBottom: 10 } }))
+? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 84, marginBottom: 10 } }))
 : filteredScannerRows.length > 0
 ? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 9 } },
 filteredScannerRows.map(row => {
 const isUp = row.dayChgPct >= 0;
 const setupLabels = {
-breakout52w:   { text: '52W HIGH + VOL',  fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' },
-pullback20ema: { text: '20-EMA PULLBACK', fg: '#075985', bg: '#e0f2fe', bd: '#7dd3fc' },
-rsleader:      { text: 'RS LEADER',       fg: '#166534', bg: '#dcfce7', bd: '#86efac' },
+breakout:   { text: 'BREAKOUT',   fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' },
+pullback:   { text: 'PULLBACK',   fg: '#075985', bg: '#e0f2fe', bd: '#7dd3fc' },
+swing:      { text: 'SWING',      fg: '#6b21a8', bg: '#f3e8ff', bd: '#d8b4fe' },
+positional: { text: 'POSITIONAL', fg: '#166534', bg: '#dcfce7', bd: '#86efac' },
 };
 return E('div', {
 key: row.symbol,
@@ -985,14 +757,17 @@ boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 } },
 E('div', { style: { minWidth: 0 } },
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 3 } },
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginBottom: 3 } },
 E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
+row.isFnO
+? E('span', { style: { fontSize: '0.58rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#f59e0b', background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.45)', padding: '1px 5px', borderRadius: 4 } }, 'F&O')
+: null,
 (row.setups || new Array()).map(s => {
-const meta = setupLabels[s] || { text: s, fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' };
+const meta = setupLabels[s] || { text: s.toUpperCase(), fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' };
 return E('span', {
 key: s,
 style: {
-fontSize: '0.62rem',
+fontSize: '0.61rem',
 fontWeight: 800,
 fontFamily: 'var(--font-mono)',
 color: meta.fg,
@@ -1012,32 +787,35 @@ E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '1.02rem', fontWei
 E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: isUp ? '#16a34a' : '#dc2626' } }, (isUp ? '\u25b2 +' : '\u25bc ') + row.dayChgPct + '%')
 )
 ),
-E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)', alignItems: 'center' } },
+E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)', alignItems: 'center' } },
 E('div', null,
-E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, 'VOL VS 20D AVG'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: row.volRatio >= 1.3 ? '#d97706' : 'var(--bright)' } }, row.volRatio + 'x')
+E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VOL VS 20D'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: row.volRatio >= 1.35 ? '#d97706' : 'var(--bright)' } }, row.volRatio + 'x')
 ),
 E('div', null,
-E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, 'FROM 6M HIGH'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--bright)' } }, '-' + row.distFrom52wPct + '%')
+E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'FROM 6M HIGH'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, '-' + row.distFrom52wPct + '%')
 ),
 E('div', null,
-E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, 'VS 20-EMA'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--bright)' } }, row.distFrom20EmaPct !== null ? ((row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%') : '--')
+E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VS 20-EMA'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, row.distFrom20EmaPct !== null ? ((row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%') : '--')
 ),
 E('div', null,
-E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, '20D RS VS NIFTY'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: row.rsVsNifty >= 0 ? '#16a34a' : '#dc2626' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '%')
+E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, '14D ATR% / CLV'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, (row.atrPct ? row.atrPct + '%' : '--') + ' \u00b7 ' + (row.clvPct ?? 50) + '%')
+),
+E('div', null,
+E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'RS (20D / 60D)'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: row.rsVsNifty >= 0 ? '#16a34a' : '#dc2626' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '% / ' + (row.rs60d >= 0 ? '+' : '') + row.rs60d + '%')
 ),
 E('div', { style: { textAlign: 'right' } },
-E('span', { style: { fontSize: '0.67rem', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', padding: '3px 8px', borderRadius: 5, display: 'inline-block' } }, 'Verify Catalysts \u2192')
+E('span', { style: { fontSize: '0.66rem', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', padding: '3px 8px', borderRadius: 5, display: 'inline-block' } }, 'Verify Catalysts \u2192')
 )
 )
 );
 })
 )
-: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No NSE F&O leaders currently meet this objective technical screen.')
-)
+: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No NIFTY 200 stocks currently meet this objective technical setup.')
 : isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
 : activeFeed.length > 0
