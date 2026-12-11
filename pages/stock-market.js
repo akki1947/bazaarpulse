@@ -481,7 +481,7 @@ const blockDealsList = Array.isArray(flowsData?.blockDeals) ? flowsData.blockDea
 const getBranchCount = id => {
 if (id === 'ipo') return ipoArticles.length;
 if (id === 'catalysts') return catalystArticles.length;
-if (id === 'momentum') return Array.isArray(scannerData?.results) ? scannerData.results.length : 0;
+if (id === 'momentum') return scannerRows.length;
 if (id === 'calls') return callsArticles.length;
 if (id === 'corpactions') return corpBuckets.ALL.length;
 if (id === 'calendar') return upcomingCalEvents.length;
@@ -521,7 +521,8 @@ isBranchLoading = mainLoading && caLoading && activeFeed.length === 0;
 if (buzzTicker) {
 activeFeed = allCombined.filter(a => matchesWatchedTicker(a, buzzTicker));
 }
-const scannerRows = Array.isArray(scannerData?.results) ? scannerData.results : new Array();
+const rawScannerRows = Array.isArray(scannerData?.results) ? scannerData.results : new Array();
+const scannerRows = scannerFnoOnly ? rawScannerRows.filter(r => r.isFnO) : rawScannerRows;
 const filteredScannerRows = scannerTab === 'ALL' ? scannerRows : scannerRows.filter(r => Array.isArray(r.setups) && r.setups.includes(scannerTab));
 const calTypeMeta = type => {
 if (type === 'holiday') return { label: 'NSE/BSE HOLIDAY', col: 'var(--red)' };
@@ -701,7 +702,220 @@ buzzTicker
 ? 'Momentum & Positional Scanner (Ranked by Relative Strength & Volume)'
 : (branchMeta.label + ' Feed (Sorted Newest First)'),
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Clear Stock Filter') : null,
-E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'momentum' && !buzzTicker
+E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'momentum' && !buzzTicker ? filteredScannerRows.length : activeFeed.length) + ' items')
+),
+buzzTicker ? E(CatalystDrawer, {
+ticker: buzzTicker,
+articles: allCombined,
+isWatched: watchedSet.has(buzzTicker),
+onToggleWatch: () => toggleWatchTicker(buzzTicker, getTickerInfo(buzzTicker, seedTickers)),
+onClose: () => setBuzzTicker(null),
+}) : null,
+(!buzzTicker && branch === 'ipo')
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
+IPO_SUB_TABS.map(t => E('button', {
+key: t.id,
+type: 'button',
+onClick: () => setIpoTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
+className: 'fchip ' + (ipoTab === t.id ? 'on' : ''),
+style: ipoTab === t.id ? YELLOW_BTN : undefined,
+}, t.label + ' (' + (ipoBuckets[t.id]?.length || 0) + ')'))
+)
+: null,
+(!buzzTicker && branch === 'catalysts')
+? E(CatalystFilterStrip, {
+tabs: CATALYST_SUB_TABS,
+counts: Object.fromEntries(CATALYST_SUB_TABS.map(t => [t.id, catalystBuckets[t.id]?.length || 0])),
+activeTab: catalystTab,
+onTabChange: id => setCatalystTab(prev => prev === id && id !== 'ALL' ? 'ALL' : id),
+mood: catalystMood,
+onMoodChange: setCatalystMood,
+query: catalystQuery,
+onQueryChange: setCatalystQuery,
+})
+: null,
+(!buzzTicker && branch === 'calls')
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
+CALLS_SUB_TABS.map(t => E('button', {
+key: t.id,
+type: 'button',
+onClick: () => setCallTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
+className: 'fchip ' + (callTab === t.id ? 'on' : ''),
+style: callTab === t.id ? YELLOW_BTN : undefined,
+}, t.label + ' (' + (callBuckets[t.id]?.length || 0) + ')'))
+)
+: null,
+(!buzzTicker && branch === 'superstar')
+? E(React.Fragment, null,
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 } },
+SUPERSTAR_CATS.map(c => {
+const cnt = c.id === 'ALL'
+? (corpBuckets.superstar?.length || 0)
+: (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.catIds) && a.catIds.includes(c.id)).length;
+return E('button', {
+key: c.id,
+type: 'button',
+onClick: () => { setSuperstarCat(prev => prev === c.id && c.id !== 'ALL' ? 'ALL' : c.id); setSuperstarName('ALL'); },
+className: 'fchip ' + (superstarCat === c.id ? 'on' : ''),
+style: superstarCat === c.id ? YELLOW_BTN : undefined,
+}, c.label + ' (' + cnt + ')');
+})
+),
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 18 } },
+SUPERSTAR_SUB_ENTITIES
+.filter(ent => superstarCat === 'ALL' || ent.cat === superstarCat)
+.map(ent => {
+const cnt = (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.entityIds) && a.entityIds.includes(ent.id)).length;
+if (cnt === 0) return null;
+return E('button', {
+key: ent.id,
+type: 'button',
+onClick: () => setSuperstarName(prev => prev === ent.id ? 'ALL' : ent.id),
+className: 'fchip ' + (superstarName === ent.id ? 'on' : ''),
+style: superstarName === ent.id ? YELLOW_BTN : { fontSize: '0.68rem', padding: '3px 8px' },
+}, ent.label + ' (' + cnt + ')');
+})
+)
+)
+: null,
+(!buzzTicker && branch === 'corpactions')
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
+CORP_SUB_TABS.map(t => E('button', {
+key: t.id,
+type: 'button',
+onClick: () => setCorpTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
+className: 'fchip ' + (corpTab === t.id ? 'on' : ''),
+style: corpTab === t.id ? YELLOW_BTN : undefined,
+}, t.label + ' (' + (corpBuckets[t.id]?.length || 0) + ')'))
+)
+: null,
+(!buzzTicker && branch === 'calendar')
+? E(React.Fragment, null,
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 } },
+CAL_SUB_TABS.map(t => E('button', {
+key: t.id,
+type: 'button',
+onClick: () => setCalTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
+className: 'fchip ' + (calTab === t.id ? 'on' : ''),
+style: calTab === t.id ? YELLOW_BTN : undefined,
+}, t.label))
+),
+E('div', { style: { display: 'flex', gap: 6, marginBottom: 18 } },
+[
+{ id: 'upcoming', label: 'Upcoming Only' },
+{ id: '2026', label: 'Full Year 2026' },
+{ id: '2027', label: '2027' },
+].map(y => E('button', {
+key: y.id,
+type: 'button',
+onClick: () => setCalYear(y.id),
+className: 'fchip ' + (calYear === y.id ? 'on' : ''),
+style: calYear === y.id ? YELLOW_BTN : undefined,
+}, y.label))
+)
+)
+: null,
+(!buzzTicker && branch === 'watchlist' && watchedTickers.length > 0)
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
+E('button', {
+type: 'button',
+onClick: () => setSelectedWatchTicker(null),
+className: 'fchip ' + (!selectedWatchTicker ? 'on' : ''),
+style: !selectedWatchTicker ? YELLOW_BTN : undefined,
+}, 'All Watched (' + watchedTickers.length + ')'),
+watchedTickers.map(tk => E('span', {
+key: tk,
+style: {
+display: 'inline-flex',
+alignItems: 'center',
+borderRadius: 6,
+overflow: 'hidden',
+border: '1px solid ' + (selectedWatchTicker === tk ? '#f59e0b' : 'var(--border2)'),
+background: selectedWatchTicker === tk ? '#f59e0b' : 'var(--surface)',
+},
+},
+E('button', {
+type: 'button',
+onClick: () => setSelectedWatchTicker(prev => prev === tk ? null : tk),
+style: {
+padding: '4px 8px',
+fontSize: '0.72rem',
+fontFamily: 'var(--font-mono)',
+fontWeight: 800,
+color: selectedWatchTicker === tk ? '#111827' : 'var(--bright)',
+},
+}, '$' + tk + ' (' + (perTickerCounts[tk] || 0) + ')'),
+E('button', {
+type: 'button',
+onClick: () => {
+toggleWatchTicker(tk);
+if (selectedWatchTicker === tk) setSelectedWatchTicker(null);
+},
+title: 'Remove ' + tk,
+style: {
+padding: '4px 7px',
+fontSize: '0.70rem',
+fontWeight: 800,
+color: selectedWatchTicker === tk ? '#111827' : 'var(--muted)',
+borderLeft: '1px solid rgba(128,128,128,0.25)',
+},
+}, '\u00d7')
+))
+)
+: null,
+(branch === 'calendar' && !buzzTicker)
+? (calLoading && filteredCalEvents.length === 0
+? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 74, marginBottom: 10 } }))
+: filteredCalEvents.length > 0
+? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 9 } },
+filteredCalEvents.map((ev, idx) => {
+const meta = calTypeMeta(ev.type);
+const badgeText = ev.daysDiff === 0 ? 'TODAY' : ev.daysDiff === 1 ? 'TOMORROW' : ev.daysDiff > 1 ? ('IN ' + ev.daysDiff + 'D') : (Math.abs(ev.daysDiff) + 'D AGO');
+return E('div', {
+key: ev.date + '-' + idx,
+style: {
+display: 'flex',
+alignItems: 'center',
+gap: 14,
+background: 'var(--surface)',
+border: '1px solid var(--border)',
+borderLeft: '4px solid ' + meta.col,
+borderRadius: 8,
+padding: '10px 14px',
+},
+},
+E('div', { style: { textAlign: 'center', minWidth: 46, padding: '4px 6px', background: 'var(--raised)', borderRadius: 6, border: '1px solid var(--border2)' } },
+E('div', { style: { fontSize: '0.60rem', fontWeight: 800, color: '#f59e0b', fontFamily: 'var(--font-mono)' } }, ev.dateParts.monthShort),
+E('div', { style: { fontSize: '1.05rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-mono)', lineHeight: 1.1 } }, ev.dateParts.dayNum),
+E('div', { style: { fontSize: '0.58rem', color: 'var(--muted)' } }, ev.dateParts.weekday)
+),
+E('div', { style: { flex: 1, minWidth: 0 } },
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 } },
+E('span', { style: { fontSize: '0.60rem', fontWeight: 800, color: meta.col, fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' } }, meta.label),
+ev.exchange ? E('span', { style: { fontSize: '0.60rem', color: 'var(--muted)', fontFamily: 'var(--font-mono)' } }, MID_DOT + ev.exchange) : null
+),
+E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 800, color: 'var(--bright)', lineHeight: 1.35 } }, ev.title),
+ev.note ? E('div', { style: { fontSize: '0.72rem', color: 'var(--muted)', marginTop: 2 } }, ev.note) : null
+),
+E('span', {
+style: {
+fontSize: '0.64rem',
+fontFamily: 'var(--font-mono)',
+fontWeight: 800,
+padding: '3px 8px',
+borderRadius: 5,
+background: ev.daysDiff === 0 ? '#f59e0b' : 'var(--raised)',
+color: ev.daysDiff === 0 ? '#111827' : 'var(--body)',
+border: '1px solid var(--border2)',
+flexShrink: 0,
+},
+}, badgeText)
+);
+})
+)
+: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No scheduled market events in this filter.')
+)
+: (branch === 'momentum' && !buzzTicker)
 ? E('div', null,
 E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
 SCANNER_SUB_TABS.map(t => {
@@ -724,7 +938,7 @@ style: scannerFnoOnly
 }, (scannerFnoOnly ? '\u2713 NSE F&O Only' : 'NSE F&O Filter') + ' (' + rawScannerRows.filter(r => r.isFnO).length + ')')
 ),
 E('div', { style: { padding: '9px 12px', background: 'var(--raised)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--cyan)', borderRadius: 8, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem', color: 'var(--body)' } },
-E('span', null, 'Objective NIFTY 200 & F&O technical screen (' + (scannerData?.scannedCount || scannerData?.universeSize || 200) + ' stocks scanned · Not SEBI registered). Click any stock to verify catalysts.'),
+E('span', null, 'Objective NIFTY 200 & F&O technical screen (' + (scannerData?.scannedCount || scannerData?.universeSize || 200) + ' stocks scanned \u00b7 Not SEBI registered). Click any stock to verify catalysts.'),
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.71rem' } },
 E('span', { style: { color: '#f59e0b' } }, 'NIFTY 20D: ' + ((scannerData?.nifty20dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty20dPct || 0) + '%'),
 E('span', { style: { color: 'var(--cyan)' } }, '60D: ' + ((scannerData?.nifty60dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty60dPct || 0) + '%')
@@ -827,7 +1041,6 @@ activeFeed.map((a, idx) => E(ArticleCard, { key: a.id || a.link || idx, article:
 branch === 'watchlist'
 ? (watchedTickers.length === 0 ? 'Search and select any verified NSE or BSE listed company in the Watchlist box on the right.' : 'No recent announcements or news for your selected watched ticker.')
 : 'No live announcements in this filter window yet.'
-)
 )
 ),
 E('div', { className: 'shell-aside' },
