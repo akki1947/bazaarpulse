@@ -112,6 +112,15 @@ function LayoutInner({ children, title, desc, cacheRef }) {
       E('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }),
       E('meta', { property: 'og:title', content: title + ' \u2014 BazaarPulse' }),
       E('meta', { property: 'og:description', content: desc }),
+      E('meta', { property: 'og:type', content: 'website' }),
+      E('meta', { property: 'og:site_name', content: 'BazaarPulse' }),
+      E('meta', { property: 'og:image', content: 'https://' + 'bazaarpulse.vercel.app/og-card.png' }),
+      E('meta', { property: 'og:image:width', content: '1200' }),
+      E('meta', { property: 'og:image:height', content: '630' }),
+      E('meta', { name: 'twitter:card', content: 'summary_large_image' }),
+      E('meta', { name: 'twitter:title', content: title + ' \u2014 BazaarPulse' }),
+      E('meta', { name: 'twitter:description', content: desc }),
+      E('meta', { name: 'twitter:image', content: 'https://' + 'bazaarpulse.vercel.app/og-card.png' }),
       E('link', { rel: 'manifest', href: '/manifest.json' }),
       E('link', { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }),
       E('link', { rel: 'apple-touch-icon', href: '/icon.svg' }),
@@ -153,7 +162,7 @@ function LayoutInner({ children, title, desc, cacheRef }) {
         },
       },
         E('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
-          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.29'),
+          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.30'),
           typeof visitorCount === 'number'
             ? E('span', {
                 style: {
