@@ -238,7 +238,7 @@ const { data: catStreamData } = useSWR('/api/feed?stream=markets', fetcher, { re
 const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
-const { data: flowsData } = useSWR('/api/flows?v=14', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
+const { data: flowsData } = useSWR('/api/flows?v=16', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -359,37 +359,50 @@ const corpBuckets = useMemo(() => {
 const apiStars = Array.isArray(flowsData?.superstarDeals) ? flowsData.superstarDeals : new Array();
 const indiaGateRx = /\b(nse|bse|india|indian|crore|cr|lakh|sebi|rupee|\u20b9|nifty|sensex|bulk deal|block deal|shareholding|promoter|ashish kacholia|vijay kedia|radhakishan damani|rk damani|mukul agrawal|dolly khanna|sunil singhania|abakkus|madhusudan kela|porinju veliyath|rare enterprises|rekha jhunjhunwala|nemish shah|akash bhanshali|anil goel|prashant jain|samir arora|prashant khemka|vikas khemani|carnelian|plutus wealth|raamdeo agrawal|quant mutual fund|quant mf|sbi mutual fund|sbi mf|hdfc mutual fund|hdfc mf|nippon india|icici prudential|icici pru|kotak mutual fund|kotak mf|axis mutual fund|axis mf|dsp mutual fund|dsp mf|motilal oswal|mirae asset|parag parikh|ppfas)\b/i;
 const nonIndiaRx = /\b(coinbase|bitcoin|crypto|ethereum|solana|wall street|nasdaq|nyse|s&p 500|dow jones|ftse|nikkei|sec filing|silicon valley|london|european|us stocks|american stocks)\b/i;
+const instDealActionRx = /\b(buy|buys|buying|bought|picks up|acquire|acquires|raises stake|increases stake|adds|enters|sell|sells|selling|sold|offload|offloads|exit|exits|trim|trims|cuts stake|reduces stake|bulk deal|block deal|shareholding|anchor book|stake in)\b/i;
+const broadInstEntityRx = /\b(mutual fund|mf\b|amc\b|aif\b|pms\b|fpi\b|fii\b|sovereign|capital|partners|ventures|fund|morgan stanley|goldman sachs|whiteoak|tata mf|bandhan mf|uti mf|canara robeco|hsbc mf|franklin|invesco|sundaram|edelweiss|360 one)\b/i;
+const classifyFallbackCat = title => {
+if (/\b(mutual fund|mf\b|amc\b)\b/i.test(title)) return 'mf';
+if (/\b(fpi\b|fii\b|sovereign|morgan stanley|goldman sachs|vanguard|blackrock|gic|temasek|norway|abu dhabi|gqg)\b/i.test(title)) return 'sovereign';
+if (/\b(aif\b|pms\b|partners|ventures|capital|whiteoak|abakkus|carnelian|plutus)\b/i.test(title)) return 'pmsaif';
+return 'managers';
+};
 const feedStars = allCombined.filter(a => {
 const cleanT = String(a.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
 if (nonIndiaRx.test(cleanT) || !indiaGateRx.test(cleanT)) return false;
-return SUPERSTAR_SUB_ENTITIES.some(ent => ent.rx.test(cleanT)) && /\b(buy|buys|buying|bought|picks up|acquire|acquires|raises stake|increases stake|adds|enters|sell|sells|selling|sold|offload|offloads|exit|exits|trim|trims|cuts stake|reduces stake|bulk deal|block deal|shareholding|portfolio|stake in)\b/i.test(cleanT) && !/\b(interview|podcast|quotes|says|warns|net worth)\b/i.test(cleanT);
+if (/smart nivesh|zee business|sebi registration number|interview|podcast|quotes|says|warns|net worth/i.test(cleanT)) return false;
+const hasEntity = SUPERSTAR_SUB_ENTITIES.some(ent => ent.rx.test(cleanT)) || broadInstEntityRx.test(cleanT);
+return hasEntity && instDealActionRx.test(cleanT);
 }).map(a => {
 const cleanT = String(a.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
 const matchedEnts = SUPERSTAR_SUB_ENTITIES.filter(ent => ent.rx.test(cleanT));
+const cats = matchedEnts.length > 0 ? Array.from(new Set(matchedEnts.map(e => e.cat))) : [classifyFallbackCat(cleanT)];
 return {
 ...a,
 desc: '',
-catIds: Array.from(new Set(matchedEnts.map(e => e.cat))),
+catIds: cats,
 entityIds: matchedEnts.map(e => e.id),
 };
 });
 const rawStars = dedupeAndSortNewest([...apiStars, ...feedStars]);
 const superstar = new Array();
 const eventSeen = new Set();
-const starMaxAgeMs = 35 * 24 * 60 * 60 * 1000;
+const cutoffIso = new Date(Date.UTC(2026, 9, 1)).toISOString();
 for (const s of rawStars) {
-const sPubMs = s.pub ? new Date(s.pub).getTime() : 0;
-if (!sPubMs || (Date.now() - sPubMs) > starMaxAgeMs) continue;
+if (s.pub && String(s.pub) < cutoffIso) continue;
 const cleanT = String(s.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
-if (/smart nivesh|zee business|sebi registration number/i.test(cleanT)) continue;
+if (/smart nivesh|zee business|sebi registration number|interview|podcast|quotes|says|warns|net worth/i.test(cleanT)) continue;
 if (nonIndiaRx.test(cleanT) || !indiaGateRx.test(cleanT)) continue;
 const cleanTopic = cleanT.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 36);
 if (cleanTopic && eventSeen.has(cleanTopic)) continue;
 if (cleanTopic) eventSeen.add(cleanTopic);
 const matchedEnts = SUPERSTAR_SUB_ENTITIES.filter(ent => ent.rx.test(cleanT));
-const catIds = Array.isArray(s.catIds) && s.catIds.length > 0 ? s.catIds : Array.from(new Set(matchedEnts.map(e => e.cat)));
-const entityIds = Array.isArray(s.entityIds) && s.entityIds.length > 0 ? s.entityIds : matchedEnts.map(e => e.id);
-if (catIds.length === 0 || entityIds.length === 0) continue;
+const catIds = Array.isArray(s.catIds) && s.catIds.length > 0
+? s.catIds
+: (matchedEnts.length > 0 ? Array.from(new Set(matchedEnts.map(e => e.cat))) : [classifyFallbackCat(cleanT)]);
+const entityIds = Array.isArray(s.entityIds) && s.entityIds.length > 0
+? s.entityIds
+: matchedEnts.map(e => e.id);
 superstar.push({ ...s, desc: '', catIds, entityIds });
 }
 const dividends = allCombined.filter(a => DIV_RX.test((a.title || '') + ' ' + (a.desc || '')));
@@ -610,15 +623,16 @@ E('div', { style: { minWidth: 0 } },
 E('a', { href: r.link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', display: 'block', lineHeight: 1.4 } }, r.title),
 E('div', { style: { fontSize: '0.65rem', color: 'var(--muted)', marginTop: 2 } }, r.source + MID_DOT + new Date(r.pub).toLocaleDateString('en-IN'))
 ),
-(r.fiiNet !== null || r.diiNet !== null)
+(typeof r.fiiNet === 'number' || typeof r.diiNet === 'number')
 ? E('div', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 800, flexShrink: 0, textAlign: 'right' } },
-r.fiiNet !== null ? E('div', { style: { color: r.fiiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'FII: ' + (r.fiiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(r.fiiNet).toLocaleString('en-IN') + 'Cr') : null,
-r.diiNet !== null ? E('div', { style: { color: r.diiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'DII: ' + (r.diiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(r.diiNet).toLocaleString('en-IN') + 'Cr') : null
+typeof r.fiiNet === 'number' ? E('div', { style: { color: r.fiiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'FII: ' + (r.fiiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(r.fiiNet).toLocaleString('en-IN') + 'Cr') : null,
+typeof r.diiNet === 'number' ? E('div', { style: { color: r.diiNet >= 0 ? 'var(--green)' : 'var(--red)' } }, 'DII: ' + (r.diiNet >= 0 ? '+' : '') + '\u20b9' + Math.round(r.diiNet).toLocaleString('en-IN') + 'Cr') : null
 )
 : null
 )
 )
-: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, E('span', null, 'Check official provisional cash & FPI data on ', E('a', { href: '', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' or ', E('a', { href: '', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
+: null,
+E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: (flowsData?.fiiDeals || new Array()).length > 0 ? 10 : 0, paddingTop: (flowsData?.fiiDeals || new Array()).length > 0 ? 8 : 0, borderTop: (flowsData?.fiiDeals || new Array()).length > 0 ? '1px solid var(--border)' : 'none' } }, E('span', null, 'Official provisional cash & FPI reports: ', E('a', { href: 'https://www.nseindia.com/reports/fii-dii', target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' \u00b7 ', E('a', { href: 'https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx', target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
 )
 : null,
 activeDrawer === 'deals'
