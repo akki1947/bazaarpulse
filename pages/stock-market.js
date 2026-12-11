@@ -61,6 +61,12 @@ const SCANNER_SUB_TABS = [
   { id: 'positional', label: 'Positional (Trend)' },
 ];
 
+const HORIZON_SUB_TABS = [
+  { id: 'ALL',        label: 'All Horizons' },
+  { id: 'shortterm',  label: 'Short-term trade (2\u201310 days)' },
+  { id: 'swing2to6w', label: 'Swing trade (2\u20136 weeks)' },
+  { id: 'longterm',   label: 'Long-term investment (6\u201312 months)' },
+];
 const CALLS_SUB_TABS = [
   { id: 'ALL',       label: 'All Calls' },
   { id: 'buy',       label: 'Buy' },
@@ -1039,7 +1045,7 @@ borderRadius: 4,
 E('div', { style: { fontSize: '0.73rem', fontWeight: 600, color: 'var(--muted)' } }, row.name + MID_DOT + row.sector)
 ),
 E('div', { style: { textAlign: 'right', flexShrink: 0 } },
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '1.02rem', fontWeight: 800, color: 'var(--bright)' } }, '\u20b9' + row.ltp.toLocaleString('en-IN')),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '1.02rem', fontWeight: 800, color: 'var(--bright)' } }, '\u20b9' + (typeof row.ltp === 'number' ? row.ltp.toLocaleString('en-IN') : '--')),
 E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: isUp ? '#16a34a' : '#dc2626' } }, (isUp ? '\u25b2 +' : '\u25bc ') + row.dayChgPct + '%')
 )
 ),
@@ -1160,50 +1166,6 @@ E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: '#f59e0b', bac
 ) : null
 )
 ),
-trendingIndianTickers.length >= 2 ? E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
-E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-E('span', null, '\ud83d\udd25 Buzzing NSE / BSE Stocks'),
-buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
-),
-E('div', { className: 'w-body', style: { padding: 0 } },
-trendingIndianTickers.map((item, idx) => {
-const active = buzzTicker === item.symbol;
-const isWatched = watchedSet.has(item.symbol);
-const barPct = Math.max(14, Math.round((item.count / maxBuzzCount) * 100));
-const moodCol = item.bull > item.bear ? 'var(--green)' : item.bear > item.bull ? 'var(--red)' : 'var(--cyan)';
-const moodGlyph = item.bull > item.bear ? '\u25b2' : item.bear > item.bull ? '\u25bc' : '\u25cf';
-return E('button', {
-key: item.symbol,
-type: 'button',
-onClick: () => setBuzzTicker(prev => prev === item.symbol ? null : item.symbol),
-className: 'aside-row ' + (active ? 'active' : ''),
-style: {
-width: '100%',
-display: 'flex',
-alignItems: 'center',
-justifyContent: 'space-between',
-gap: 10,
-padding: '9px 12px',
-margin: 0,
-borderLeft: active ? '3px solid #f59e0b' : '3px solid transparent',
-background: active ? 'rgba(245,158,11,0.12)' : 'transparent',
-}
-},
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
-E('span', { style: { fontSize: '0.66rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--muted)', width: 18, textAlign: 'left' } }, '#' + (idx + 1)),
-E('span', { style: { fontSize: '0.78rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: active || isWatched ? '#f59e0b' : 'var(--bright)' } }, (isWatched ? '\u2605 ' : '$') + item.symbol),
-E('span', { style: { fontSize: '0.64rem', color: moodCol, fontWeight: 800 } }, moodGlyph)
-),
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
-E('div', { style: { width: 46, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
-E('div', { style: { width: barPct + '%', height: '100%', background: moodCol } })
-),
-E('span', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--body)', minWidth: 22, textAlign: 'right' } }, item.count + 'x')
-)
-);
-})
-)
-) : null,
 E('div', { className: 'widget' },
 E('div', { className: 'w-head' }, '\ud83c\udfdb\ufe0f Official Exchange & Registrar Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
