@@ -146,6 +146,74 @@ if (!Array.isArray(values) || values.length < period) return null;
 const slice = values.slice(-period);
 return slice.reduce((s, v) => s + v, 0) / period;
 }
+function computeRsi(closes, period = 14) {
+if (!Array.isArray(closes) || closes.length <= period) return null;
+let gains = 0;
+let losses = 0;
+for (let i = 1; i <= period; i++) {
+const diff = closes.at(i) - closes.at(i - 1);
+if (diff >= 0) gains += diff;
+else losses -= diff;
+}
+let avgGain = gains / period;
+let avgLoss = losses / period;
+for (let i = period + 1; i < closes.length; i++) {
+const diff = closes.at(i) - closes.at(i - 1);
+const g = diff > 0 ? diff : 0;
+const l = diff < 0 ? -diff : 0;
+avgGain = (avgGain * (period - 1) + g) / period;
+avgLoss = (avgLoss * (period - 1) + l) / period;
+}
+if (avgLoss === 0) return 100;
+const rs = avgGain / avgLoss;
+return Number((100 - 100 / (1 + rs)).toFixed(1));
+}
+function computeAdx(highs, lows, closes, period = 14) {
+if (!Array.isArray(closes) || closes.length < period * 2) return null;
+const trList = new Array();
+const plusDm = new Array();
+const minusDm = new Array();
+for (let i = 1; i < closes.length; i++) {
+const upMove = highs.at(i) - highs.at(i - 1);
+const downMove = lows.at(i - 1) - lows.at(i);
+plusDm.push(upMove > downMove && upMove > 0 ? upMove : 0);
+minusDm.push(downMove > upMove && downMove > 0 ? downMove : 0);
+const tr = Math.max(
+highs.at(i) - lows.at(i),
+Math.abs(highs.at(i) - closes.at(i - 1)),
+Math.abs(lows.at(i) - closes.at(i - 1))
+);
+trList.push(tr);
+}
+let trSmooth = trList.slice(0, period).reduce((s, v) => s + v, 0);
+let pSmooth = plusDm.slice(0, period).reduce((s, v) => s + v, 0);
+let mSmooth = minusDm.slice(0, period).reduce((s, v) => s + v, 0);
+const dxVals = new Array();
+for (let i = period; i < trList.length; i++) {
+trSmooth = trSmooth - trSmooth / period + trList.at(i);
+pSmooth = pSmooth - pSmooth / period + plusDm.at(i);
+mSmooth = mSmooth - mSmooth / period + minusDm.at(i);
+const pDi = trSmooth > 0 ? (pSmooth / trSmooth) * 100 : 0;
+const mDi = trSmooth > 0 ? (mSmooth / trSmooth) * 100 : 0;
+const sumDi = pDi + mDi;
+dxVals.push(sumDi > 0 ? (Math.abs(pDi - mDi) / sumDi) * 100 : 0);
+}
+if (dxVals.length < period) return null;
+let adx = dxVals.slice(0, period).reduce((s, v) => s + v, 0) / period;
+for (let i = period; i < dxVals.length; i++) {
+adx = (adx * (period - 1) + dxVals.at(i)) / period;
+}
+return Number(adx.toFixed(1));
+}
+function computeBbWidthPct(closes, period = 20) {
+if (!Array.isArray(closes) || closes.length < period) return null;
+const slice = closes.slice(-period);
+const mean = slice.reduce((s, v) => s + v, 0) / period;
+if (mean <= 0) return null;
+const variance = slice.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / period;
+const stdDev = Math.sqrt(variance);
+return Number((((4 * stdDev) / mean) * 100).toFixed(2));
+}
 function computeAtrPct(highs, lows, closes, period = 14) {
 if (!Array.isArray(closes) || closes.length < period + 1) return null;
 const trs = new Array();
@@ -231,9 +299,11 @@ const ema20 = computeEma(closes, 20);
 const sma50 = computeSma(closes, 50) || computeSma(closes, 35);
 const sma100 = computeSma(closes, 100) || sma50;
 const atrPct = computeAtrPct(highs, lows, closes, 14);
+const rsi14 = computeRsi(closes, 14);
+const adx14 = computeAdx(highs, lows, closes, 14);
+const bbWidthPct = computeBbWidthPct(closes, 20);
 const distFrom20EmaPct = ema20 && ema20 > 0 ? Number((((ltp - ema20) / ema20) * 100).toFixed(2)) : null;
 const distFrom50DmaPct = sma50 && sma50 > 0 ? Number((((ltp - sma50) / sma50) * 100).toFixed(2)) : null;
-// Close Location Value (CLV): where today's close sits inside today's High-Low range (0% to 100%)
 const lastHigh = highs.at(-1) || ltp;
 const lastLow = lows.at(-1) || ltp;
 const clvPct = lastHigh > lastLow ? Math.round(((ltp - lastLow) / (lastHigh - lastLow)) * 100) : 50;
@@ -254,21 +324,62 @@ const close60Ago = closes.length >= 61 ? closes.at(-61) : closes.at(0);
 const stock60dPct = close60Ago > 0 ? ((ltp - close60Ago) / close60Ago) * 100 : 0;
 const rs60d = Number((stock60dPct - nifty60dPct).toFixed(2));
 const setups = new Array();
-// 1. BREAKOUT: Within 3.5% of 6M high with strong volume (>= 1.35x) & positive momentum
-if (distFromHighPct <= 3.5 && volRatio >= 1.35 && dayChgPct >= 0) {
+// 1. BREAKOUT: Within 3.5% of 6M high, volume >= 1.35x, RSI(14) 55-78, ADX(14) >= 18
+if (
+distFromHighPct <= 3.5 &&
+volRatio >= 1.35 &&
+dayChgPct >= 0 &&
+(rsi14 === null || (rsi14 >= 54 && rsi14 <= 79)) &&
+(adx14 === null || adx14 >= 18)
+) {
 setups.push('breakout');
 }
-// 2. PULLBACK: Uptrend above 50-DMA, resting within -2.2% to +1.8% of 20-EMA on controlled volume (<= 1.15x)
-if (ema20 && sma50 && ltp >= sma50 && distFrom20EmaPct !== null && distFrom20EmaPct >= -2.2 && distFrom20EmaPct <= 1.8 && volRatio <= 1.15) {
+// 2. PULLBACK: Uptrend above 50-DMA, within -2.2% to +1.8% of 20-EMA, controlled volume (<= 1.15x), RSI(14) 42-62
+if (
+ema20 && sma50 &&
+ltp >= sma50 &&
+distFrom20EmaPct !== null && distFrom20EmaPct >= -2.2 && distFrom20EmaPct <= 1.8 &&
+volRatio <= 1.15 &&
+(rsi14 === null || (rsi14 >= 42 && rsi14 <= 63))
+) {
 setups.push('pullback');
 }
-// 3. SWING (3-10 Day Momentum): 5D gain >= +2.8%, above 10-EMA & 20-EMA, strong daily close (CLV >= 65%)
-if (ema10 && ema20 && ltp > ema10 && ltp > ema20 && ret5dPct >= 2.8 && clvPct >= 65) {
+// 3. SWING (Momentum burst): 5D return >= +2.8%, above 10-EMA & 20-EMA, strong close (CLV >= 65%), RSI(14) 54-77
+if (
+ema10 && ema20 &&
+ltp > ema10 && ltp > ema20 &&
+ret5dPct >= 2.8 &&
+clvPct >= 65 &&
+(rsi14 === null || (rsi14 >= 54 && rsi14 <= 77))
+) {
 setups.push('swing');
 }
-// 4. POSITIONAL (Multi-Week Trend Leader): Golden alignment (Price > 50-DMA > 100-DMA) & 60D RS vs NIFTY >= +5.0%
-if (sma50 && sma100 && ltp > sma50 && sma50 >= sma100 * 0.99 && rs60d >= 5.0 && distFromHighPct <= 9.0) {
+// 4. POSITIONAL (Multi-week trend leader): Golden alignment (Price > 50-DMA > 100-DMA), 60D RS >= +5%, ADX >= 20
+if (
+sma50 && sma100 &&
+ltp > sma50 &&
+sma50 >= sma100 * 0.99 &&
+rs60d >= 5.0 &&
+distFromHighPct <= 8.5 &&
+(adx14 === null || adx14 >= 20)
+) {
 setups.push('positional');
+}
+// Strictly return ONLY stocks qualified for at least one primary setup
+if (setups.length === 0) return null;
+// Map qualified setups into Trading Approach Horizons (strictly among qualified setups)
+const horizons = new Array();
+// Short-term trade (2-10 days): Breakout or Swing momentum with clean range/volume
+if ((setups.includes('breakout') || setups.includes('swing')) && (volRatio >= 1.15 || clvPct >= 68)) {
+horizons.push('shortterm');
+}
+// Swing trade (2-6 weeks): Breakout, Pullback, or Swing in healthy trend & non-extreme RSI
+if ((setups.includes('breakout') || setups.includes('pullback') || setups.includes('swing')) && (!sma50 || ltp >= sma50) && (rsi14 === null || rsi14 <= 75)) {
+horizons.push('swing2to6w');
+}
+// Long-term investment (6-12 months): Positional trend leader with strong 60D RS & non-overbought RSI
+if (setups.includes('positional') && rs60d >= 6.0 && (rsi14 === null || rsi14 <= 75)) {
+horizons.push('longterm');
 }
 return {
 symbol: stock.symbol,
@@ -283,12 +394,16 @@ ema20: ema20 ? Number(ema20.toFixed(2)) : null,
 distFrom20EmaPct,
 distFrom50DmaPct,
 atrPct,
+rsi14,
+adx14,
+bbWidthPct,
 clvPct,
 ret5dPct,
 volRatio,
 rsVsNifty: rs20d,
 rs60d,
 setups,
+horizons,
 };
 }, 18, 35);
 const hits = scanned

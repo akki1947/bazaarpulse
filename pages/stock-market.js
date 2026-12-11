@@ -206,6 +206,7 @@ const [catalystTab, setCatalystTab] = useState('ALL');
   const [catalystMood, setCatalystMood] = useState('ALL');
   const [catalystQuery, setCatalystQuery] = useState('');
 const [scannerTab, setScannerTab] = useState('ALL');
+const [scannerHorizon, setScannerHorizon] = useState('ALL');
 const [scannerFnoOnly, setScannerFnoOnly] = useState(false);
 const [callTab, setCallTab] = useState('ALL');
 const [corpTab, setCorpTab] = useState('ALL');
@@ -250,7 +251,7 @@ const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { reval
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
-const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=4', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
+const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=5', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -518,9 +519,13 @@ isBranchLoading = mainLoading && caLoading && activeFeed.length === 0;
 if (buzzTicker) {
 activeFeed = allCombined.filter(a => matchesWatchedTicker(a, buzzTicker));
 }
-const rawScannerRows = Array.isArray(scannerData?.results) ? scannerData.results : new Array();
+const rawScannerRows = (Array.isArray(scannerData?.results) ? scannerData.results : new Array()).filter(r => Array.isArray(r.setups) && r.setups.length > 0);
 const scannerRows = scannerFnoOnly ? rawScannerRows.filter(r => r.isFnO) : rawScannerRows;
-const filteredScannerRows = scannerTab === 'ALL' ? scannerRows : scannerRows.filter(r => Array.isArray(r.setups) && r.setups.includes(scannerTab));
+const filteredScannerRows = scannerRows.filter(r => {
+if (scannerTab !== 'ALL' && (!Array.isArray(r.setups) || !r.setups.includes(scannerTab))) return false;
+if (scannerHorizon !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(scannerHorizon))) return false;
+return true;
+});
 const calTypeMeta = type => {
 if (type === 'holiday') return { label: 'NSE/BSE HOLIDAY', col: 'var(--red)' };
 if (type === 'macro-india') return { label: 'INDIA MACRO / RBI', col: 'var(--cyan)' };
@@ -916,9 +921,13 @@ flexShrink: 0,
 )
 : (branch === 'momentum' && !buzzTicker)
 ? E('div', null,
-E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
+E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 } },
 SCANNER_SUB_TABS.map(t => {
-const cnt = t.id === 'ALL' ? scannerRows.length : scannerRows.filter(r => Array.isArray(r.setups) && r.setups.includes(t.id)).length;
+const cnt = scannerRows.filter(r => {
+if (t.id !== 'ALL' && !r.setups.includes(t.id)) return false;
+if (scannerHorizon !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(scannerHorizon))) return false;
+return true;
+}).length;
 return E('button', {
 key: t.id,
 type: 'button',
@@ -934,17 +943,34 @@ className: 'fchip ' + (scannerFnoOnly ? 'on' : ''),
 style: scannerFnoOnly
 ? { marginLeft: 'auto', background: '#0f172a', color: '#f59e0b', borderColor: '#f59e0b', fontWeight: 800, fontFamily: 'var(--font-mono)' }
 : { marginLeft: 'auto', fontWeight: 800, fontFamily: 'var(--font-mono)' },
-}, (scannerFnoOnly ? '\u2713 NSE F&O Only' : 'NSE F&O Filter') + ' (' + rawScannerRows.filter(r => r.isFnO).length + ')')
+}, (scannerFnoOnly ? '\u2713 NSE F&O Only' : 'NSE F&O Only') + ' (' + rawScannerRows.filter(r => r.isFnO).length + ')')
+),
+E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
+E('span', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.05em', color: 'var(--muted)', fontFamily: 'var(--font-mono)', marginRight: 2 } }, 'TRADING APPROACH:'),
+HORIZON_SUB_TABS.map(h => {
+const cnt = scannerRows.filter(r => {
+if (scannerTab !== 'ALL' && !r.setups.includes(scannerTab)) return false;
+if (h.id !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(h.id))) return false;
+return true;
+}).length;
+return E('button', {
+key: h.id,
+type: 'button',
+onClick: () => setScannerHorizon(prev => prev === h.id && h.id !== 'ALL' ? 'ALL' : h.id),
+className: 'fchip ' + (scannerHorizon === h.id ? 'on' : ''),
+style: scannerHorizon === h.id ? YELLOW_BTN : { fontSize: '0.70rem', padding: '4px 9px' },
+}, h.label + ' (' + cnt + ')');
+})
 ),
 E('div', { style: { padding: '9px 12px', background: 'var(--raised)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--cyan)', borderRadius: 8, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem', color: 'var(--body)' } },
-E('span', null, 'Objective NIFTY 200 & F&O technical screen (' + (scannerData?.scannedCount || scannerData?.universeSize || 200) + ' stocks scanned \u00b7 Not SEBI registered). Click any stock to verify catalysts.'),
+E('span', null, 'High-precision screen across ' + (scannerData?.scannedCount || scannerData?.universeSize || 200) + ' NIFTY 200 stocks \u00b7 Showing only Breakout/Pullback/Swing/Positional qualifiers (Informational only \u00b7 Not SEBI registered).'),
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.71rem' } },
 E('span', { style: { color: '#f59e0b' } }, 'NIFTY 20D: ' + ((scannerData?.nifty20dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty20dPct || 0) + '%'),
 E('span', { style: { color: 'var(--cyan)' } }, '60D: ' + ((scannerData?.nifty60dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty60dPct || 0) + '%')
 )
 ),
 scannerLoading && scannerRows.length === 0
-? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 84, marginBottom: 10 } }))
+? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 92, marginBottom: 10 } }))
 : filteredScannerRows.length > 0
 ? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 9 } },
 filteredScannerRows.map(row => {
@@ -954,6 +980,11 @@ breakout:   { text: 'BREAKOUT',   fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' },
 pullback:   { text: 'PULLBACK',   fg: '#075985', bg: '#e0f2fe', bd: '#7dd3fc' },
 swing:      { text: 'SWING',      fg: '#6b21a8', bg: '#f3e8ff', bd: '#d8b4fe' },
 positional: { text: 'POSITIONAL', fg: '#166534', bg: '#dcfce7', bd: '#86efac' },
+};
+const horizonLabels = {
+shortterm:  'Short-Term (2\u201310D)',
+swing2to6w: 'Swing (2\u20136W)',
+longterm:   'Long-Term (6\u201312M)',
 };
 return E('div', {
 key: row.symbol,
@@ -970,7 +1001,7 @@ boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 } },
 E('div', { style: { minWidth: 0 } },
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginBottom: 3 } },
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 } },
 E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
 row.isFnO
 ? E('span', { style: { fontSize: '0.58rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#f59e0b', background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.45)', padding: '1px 5px', borderRadius: 4 } }, 'F&O')
@@ -980,7 +1011,7 @@ const meta = setupLabels[s] || { text: s.toUpperCase(), fg: '#92400e', bg: '#fef
 return E('span', {
 key: s,
 style: {
-fontSize: '0.61rem',
+fontSize: '0.60rem',
 fontWeight: 800,
 fontFamily: 'var(--font-mono)',
 color: meta.fg,
@@ -991,7 +1022,19 @@ borderRadius: 4,
 letterSpacing: '0.03em',
 },
 }, meta.text);
-})
+}),
+(row.horizons || new Array()).map(h => E('span', {
+key: h,
+style: {
+fontSize: '0.60rem',
+fontWeight: 700,
+color: 'var(--body)',
+background: 'var(--raised)',
+border: '1px solid var(--border2)',
+padding: '2px 6px',
+borderRadius: 4,
+},
+}, horizonLabels[h] || h))
 ),
 E('div', { style: { fontSize: '0.73rem', fontWeight: 600, color: 'var(--muted)' } }, row.name + MID_DOT + row.sector)
 ),
@@ -1000,35 +1043,39 @@ E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '1.02rem', fontWei
 E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: isUp ? '#16a34a' : '#dc2626' } }, (isUp ? '\u25b2 +' : '\u25bc ') + row.dayChgPct + '%')
 )
 ),
-E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)', alignItems: 'center' } },
+E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)', alignItems: 'center' } },
 E('div', null,
-E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VOL VS 20D'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: row.volRatio >= 1.35 ? '#d97706' : 'var(--bright)' } }, row.volRatio + 'x')
+E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VOL VS 20D'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: row.volRatio >= 1.35 ? '#d97706' : 'var(--bright)' } }, row.volRatio + 'x')
 ),
 E('div', null,
-E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'FROM 6M HIGH'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, '-' + row.distFrom52wPct + '%')
+E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'RSI(14) / ADX(14)'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, (row.rsi14 ?? '--') + ' \u00b7 ' + (row.adx14 ?? '--'))
 ),
 E('div', null,
-E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VS 20-EMA'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, row.distFrom20EmaPct !== null ? ((row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%') : '--')
+E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'FROM 6M HIGH'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, '-' + row.distFrom52wPct + '%')
 ),
 E('div', null,
-E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, '14D ATR% / CLV'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, (row.atrPct ? row.atrPct + '%' : '--') + ' \u00b7 ' + (row.clvPct ?? 50) + '%')
+E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VS 20-EMA'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, row.distFrom20EmaPct !== null ? ((row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%') : '--')
 ),
 E('div', null,
-E('div', { style: { fontSize: '0.57rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'RS (20D / 60D)'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: row.rsVsNifty >= 0 ? '#16a34a' : '#dc2626' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '% / ' + (row.rs60d >= 0 ? '+' : '') + row.rs60d + '%')
+E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'ATR% / CLV / BBW'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, (row.atrPct ? row.atrPct + '%' : '--') + ' \u00b7 ' + (row.clvPct ?? 50) + '% \u00b7 ' + (row.bbWidthPct ? row.bbWidthPct + '%' : '--'))
+),
+E('div', null,
+E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'RS (20D / 60D)'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: row.rsVsNifty >= 0 ? '#16a34a' : '#dc2626' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '% / ' + (row.rs60d >= 0 ? '+' : '') + row.rs60d + '%')
 ),
 E('div', { style: { textAlign: 'right' } },
-E('span', { style: { fontSize: '0.66rem', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', padding: '3px 8px', borderRadius: 5, display: 'inline-block' } }, 'Verify Catalysts \u2192')
+E('span', { style: { fontSize: '0.65rem', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', padding: '3px 8px', borderRadius: 5, display: 'inline-block' } }, 'Verify Catalysts \u2192')
 )
 )
 );
 })
 )
-: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No NIFTY 200 stocks currently meet this objective technical setup.')
+: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No qualified NIFTY 200 stocks currently match this setup & trading horizon combination.')
 )
 : isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
