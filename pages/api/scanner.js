@@ -124,12 +124,16 @@ async function runScanner() {
     const distFrom20EmaPct = ema20 && ema20 > 0 ? Number((((ltp - ema20) / ema20) * 100).toFixed(2)) : null;
 
     const validVols = vols.filter(v => v > 0);
-    const latestVol = validVols.at(-1) || 0;
-    const baselineSlice = validVols.slice(-21, -1);
+    const istNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const istMins = istNow.getHours() * 60 + istNow.getMinutes();
+    const isMarketOpenIst = istNow.getDay() >= 1 && istNow.getDay() <= 5 && istMins >= 555 && istMins < 935;
+    const refVol = isMarketOpenIst && validVols.length >= 2 ? (validVols.at(-2) || 0) : (validVols.at(-1) || 0);
+    const baselineEnd = isMarketOpenIst ? -2 : -1;
+    const baselineSlice = validVols.slice(baselineEnd - 20, baselineEnd);
     const avgVol20 = baselineSlice.length >= 6
       ? baselineSlice.reduce((s, v) => s + v, 0) / baselineSlice.length
       : 0;
-    const volRatio = avgVol20 > 0 ? Number((latestVol / avgVol20).toFixed(2)) : 1;
+    const volRatio = avgVol20 > 0 ? Number((refVol / avgVol20).toFixed(2)) : 1;
 
     const close20Ago = closes.length >= 21 ? closes.at(-21) : closes.at(0);
     const stock20dPct = close20Ago > 0 ? ((ltp - close20Ago) / close20Ago) * 100 : 0;
@@ -165,7 +169,7 @@ async function runScanner() {
   const hits = scanned
     .filter(r => r.status === 'fulfilled' && r.value && r.value.setups.length > 0)
     .map(r => r.value)
-    .sort((a, b) => b.setups.length - a.setups.length || b.volRatio - a.volRatio || b.rsVsNifty - a.rsVsNifty);
+    .sort((a, b) => (b.setups.includes('breakout52w') ? 1 : 0) - (a.setups.includes('breakout52w') ? 1 : 0) || b.rsVsNifty - a.rsVsNifty || b.volRatio - a.volRatio);
 
   return {
     universeSize: FNO_UNIVERSE.length,

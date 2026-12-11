@@ -248,7 +248,7 @@ const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { reval
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
-const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=2', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
+const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=3', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -670,6 +670,7 @@ return E('button', {
 key: b.id,
 onClick: () => selectBranch(b.id),
 style: {
+gridColumn: b.id === 'watchlist' ? '1 / -1' : 'auto',
 textAlign: 'left',
 background: active ? 'var(--raised)' : 'var(--surface)',
 border: '1px solid ' + (active ? '#f59e0b' : 'var(--border)'),
@@ -695,6 +696,8 @@ buzzTicker
 ? 'NSE/BSE Trading Holidays, RBI MPC, US FOMC & Earnings Calendar (IST)'
 : (branch === 'watchlist' && selectedWatchTicker)
 ? ('Watchlist Focus: $' + selectedWatchTicker + ' (Sorted Newest First)')
+: branch === 'momentum'
+? 'Momentum & Positional Scanner (Ranked by Relative Strength & Volume)'
 : (branchMeta.label + ' Feed (Sorted Newest First)'),
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Clear Stock Filter') : null,
 E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'momentum' && !buzzTicker ? filteredScannerRows.length : activeFeed.length) + ' items')
@@ -963,59 +966,72 @@ scannerLoading && scannerRows.length === 0
 filteredScannerRows.map(row => {
 const isUp = row.dayChgPct >= 0;
 const setupLabels = {
-breakout52w: { text: '52W HIGH + VOL', col: '#f59e0b' },
-pullback20ema: { text: '20-EMA PULLBACK', col: 'var(--cyan)' },
-rsleader: { text: 'RS LEADER', col: 'var(--green)' },
+breakout52w:   { text: '52W HIGH + VOL',  fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' },
+pullback20ema: { text: '20-EMA PULLBACK', fg: '#075985', bg: '#e0f2fe', bd: '#7dd3fc' },
+rsleader:      { text: 'RS LEADER',       fg: '#166534', bg: '#dcfce7', bd: '#86efac' },
 };
 return E('div', {
 key: row.symbol,
 onClick: () => setBuzzTicker(row.symbol),
 style: {
 background: 'var(--surface)',
-border: '1px solid var(--border)',
-borderLeft: '4px solid ' + (isUp ? 'var(--green)' : 'var(--red)'),
+border: '1px solid var(--border2)',
+borderLeft: '4px solid ' + (isUp ? '#16a34a' : '#dc2626'),
 borderRadius: 8,
-padding: '11px 14px',
+padding: '12px 14px',
 cursor: 'pointer',
-display: 'flex',
-justifyContent: 'space-between',
-alignItems: 'center',
-flexWrap: 'wrap',
-gap: 10,
+boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
 },
 },
-E('div', { style: { minWidth: 180, flex: 1 } },
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 } },
-E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
-E('span', { style: { fontSize: '0.68rem', color: 'var(--muted)' } }, row.name + MID_DOT + row.sector),
+E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 } },
+E('div', { style: { minWidth: 0 } },
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 3 } },
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
 (row.setups || new Array()).map(s => {
-const meta = setupLabels[s] || { text: s, col: '#f59e0b' };
+const meta = setupLabels[s] || { text: s, fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' };
 return E('span', {
 key: s,
 style: {
-fontSize: '0.60rem',
+fontSize: '0.62rem',
 fontWeight: 800,
 fontFamily: 'var(--font-mono)',
-color: meta.col,
-background: 'var(--raised)',
-border: '1px solid var(--border2)',
-padding: '2px 6px',
+color: meta.fg,
+background: meta.bg,
+border: '1px solid ' + meta.bd,
+padding: '2px 7px',
 borderRadius: 4,
+letterSpacing: '0.03em',
 },
 }, meta.text);
 })
 ),
-E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: '0.71rem', fontFamily: 'var(--font-mono)', color: 'var(--body)' } },
-E('span', null, 'Vol: ', E('strong', { style: { color: row.volRatio >= 1.4 ? '#f59e0b' : 'var(--bright)' } }, row.volRatio + 'x 20D')),
-E('span', null, 'From High: ', E('strong', null, '-' + row.distFrom52wPct + '%')),
-row.distFrom20EmaPct !== null ? E('span', null, 'Vs 20-EMA: ', E('strong', null, (row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%')) : null,
-E('span', null, '20D RS vs NIFTY: ', E('strong', { style: { color: row.rsVsNifty >= 0 ? 'var(--green)' : 'var(--red)' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '%'))
-)
+E('div', { style: { fontSize: '0.73rem', fontWeight: 600, color: 'var(--muted)' } }, row.name + MID_DOT + row.sector)
 ),
 E('div', { style: { textAlign: 'right', flexShrink: 0 } },
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.96rem', fontWeight: 800, color: 'var(--bright)' } }, '\u20b9' + row.ltp.toLocaleString('en-IN')),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: isUp ? 'var(--green)' : 'var(--red)' } }, (isUp ? '+' : '') + row.dayChgPct + '%'),
-E('div', { style: { fontSize: '0.62rem', color: '#f59e0b', fontWeight: 700, marginTop: 2 } }, 'Verify Catalysts \u2192')
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '1.02rem', fontWeight: 800, color: 'var(--bright)' } }, '\u20b9' + row.ltp.toLocaleString('en-IN')),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: isUp ? '#16a34a' : '#dc2626' } }, (isUp ? '\u25b2 +' : '\u25bc ') + row.dayChgPct + '%')
+)
+),
+E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)', alignItems: 'center' } },
+E('div', null,
+E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, 'VOL VS 20D AVG'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: row.volRatio >= 1.3 ? '#d97706' : 'var(--bright)' } }, row.volRatio + 'x')
+),
+E('div', null,
+E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, 'FROM 6M HIGH'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--bright)' } }, '-' + row.distFrom52wPct + '%')
+),
+E('div', null,
+E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, 'VS 20-EMA'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--bright)' } }, row.distFrom20EmaPct !== null ? ((row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%') : '--')
+),
+E('div', null,
+E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.05em' } }, '20D RS VS NIFTY'),
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: row.rsVsNifty >= 0 ? '#16a34a' : '#dc2626' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '%')
+),
+E('div', { style: { textAlign: 'right' } },
+E('span', { style: { fontSize: '0.67rem', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', padding: '3px 8px', borderRadius: 5, display: 'inline-block' } }, 'Verify Catalysts \u2192')
+)
 )
 );
 })
