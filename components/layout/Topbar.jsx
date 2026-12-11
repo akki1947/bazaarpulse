@@ -325,7 +325,7 @@ fontVariantNumeric: 'tabular-nums',
 },
 },
 E('span', { style: { color: 'var(--muted)', fontWeight: 700 } }, 'IST'),
-E('span', { style: { color: 'var(--bright)', fontWeight: 700 } }, time)
+E('span', { suppressHydrationWarning: true, style: { color: 'var(--bright)', fontWeight: 700 } }, time)
 ),
 E('span', {
 className: 'mkt-status',

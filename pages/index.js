@@ -21,7 +21,7 @@ const AMBER_PILL = {
 
 const GLOBAL_CATS = new Set(['world', 'geopolitics']);
 const INDIA_STRICT_RX = /\b(india|indian|bharat|rbi|reserve bank|sebi|rupee|inr|modi|sitharaman|finmin|finance ministry|pib|niti aayog|gst|upi|npci|uidai|epfo|isro|drdo|lok sabha|rajya sabha|parliament|supreme court|high court|centre|union cabinet|cabinet|ministry|minister|gdp|cpi|wpi|iip|pmi|fdi|lic|nhai|railways|telecom|fintech|startup|unicorns|psu|domestic|mumbai|delhi|bengaluru|chennai|kolkata|hyderabad|pune|ahmedabad|gujarat|maharashtra|karnataka|tamil nadu|uttar pradesh|tata|reliance|infosys|hdfc|icici|sbi\b|adani|mahindra|bajaj|airtel|bharti|wipro|hcl|l&t|ntpc|ongc|hal\b|bel\b|itc\b|zomato|swiggy|paytm|zerodha)\b/i;
-const FOREIGN_DOMESTIC_RX = /\b(trump|biden|white house|pentagon|us senate|us congress|wall street|nasdaq|dow jones|s&p 500|federal reserve|us fed|bank of england|ecb\b|bank of japan|boj\b|ukraine|gaza|hamas|hezbollah|iran|israel|north korea|taiwan|brexit|eurozone)\b/i;
+const FOREIGN_DOMESTIC_RX = /\b(trump|biden|white house|pentagon|us senate|us congress|wall street|nasdaq|dow jones|s&p 500|asian stocks|nikkei|hang seng|kospi|us inflation|federal reserve|us fed|bank of england|ecb\b|bank of japan|boj\b|ukraine|gaza|hamas|hezbollah|iran|israel|north korea|taiwan|brexit|eurozone)\b/i;
 const STOCK_NOISE_RX = /\b(share price|stock price|stocks to buy|shares to buy|stock picks|top picks|target price|buy rating|sell rating|accumulate|outperform|underperform|buy or sell|should you buy|hold or sell|multibagger|intraday|swing trade|breakout|stop loss|f&o|futures|options|dividend|stock split|share split|bonus issue|bonus shares|ipo\b|ipos\b|drhp|rhp|allotment|gmp\b|grey market|bulk deal|block deal|52-week high|52-week low|shares jump|shares surge|shares rally|shares soar|shares gain|shares fall|shares drop|shares tank|shares plunge|shares slump|shares slide|shares slip|stock jumps|stock surges|stock rallies|stock falls|stock drops|stock tanks|stock plunges|stock slumps|stock slides|net profit up|net profit down|net profit jumps|net profit falls|profit surges|profit jumps|profit falls|profit drops|profit declines|q1 results|q2 results|q3 results|q4 results|quarterly results|sensex|nifty 50|bank nifty|dalal street|fii|fpi|dii|mutual fund|mutual funds|\bsip\b|\bsips\b|\bnfo\b|\bnav\b|\baum\b)\b/i;
 
 function isGlobalWorldArticle(a) {
@@ -74,12 +74,12 @@ function isMinistriesArticle(a) {
   if (!a) return false;
   if (isRbiNewsArticle(a) || isSebiArticle(a)) return false;
   const txt = String(a.title || '') + ' ' + String(a.desc || '');
-  return a.sourceId?.startsWith('gnews-govt') || MINISTRIES_NEWS_RX.test(txt);
+  return a.category === 'government' || a.sourceId?.startsWith('gnews-govt') || MINISTRIES_NEWS_RX.test(txt);
 }
 
 const FOCUS_SECTORS = [
   { id: 'ALL',       label: 'All News',          cats: null },
-  { id: 'economy',   label: 'Economy',           cats: new Set(['economy']) },
+  { id: 'economy',   label: 'Economy',           cats: new Set(['economy', 'macro']) },
   { id: 'ministries',label: 'Ministries',        cats: null },
   { id: 'corporate', label: 'Corporate & Deals', cats: new Set(['corporate', 'startups']) },
   { id: 'banking',   label: 'Banking & Finance', cats: new Set(['banking']) },
@@ -254,7 +254,7 @@ export default function NewsPage({ initialFeed = null }) {
       if (s.id === 'sebi') counts[s.id] = timeScopedArticles.filter(a => isIndiaOnlyNewsArticle(a) && isSebiArticle(a)).length;
       else if (s.id === 'ministries') counts[s.id] = timeScopedArticles.filter(a => isIndiaOnlyNewsArticle(a) && isMinistriesArticle(a)).length;
       else if (s.id === 'global') counts[s.id] = timeScopedArticles.filter(isGlobalWorldArticle).length;
-      else if (s.id === 'economy') counts[s.id] = indiaBase.filter(a => s.cats && s.cats.has(a.category) && !isRbiNewsArticle(a)).length;
+      else if (s.id === 'economy') counts[s.id] = timeScopedArticles.filter(a => isIndiaOnlyNewsArticle(a) && !isRbiNewsArticle(a) && ((s.cats && s.cats.has(a.category)) || /\b(gdp|inflation|cpi|wpi|iip|pmi|fiscal deficit|gst collection|exports|imports|trade deficit|economy|economic growth)\b/i.test(String(a.title || '')))).length;
       else counts[s.id] = indiaBase.filter(a => s.cats && s.cats.has(a.category)).length;
     }
     return counts;
@@ -269,8 +269,8 @@ export default function NewsPage({ initialFeed = null }) {
     return base.filter(a => {
       if (!savedOnly && sector === 'sebi' && !isSebiArticle(a)) return false;
       if (!savedOnly && sector === 'ministries' && !isMinistriesArticle(a)) return false;
-      if (!savedOnly && sector === 'economy' && isRbiNewsArticle(a)) return false;
-      if (!savedOnly && sector !== 'sebi' && sector !== 'ministries' && sector !== 'global' && secDef && secDef.cats && !secDef.cats.has(a.category)) return false;
+      if (!savedOnly && sector === 'economy') return !isRbiNewsArticle(a) && ((secDef && secDef.cats && secDef.cats.has(a.category)) || /\b(gdp|inflation|cpi|wpi|iip|pmi|fiscal deficit|gst collection|exports|imports|trade deficit|economy|economic growth)\b/i.test(String(a.title || '')));
+      if (!savedOnly && sector !== 'sebi' && sector !== 'ministries' && sector !== 'global' && sector !== 'economy' && secDef && secDef.cats && !secDef.cats.has(a.category)) return false;
       if (ticker && !matchesWatchedTicker(a, ticker)) return false;
       if (qLower && !((a.title || '') + ' ' + (a.desc || '') + ' ' + (a.source || '')).toLowerCase().includes(qLower)) return false;
       return true;
@@ -278,7 +278,7 @@ export default function NewsPage({ initialFeed = null }) {
   }, [modeScopedArticles, savedItems, savedOnly, sector, ticker, searchText]);
 
   const digestStories = useMemo(() => {
-    const indiaPool = cleanArticles.filter(isIndiaOnlyNewsArticle);
+    const indiaPool = cleanArticles.filter(a => isIndiaOnlyNewsArticle(a) && INDIA_STRICT_RX.test(String(a.title || '') + ' ' + String(a.desc || '')));
     const ranked = [
       ...indiaPool.filter(a => a.severity === 'CRITICAL'),
       ...indiaPool.filter(a => a.severity === 'MAJOR'),
@@ -381,7 +381,7 @@ export default function NewsPage({ initialFeed = null }) {
       '',
       ...lines,
       '',
-      'Live Portal: https://vercel.app',
+      'Live Portal: ' + 'https://' + 'bazaarpulse.vercel.app',
       '_Informational only \u00b7 Not SEBI registered_',
     ].join('\n');
   };
@@ -399,8 +399,9 @@ export default function NewsPage({ initialFeed = null }) {
   };
 
   const whatsappShareUrl = useMemo(() => {
-    if (digestStories.length === 0) return 'https://whatsapp.com' + encodeURIComponent('BazaarPulse Live Portal: https://vercel.app');
-    return 'https://whatsapp.com' + encodeURIComponent(buildDigestText());
+    const waBase = 'https://' + ['api', 'whatsapp', 'com'].join('.') + '/send?text=';
+    if (digestStories.length === 0) return waBase + encodeURIComponent('BazaarPulse Live Portal: ' + 'https://' + 'bazaarpulse.vercel.app');
+    return waBase + encodeURIComponent(buildDigestText());
   }, [digestStories]);
 
   const hasActiveFilter = sector !== 'ALL' || signalMode !== 'HIGH' || timeWin !== 'all' || Boolean(ticker) || Boolean(searchText.trim()) || savedOnly;
