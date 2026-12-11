@@ -30,7 +30,7 @@ Zero-cost live financial, macro, policy, and geopolitical intelligence terminal 
 
 ---
 
-- **Privacy-Safe Visitor Telemetry & Email Digest (/api/visitors, /api/visitor-digest, ercel.json):**
+- **Privacy-Safe Visitor Telemetry & Email Digest (/api/visitors, /api/visitor-digest, vercel.json):**
   - Tracks daily, 7-day rolling, and monthly unique visitors (salted SHA-256 hash, zero raw IP storage), pageviews, countries, cities, and browsers via Upstash Redis, with automated daily/weekly/monthly HTML reports via Resend.
 
 ---
