@@ -30,7 +30,6 @@ const YELLOW_BTN = {
 const PRIMARY_TABS = [
   { id: 'ipo',         label: 'IPO',          badge: 'PRIMARY MARKET',    accent: 'var(--blue)' },
   { id: 'catalysts',   label: 'Catalysts',    badge: 'EARNINGS & DEALS',  accent: 'var(--cyan)' },
-  { id: 'momentum',    label: 'Momentum',     badge: 'F&O SWING SCANNER', accent: 'var(--cyan)' },
   { id: 'calls',       label: 'Stock Calls',  badge: 'IDEAS & TARGETS',   accent: 'var(--green)' },
   { id: 'corpactions', label: 'Corp Actions', badge: 'DIVIDENDS & SPLITS',accent: '#f59e0b' },
   { id: 'calendar',    label: 'Calendar',     badge: 'HOLIDAYS & EVENTS', accent: 'var(--red)' },
@@ -53,20 +52,6 @@ const CATALYST_SUB_TABS = [
   { id: 'ratings',    label: 'Ratings' },
 ];
 
-const SCANNER_SUB_TABS = [
-  { id: 'ALL',        label: 'All Setups' },
-  { id: 'breakout',   label: 'Breakout' },
-  { id: 'pullback',   label: 'Pullback' },
-  { id: 'swing',      label: 'Swing (3-10D)' },
-  { id: 'positional', label: 'Positional (Trend)' },
-];
-
-const HORIZON_SUB_TABS = [
-  { id: 'ALL',        label: 'All Horizons' },
-  { id: 'shortterm',  label: 'Short-term trade (2\u201310 days)' },
-  { id: 'swing2to6w', label: 'Swing trade (2\u20136 weeks)' },
-  { id: 'longterm',   label: 'Long-term investment (6\u201312 months)' },
-];
 const CALLS_SUB_TABS = [
   { id: 'ALL',       label: 'All Calls' },
   { id: 'buy',       label: 'Buy' },
@@ -211,9 +196,6 @@ const [ipoTab, setIpoTab] = useState('ALL');
 const [catalystTab, setCatalystTab] = useState('ALL');
   const [catalystMood, setCatalystMood] = useState('ALL');
   const [catalystQuery, setCatalystQuery] = useState('');
-const [scannerTab, setScannerTab] = useState('ALL');
-const [scannerHorizon, setScannerHorizon] = useState('ALL');
-const [scannerFnoOnly, setScannerFnoOnly] = useState(false);
 const [callTab, setCallTab] = useState('ALL');
 const [corpTab, setCorpTab] = useState('ALL');
 const [superstarCat, setSuperstarCat] = useState('ALL');
@@ -237,7 +219,7 @@ return subscribeWatchlist(sync);
 }, new Array());
 useEffect(() => {
 const q = String(router.query?.tab || '').toLowerCase();
-if (['ipo', 'catalysts', 'momentum', 'calls', 'corpactions', 'calendar', 'watchlist', 'superstar'].includes(q)) {
+if (['ipo', 'catalysts', 'calls', 'corpactions', 'calendar', 'watchlist', 'superstar'].includes(q)) {
 setBranch(q);
 } else if (['dividends', 'split', 'bonus'].includes(q)) {
 setBranch('corpactions');
@@ -257,7 +239,6 @@ const { data: catWireData } = useSWR('/api/catalysts-feed?v=8', fetcher, { reval
 const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
 const { data: calData, isLoading: calLoading } = useSWR('/api/calendar', fetcher, { revalidateOnFocus: false, dedupingInterval: 30 * 60 * 1000 });
 const { data: flowsData } = useSWR('/api/flows?v=12', fetcher, { revalidateOnFocus: false, dedupingInterval: 20 * 60 * 1000 });
-const { data: scannerData, isLoading: scannerLoading } = useSWR('/api/scanner?v=7', fetcher, { revalidateOnFocus: false, dedupingInterval: 15 * 60 * 1000 });
 const watchedSet = useMemo(() => new Set(watchedTickers), [watchedTickers]);
 const trimmedQuery = newTickerInput.trim();
 const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -342,10 +323,7 @@ return res;
 }, [normalizedCatalysts]);
 const trendingIndianTickers = useMemo(() => {
 const stats = {};
-const freshCutoffMs = Date.now() - (48 * 60 * 60 * 1000);
 for (const a of normalizedCatalysts) {
-const pubTs = a.pub ? new Date(a.pub).getTime() : 0;
-if (!pubTs || pubTs < freshCutoffMs) continue;
 for (const t of (a.tickers || new Array())) {
 if (NON_INDIAN_TICKERS.has(t)) continue;
 if (!stats[t]) stats[t] = { symbol: t, count: 0, bull: 0, bear: 0 };
@@ -482,17 +460,9 @@ const E = React.createElement;
 const maxBuzzCount = trendingIndianTickers.at(0)?.count || 1;
 const flowSummary = flowsData?.latestSummary || null;
 const blockDealsList = Array.isArray(flowsData?.blockDeals) ? flowsData.blockDeals : new Array();
-const rawScannerRows = (Array.isArray(scannerData?.results) ? scannerData.results : new Array()).filter(r => Array.isArray(r.setups) && r.setups.length > 0);
-const scannerRows = scannerFnoOnly ? rawScannerRows.filter(r => r.isFnO) : rawScannerRows;
-const filteredScannerRows = scannerRows.filter(r => {
-if (scannerTab !== 'ALL' && (!Array.isArray(r.setups) || !r.setups.includes(scannerTab))) return false;
-if (scannerHorizon !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(scannerHorizon))) return false;
-return true;
-});
 const getBranchCount = id => {
 if (id === 'ipo') return ipoArticles.length;
 if (id === 'catalysts') return catalystArticles.length;
-if (id === 'momentum') return scannerRows.length;
 if (id === 'calls') return callsArticles.length;
 if (id === 'corpactions') return corpBuckets.ALL.length;
 if (id === 'calendar') return upcomingCalEvents.length;
@@ -629,8 +599,8 @@ E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems
 E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'FII / FPI vs DII Institutional Cash & Derivatives Activity'),
 E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
 ),
-(flowsData?.fiiDeals || new Array()).length > 0
-? (flowsData?.fiiDeals || new Array()).slice(0, 6).map((r, i, arr) =>
+(flowsData?.fiiDiiReports || new Array()).length > 0
+? (flowsData?.fiiDiiReports || new Array()).slice(0, 6).map((r, i, arr) =>
 E('div', { key: r.id || i, style: { padding: '8px 0', borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 } },
 E('div', { style: { minWidth: 0 } },
 E('a', { href: r.link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)', display: 'block', lineHeight: 1.4 } }, r.title),
@@ -644,7 +614,7 @@ r.diiNet !== null ? E('div', { style: { color: r.diiNet >= 0 ? 'var(--green)' : 
 : null
 )
 )
-: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, E('span', null, 'Check official provisional cash data on ', E('a', { href: 'https://https://nseindia.com/reports/fii-dii', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' or ', E('a', { href: 'https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
+: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No recent FII/DII flow bulletins in the current window.')
 )
 : null,
 activeDrawer === 'deals'
@@ -680,7 +650,6 @@ return E('button', {
 key: b.id,
 onClick: () => selectBranch(b.id),
 style: {
-gridColumn: b.id === 'watchlist' ? '1 / -1' : 'auto',
 textAlign: 'left',
 background: active ? 'var(--raised)' : 'var(--surface)',
 border: '1px solid ' + (active ? '#f59e0b' : 'var(--border)'),
@@ -706,384 +675,250 @@ buzzTicker
 ? 'NSE/BSE Trading Holidays, RBI MPC, US FOMC & Earnings Calendar (IST)'
 : (branch === 'watchlist' && selectedWatchTicker)
 ? ('Watchlist Focus: $' + selectedWatchTicker + ' (Sorted Newest First)')
-: branch === 'momentum'
-? 'Momentum & Positional Scanner (Ranked by Relative Strength & Volume)'
 : (branchMeta.label + ' Feed (Sorted Newest First)'),
 buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Clear Stock Filter') : null,
-E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : branch === 'momentum' && !buzzTicker ? filteredScannerRows.length : activeFeed.length) + ' items')
+E('span', { className: 'slbl-count' }, (branch === 'calendar' && !buzzTicker ? filteredCalEvents.length : activeFeed.length) + ' items')
 ),
-buzzTicker ? E(CatalystDrawer, {
-ticker: buzzTicker,
-articles: allCombined,
-isWatched: watchedSet.has(buzzTicker),
-onToggleWatch: () => toggleWatchTicker(buzzTicker, getTickerInfo(buzzTicker, seedTickers)),
-onClose: () => setBuzzTicker(null),
-}) : null,
-(!buzzTicker && branch === 'ipo')
+(buzzTicker ? E(CatalystDrawer, { symbol: buzzTicker, localArticles: activeFeed, onClose: () => setBuzzTicker(null) }) : null),
+        branch === 'calendar' && !buzzTicker
+? E(React.Fragment, null,
+E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
+CAL_SUB_TABS.map(t => E('button', {
+key: t.id,
+type: 'button',
+onClick: () => setCalTab(t.id),
+className: 'fchip ' + (calTab === t.id ? 'on' : ''),
+style: calTab === t.id ? YELLOW_BTN : undefined,
+}, t.label)),
+E('div', { style: { marginLeft: 'auto', display: 'flex', gap: 5 } },
+[
+{ id: 'upcoming', label: 'Upcoming' },
+{ id: '2026', label: '2026' },
+{ id: '2027', label: '2027' },
+{ id: 'all', label: 'All' },
+].map(yr => E('button', {
+key: yr.id,
+type: 'button',
+onClick: () => setCalYear(yr.id),
+className: 'tb-btn',
+style: calYear === yr.id ? YELLOW_BTN : undefined,
+}, yr.label))
+)
+),
+calLoading && filteredCalEvents.length === 0
+? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 74, marginBottom: 10 } }))
+: filteredCalEvents.length > 0
+? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+filteredCalEvents.map(ev => {
+const meta = calTypeMeta(ev.type);
+const isWatchedHit = (ev.tickers || new Array()).some(t => watchedSet.has(t));
+const badgeText = ev.daysDiff === 0 ? 'TODAY' : ev.daysDiff === 1 ? 'TOMORROW' : ev.daysDiff > 1 ? ('IN ' + ev.daysDiff + 'D') : 'PAST';
+return E('div', {
+key: ev.id,
+style: {
+display: 'flex',
+alignItems: 'stretch',
+gap: 12,
+background: isWatchedHit ? 'rgba(245,158,11,0.08)' : 'var(--surface)',
+border: '1px solid ' + (isWatchedHit ? '#f59e0b' : 'var(--border)'),
+borderLeft: '4px solid ' + meta.col,
+borderRadius: 8,
+padding: '10px 14px',
+opacity: ev.daysDiff < 0 ? 0.65 : 1,
+}
+},
+E('div', {
+style: {
+minWidth: 56,
+display: 'flex',
+flexDirection: 'column',
+alignItems: 'center',
+justifyContent: 'center',
+background: 'var(--bg)',
+border: '1px solid var(--border2)',
+borderRadius: 6,
+padding: '5px 7px',
+flexShrink: 0,
+}
+},
+E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: meta.col } }, ev.dateParts.monthShort),
+E('span', { style: { fontSize: '1.1rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--bright)', lineHeight: 1.15 } }, ev.dateParts.dayNum),
+E('span', { style: { fontSize: '0.62rem', color: 'var(--muted)', textTransform: 'uppercase' } }, ev.dateParts.weekday)
+),
+E('div', { style: { flex: 1, minWidth: 0 } },
+E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 4 } },
+E('span', { style: { fontSize: '0.63rem', fontWeight: 800, color: meta.col, letterSpacing: '0.05em' } }, meta.label),
+E('span', { style: { fontSize: '0.63rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: ev.daysDiff >= 0 ? '#f59e0b' : 'var(--muted)', background: 'var(--bg)', border: '1px solid var(--border2)', padding: '1px 6px', borderRadius: 4 } }, badgeText),
+E('span', { style: { marginLeft: 'auto', fontSize: '0.68rem', color: 'var(--muted)', fontFamily: 'var(--font-mono)' } }, ev.exchange)
+),
+E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', lineHeight: 1.35, marginBottom: 3 } }, ev.title),
+E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, ev.session)
+)
+);
+})
+)
+: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No scheduled holidays or events in this filter.')
+)
+: E(React.Fragment, null,
+branch === 'watchlist' && !buzzTicker ? E('div', {
+style: {
+background: 'var(--surface)',
+border: '1px solid var(--border2)',
+borderLeft: '3px solid #f59e0b',
+borderRadius: 8,
+padding: '10px 12px',
+marginBottom: 16,
+}
+},
+E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: watchedTickers.length > 0 ? 8 : 0 } },
+E('span', { style: { fontSize: 'var(--fs-label)', fontWeight: 800, color: 'var(--bright)', textTransform: 'uppercase', letterSpacing: '0.06em' } }, '\u2605 Tracked NSE / BSE Tickers (' + watchedTickers.length + ')'),
+selectedWatchTicker ? E('button', { type: 'button', onClick: () => setSelectedWatchTicker(null), className: 'tb-btn', style: { padding: '2px 8px', fontSize: '0.68rem', ...YELLOW_BTN } }, 'Show All Watched') : null
+),
+watchedTickers.length > 0
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
+watchedTickers.map(tk => {
+const active = selectedWatchTicker === tk;
+const cnt = perTickerCounts[tk] || 0;
+const info = getTickerInfo(tk, autocompleteResults);
+return E('span', {
+key: tk,
+style: {
+display: 'inline-flex',
+alignItems: 'center',
+background: active ? '#f59e0b' : 'var(--raised)',
+border: '1px solid ' + (active ? '#f59e0b' : 'var(--border2)'),
+borderRadius: 5,
+overflow: 'hidden',
+}
+},
+E('button', {
+type: 'button',
+onClick: () => setSelectedWatchTicker(prev => prev === tk ? null : tk),
+title: (info?.name || tk) + ' \u2014 click to filter',
+style: {
+fontSize: '0.72rem',
+fontFamily: 'var(--font-mono)',
+fontWeight: 700,
+color: active ? '#111827' : 'var(--bright)',
+background: 'transparent',
+border: 'none',
+padding: '4px 8px',
+}
+}, '$' + tk + MID_DOT + cnt),
+E('button', {
+type: 'button',
+onClick: () => { if (selectedWatchTicker === tk) setSelectedWatchTicker(null); toggleWatchTicker(tk); },
+title: 'Remove $' + tk,
+style: {
+fontSize: '0.72rem',
+color: active ? '#111827' : 'var(--muted)',
+background: 'transparent',
+border: 'none',
+borderLeft: '1px solid var(--border)',
+padding: '4px 6px',
+}
+}, '\u00d7')
+);
+})
+)
+: E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'No tickers added yet. Search and select a verified NSE or BSE company in the Watchlist box on the right.')
+) : null,
+branch === 'ipo' && !buzzTicker
 ? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 IPO_SUB_TABS.map(t => E('button', {
 key: t.id,
-type: 'button',
 onClick: () => setIpoTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
 className: 'fchip ' + (ipoTab === t.id ? 'on' : ''),
 style: ipoTab === t.id ? YELLOW_BTN : undefined,
 }, t.label + ' (' + (ipoBuckets[t.id]?.length || 0) + ')'))
 )
 : null,
-(!buzzTicker && branch === 'catalysts')
-? E(CatalystFilterStrip, {
-tabs: CATALYST_SUB_TABS,
-activeTab: catalystTab,
-onTab: setCatalystTab,
-buckets: catalystBuckets,
-mood: catalystMood,
-onMood: setCatalystMood,
-query: catalystQuery,
-onQuery: setCatalystQuery,
-bullCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BULLISH').length,
-bearCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BEARISH').length,
-})
-: null,
-(!buzzTicker && branch === 'calls')
+branch === 'catalysts' && !buzzTicker
+  ? E(CatalystFilterStrip, {
+      tabs: CATALYST_SUB_TABS,
+      activeTab: catalystTab,
+      onTab: setCatalystTab,
+      buckets: catalystBuckets,
+      mood: catalystMood,
+      onMood: setCatalystMood,
+      query: catalystQuery,
+      onQuery: setCatalystQuery,
+      bullCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BULLISH').length,
+      bearCount: (catalystBuckets[catalystTab] || new Array()).filter(a => a.sentiment === 'BEARISH').length,
+      liveTickers: trendingIndianTickers.map(x => x.symbol),
+      onSelectTicker: sym => setBuzzTicker(sym),
+    })
+  : null,
+branch === 'calls' && !buzzTicker
 ? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 CALLS_SUB_TABS.map(t => E('button', {
 key: t.id,
-type: 'button',
 onClick: () => setCallTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
 className: 'fchip ' + (callTab === t.id ? 'on' : ''),
 style: callTab === t.id ? YELLOW_BTN : undefined,
 }, t.label + ' (' + (callBuckets[t.id]?.length || 0) + ')'))
 )
 : null,
-(!buzzTicker && branch === 'superstar')
-? E(React.Fragment, null,
-E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 } },
-SUPERSTAR_CATS.map(c => {
-const cnt = c.id === 'ALL'
-? (corpBuckets.superstar?.length || 0)
-: (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.catIds) && a.catIds.includes(c.id)).length;
+branch === 'superstar' && !buzzTicker
+? E('div', { style: { marginBottom: 18 } },
+E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: superstarCat !== 'ALL' ? 10 : 0 } },
+SUPERSTAR_CATS.map(cat => {
+const isAct = superstarCat === cat.id;
+const cnt = cat.id === 'ALL'
+? (corpBuckets.superstar || new Array()).length
+: (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.catIds) && a.catIds.includes(cat.id)).length;
 return E('button', {
-key: c.id,
+key: cat.id,
 type: 'button',
-onClick: () => { setSuperstarCat(prev => prev === c.id && c.id !== 'ALL' ? 'ALL' : c.id); setSuperstarName('ALL'); },
-className: 'fchip ' + (superstarCat === c.id ? 'on' : ''),
-style: superstarCat === c.id ? YELLOW_BTN : undefined,
-}, c.label + ' (' + cnt + ')');
+onClick: () => {
+setBuzzTicker(null);
+setSuperstarName('ALL');
+setSuperstarCat(prev => prev === cat.id && cat.id !== 'ALL' ? 'ALL' : cat.id);
+},
+className: 'fchip ' + (isAct ? 'on' : ''),
+style: isAct ? YELLOW_BTN : undefined,
+}, cat.label + ' (' + cnt + ')');
 })
 ),
-E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 18 } },
+superstarCat !== 'ALL'
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 5, padding: '9px 11px', background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid #f59e0b', borderRadius: 8 } },
+E('button', {
+type: 'button',
+onClick: () => { setBuzzTicker(null); setSuperstarName('ALL'); },
+className: 'tb-btn',
+style: superstarName === 'ALL' ? YELLOW_BTN : { fontSize: '0.68rem', padding: '3px 8px' },
+}, 'All ' + (SUPERSTAR_CATS.find(c => c.id === superstarCat)?.label || '')),
 SUPERSTAR_SUB_ENTITIES
-.filter(ent => superstarCat === 'ALL' || ent.cat === superstarCat)
+.filter(ent => ent.cat === superstarCat)
 .map(ent => {
-const cnt = (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.entityIds) && a.entityIds.includes(ent.id)).length;
-if (cnt === 0) return null;
+const isEntAct = superstarName === ent.id;
+const entCnt = (corpBuckets.superstar || new Array()).filter(a => Array.isArray(a.entityIds) && a.entityIds.includes(ent.id)).length;
 return E('button', {
 key: ent.id,
 type: 'button',
-onClick: () => setSuperstarName(prev => prev === ent.id ? 'ALL' : ent.id),
-className: 'fchip ' + (superstarName === ent.id ? 'on' : ''),
-style: superstarName === ent.id ? YELLOW_BTN : { fontSize: '0.68rem', padding: '3px 8px' },
-}, ent.label + ' (' + cnt + ')');
+onClick: () => {
+setBuzzTicker(null);
+setSuperstarName(prev => prev === ent.id ? 'ALL' : ent.id);
+},
+className: 'tb-btn',
+style: isEntAct ? YELLOW_BTN : { fontSize: '0.68rem', padding: '3px 8px', opacity: entCnt === 0 ? 0.55 : 1 },
+}, ent.label + ' (' + entCnt + ')');
 })
 )
+: null
 )
 : null,
-(!buzzTicker && branch === 'corpactions')
+branch === 'corpactions' && !buzzTicker
 ? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
 CORP_SUB_TABS.map(t => E('button', {
 key: t.id,
-type: 'button',
 onClick: () => setCorpTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
 className: 'fchip ' + (corpTab === t.id ? 'on' : ''),
 style: corpTab === t.id ? YELLOW_BTN : undefined,
 }, t.label + ' (' + (corpBuckets[t.id]?.length || 0) + ')'))
 )
 : null,
-(!buzzTicker && branch === 'calendar')
-? E(React.Fragment, null,
-E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 } },
-CAL_SUB_TABS.map(t => E('button', {
-key: t.id,
-type: 'button',
-onClick: () => setCalTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
-className: 'fchip ' + (calTab === t.id ? 'on' : ''),
-style: calTab === t.id ? YELLOW_BTN : undefined,
-}, t.label))
-),
-E('div', { style: { display: 'flex', gap: 6, marginBottom: 18 } },
-[
-{ id: 'upcoming', label: 'Upcoming Only' },
-{ id: '2026', label: 'Full Year 2026' },
-{ id: '2027', label: '2027' },
-].map(y => E('button', {
-key: y.id,
-type: 'button',
-onClick: () => setCalYear(y.id),
-className: 'fchip ' + (calYear === y.id ? 'on' : ''),
-style: calYear === y.id ? YELLOW_BTN : undefined,
-}, y.label))
-)
-)
-: null,
-(!buzzTicker && branch === 'watchlist' && watchedTickers.length > 0)
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
-E('button', {
-type: 'button',
-onClick: () => setSelectedWatchTicker(null),
-className: 'fchip ' + (!selectedWatchTicker ? 'on' : ''),
-style: !selectedWatchTicker ? YELLOW_BTN : undefined,
-}, 'All Watched (' + watchedTickers.length + ')'),
-watchedTickers.map(tk => E('span', {
-key: tk,
-style: {
-display: 'inline-flex',
-alignItems: 'center',
-borderRadius: 6,
-overflow: 'hidden',
-border: '1px solid ' + (selectedWatchTicker === tk ? '#f59e0b' : 'var(--border2)'),
-background: selectedWatchTicker === tk ? '#f59e0b' : 'var(--surface)',
-},
-},
-E('button', {
-type: 'button',
-onClick: () => setSelectedWatchTicker(prev => prev === tk ? null : tk),
-style: {
-padding: '4px 8px',
-fontSize: '0.72rem',
-fontFamily: 'var(--font-mono)',
-fontWeight: 800,
-color: selectedWatchTicker === tk ? '#111827' : 'var(--bright)',
-},
-}, '$' + tk + ' (' + (perTickerCounts[tk] || 0) + ')'),
-E('button', {
-type: 'button',
-onClick: () => {
-toggleWatchTicker(tk);
-if (selectedWatchTicker === tk) setSelectedWatchTicker(null);
-},
-title: 'Remove ' + tk,
-style: {
-padding: '4px 7px',
-fontSize: '0.70rem',
-fontWeight: 800,
-color: selectedWatchTicker === tk ? '#111827' : 'var(--muted)',
-borderLeft: '1px solid rgba(128,128,128,0.25)',
-},
-}, '\u00d7')
-))
-)
-: null,
-(branch === 'calendar' && !buzzTicker)
-? (calLoading && filteredCalEvents.length === 0
-? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 74, marginBottom: 10 } }))
-: filteredCalEvents.length > 0
-? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 9 } },
-filteredCalEvents.map((ev, idx) => {
-const meta = calTypeMeta(ev.type);
-const badgeText = ev.daysDiff === 0 ? 'TODAY' : ev.daysDiff === 1 ? 'TOMORROW' : ev.daysDiff > 1 ? ('IN ' + ev.daysDiff + 'D') : (Math.abs(ev.daysDiff) + 'D AGO');
-return E('div', {
-key: ev.date + '-' + idx,
-style: {
-display: 'flex',
-alignItems: 'center',
-gap: 14,
-background: 'var(--surface)',
-border: '1px solid var(--border)',
-borderLeft: '4px solid ' + meta.col,
-borderRadius: 8,
-padding: '10px 14px',
-},
-},
-E('div', { style: { textAlign: 'center', minWidth: 46, padding: '4px 6px', background: 'var(--raised)', borderRadius: 6, border: '1px solid var(--border2)' } },
-E('div', { style: { fontSize: '0.60rem', fontWeight: 800, color: '#f59e0b', fontFamily: 'var(--font-mono)' } }, ev.dateParts.monthShort),
-E('div', { style: { fontSize: '1.05rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-mono)', lineHeight: 1.1 } }, ev.dateParts.dayNum),
-E('div', { style: { fontSize: '0.58rem', color: 'var(--muted)' } }, ev.dateParts.weekday)
-),
-E('div', { style: { flex: 1, minWidth: 0 } },
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 3 } },
-E('span', { style: { fontSize: '0.60rem', fontWeight: 800, color: meta.col, fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' } }, meta.label),
-ev.exchange ? E('span', { style: { fontSize: '0.60rem', color: 'var(--muted)', fontFamily: 'var(--font-mono)' } }, MID_DOT + ev.exchange) : null
-),
-E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 800, color: 'var(--bright)', lineHeight: 1.35 } }, ev.title),
-ev.note ? E('div', { style: { fontSize: '0.72rem', color: 'var(--muted)', marginTop: 2 } }, ev.note) : null
-),
-E('span', {
-style: {
-fontSize: '0.64rem',
-fontFamily: 'var(--font-mono)',
-fontWeight: 800,
-padding: '3px 8px',
-borderRadius: 5,
-background: ev.daysDiff === 0 ? '#f59e0b' : 'var(--raised)',
-color: ev.daysDiff === 0 ? '#111827' : 'var(--body)',
-border: '1px solid var(--border2)',
-flexShrink: 0,
-},
-}, badgeText)
-);
-})
-)
-: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No scheduled market events in this filter.')
-)
-: (branch === 'momentum' && !buzzTicker)
-? E('div', null,
-E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 } },
-SCANNER_SUB_TABS.map(t => {
-const cnt = scannerRows.filter(r => {
-if (t.id !== 'ALL' && !r.setups.includes(t.id)) return false;
-if (scannerHorizon !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(scannerHorizon))) return false;
-return true;
-}).length;
-return E('button', {
-key: t.id,
-type: 'button',
-onClick: () => setScannerTab(prev => prev === t.id && t.id !== 'ALL' ? 'ALL' : t.id),
-className: 'fchip ' + (scannerTab === t.id ? 'on' : ''),
-style: scannerTab === t.id ? YELLOW_BTN : undefined,
-}, t.label + ' (' + cnt + ')');
-}),
-E('button', {
-type: 'button',
-onClick: () => setScannerFnoOnly(prev => !prev),
-className: 'fchip ' + (scannerFnoOnly ? 'on' : ''),
-style: scannerFnoOnly
-? { marginLeft: 'auto', background: '#0f172a', color: '#f59e0b', borderColor: '#f59e0b', fontWeight: 800, fontFamily: 'var(--font-mono)' }
-: { marginLeft: 'auto', fontWeight: 800, fontFamily: 'var(--font-mono)' },
-}, (scannerFnoOnly ? '\u2713 NSE F&O Only' : 'NSE F&O Only') + ' (' + rawScannerRows.filter(r => r.isFnO).length + ')')
-),
-E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 14 } },
-E('span', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.05em', color: 'var(--muted)', fontFamily: 'var(--font-mono)', marginRight: 2 } }, 'TRADING APPROACH:'),
-HORIZON_SUB_TABS.map(h => {
-const cnt = scannerRows.filter(r => {
-if (scannerTab !== 'ALL' && !r.setups.includes(scannerTab)) return false;
-if (h.id !== 'ALL' && (!Array.isArray(r.horizons) || !r.horizons.includes(h.id))) return false;
-return true;
-}).length;
-return E('button', {
-key: h.id,
-type: 'button',
-onClick: () => setScannerHorizon(prev => prev === h.id && h.id !== 'ALL' ? 'ALL' : h.id),
-className: 'fchip ' + (scannerHorizon === h.id ? 'on' : ''),
-style: scannerHorizon === h.id ? YELLOW_BTN : { fontSize: '0.70rem', padding: '4px 9px' },
-}, h.label + ' (' + cnt + ')');
-})
-),
-E('div', { style: { padding: '9px 12px', background: 'var(--raised)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--cyan)', borderRadius: 8, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.72rem', color: 'var(--body)' } },
-E('span', null, 'High-precision screen across ' + (scannerData?.scannedCount || scannerData?.universeSize || 200) + ' NIFTY 200 stocks \u00b7 Showing only Breakout/Pullback/Swing/Positional qualifiers (Informational only \u00b7 Not SEBI registered).'),
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.71rem' } },
-E('span', { style: { color: '#f59e0b' } }, 'NIFTY 20D: ' + ((scannerData?.nifty20dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty20dPct || 0) + '%'),
-E('span', { style: { color: 'var(--cyan)' } }, '60D: ' + ((scannerData?.nifty60dPct || 0) >= 0 ? '+' : '') + (scannerData?.nifty60dPct || 0) + '%')
-)
-),
-scannerLoading && scannerRows.length === 0
-? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 92, marginBottom: 10 } }))
-: filteredScannerRows.length > 0
-? E('div', { style: { display: 'flex', flexDirection: 'column', gap: 9 } },
-filteredScannerRows.map(row => {
-const isUp = row.dayChgPct >= 0;
-const setupLabels = {
-breakout:   { text: 'BREAKOUT',   fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' },
-pullback:   { text: 'PULLBACK',   fg: '#075985', bg: '#e0f2fe', bd: '#7dd3fc' },
-swing:      { text: 'SWING',      fg: '#6b21a8', bg: '#f3e8ff', bd: '#d8b4fe' },
-positional: { text: 'POSITIONAL', fg: '#166534', bg: '#dcfce7', bd: '#86efac' },
-};
-const horizonLabels = {
-shortterm:  'Short-Term (2\u201310D)',
-swing2to6w: 'Swing (2\u20136W)',
-longterm:   'Long-Term (6\u201312M)',
-};
-return E('div', {
-key: row.symbol,
-onClick: () => setBuzzTicker(row.symbol),
-style: {
-background: 'var(--surface)',
-border: '1px solid var(--border2)',
-borderLeft: '4px solid ' + (isUp ? '#16a34a' : '#dc2626'),
-borderRadius: 8,
-padding: '12px 14px',
-cursor: 'pointer',
-boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-},
-},
-E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 } },
-E('div', { style: { minWidth: 0 } },
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 4 } },
-E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
-row.isFnO
-? E('span', { style: { fontSize: '0.58rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#f59e0b', background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.45)', padding: '1px 5px', borderRadius: 4 } }, 'F&O')
-: null,
-(row.setups || new Array()).map(s => {
-const meta = setupLabels[s] || { text: s.toUpperCase(), fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' };
-return E('span', {
-key: s,
-style: {
-fontSize: '0.60rem',
-fontWeight: 800,
-fontFamily: 'var(--font-mono)',
-color: meta.fg,
-background: meta.bg,
-border: '1px solid ' + meta.bd,
-padding: '2px 7px',
-borderRadius: 4,
-letterSpacing: '0.03em',
-},
-}, meta.text);
-}),
-(row.horizons || new Array()).map(h => E('span', {
-key: h,
-style: {
-fontSize: '0.60rem',
-fontWeight: 700,
-color: 'var(--body)',
-background: 'var(--raised)',
-border: '1px solid var(--border2)',
-padding: '2px 6px',
-borderRadius: 4,
-},
-}, horizonLabels[h] || h))
-),
-E('div', { style: { fontSize: '0.73rem', fontWeight: 600, color: 'var(--muted)' } }, row.name + MID_DOT + row.sector)
-),
-E('div', { style: { textAlign: 'right', flexShrink: 0 } },
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '1.02rem', fontWeight: 800, color: 'var(--bright)' } }, '\u20b9' + (typeof row.ltp === 'number' ? row.ltp.toLocaleString('en-IN') : '--')),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: isUp ? '#16a34a' : '#dc2626' } }, (isUp ? '\u25b2 +' : '\u25bc ') + row.dayChgPct + '%')
-)
-),
-E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)', alignItems: 'center' } },
-E('div', null,
-E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VOL VS 20D'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: row.volRatio >= 1.35 ? '#d97706' : 'var(--bright)' } }, row.volRatio + 'x')
-),
-E('div', null,
-E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'RSI(14) / ADX(14)'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, (row.rsi14 ?? '--') + ' \u00b7 ' + (row.adx14 ?? '--'))
-),
-E('div', null,
-E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'FROM 6M HIGH'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, '-' + row.distFrom52wPct + '%')
-),
-E('div', null,
-E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'VS 20-EMA'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, row.distFrom20EmaPct !== null ? ((row.distFrom20EmaPct >= 0 ? '+' : '') + row.distFrom20EmaPct + '%') : '--')
-),
-E('div', null,
-E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'ATR% / CLV / BBW'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: 'var(--bright)' } }, (row.atrPct ? row.atrPct + '%' : '--') + ' \u00b7 ' + (row.clvPct ?? 50) + '% \u00b7 ' + (row.bbWidthPct ? row.bbWidthPct + '%' : '--'))
-),
-E('div', null,
-E('div', { style: { fontSize: '0.56rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.04em' } }, 'RS (20D / 60D)'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 800, color: row.rsVsNifty >= 0 ? '#16a34a' : '#dc2626' } }, (row.rsVsNifty >= 0 ? '+' : '') + row.rsVsNifty + '% / ' + (row.rs60d >= 0 ? '+' : '') + row.rs60d + '%')
-),
-E('div', { style: { textAlign: 'right' } },
-E('span', { style: { fontSize: '0.65rem', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', padding: '3px 8px', borderRadius: 5, display: 'inline-block' } }, 'Verify Catalysts \u2192')
-)
-)
-);
-})
-)
-: E('div', { style: { padding: 28, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No qualified NIFTY 200 stocks currently match this setup & trading horizon combination.')
-)
-: isBranchLoading
+isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
 : activeFeed.length > 0
 ? E('div', { key: branch + '-' + superstarCat + '-' + superstarName + '-' + corpTab + '-' + ipoTab + '-' + catalystTab + '-' + callTab + '-' + (buzzTicker || 'all') },
@@ -1093,6 +928,7 @@ activeFeed.map((a, idx) => E(ArticleCard, { key: a.id || a.link || idx, article:
 branch === 'watchlist'
 ? (watchedTickers.length === 0 ? 'Search and select any verified NSE or BSE listed company in the Watchlist box on the right.' : 'No recent announcements or news for your selected watched ticker.')
 : 'No live announcements in this filter window yet.'
+)
 )
 ),
 E('div', { className: 'shell-aside' },
@@ -1166,6 +1002,50 @@ E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: '#f59e0b', bac
 ) : null
 )
 ),
+trendingIndianTickers.length > 0 ? E('div', { className: 'widget', style: { borderTop: '3px solid var(--cyan)' } },
+E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+E('span', null, '\ud83d\udd25 Buzzing NSE / BSE Stocks'),
+buzzTicker ? E('button', { type: 'button', onClick: () => setBuzzTicker(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
+),
+E('div', { className: 'w-body', style: { padding: 0 } },
+trendingIndianTickers.map((item, idx) => {
+const active = buzzTicker === item.symbol;
+const isWatched = watchedSet.has(item.symbol);
+const barPct = Math.max(14, Math.round((item.count / maxBuzzCount) * 100));
+const moodCol = item.bull > item.bear ? 'var(--green)' : item.bear > item.bull ? 'var(--red)' : 'var(--cyan)';
+const moodGlyph = item.bull > item.bear ? '\u25b2' : item.bear > item.bull ? '\u25bc' : '\u25cf';
+return E('button', {
+key: item.symbol,
+type: 'button',
+onClick: () => setBuzzTicker(prev => prev === item.symbol ? null : item.symbol),
+className: 'aside-row ' + (active ? 'active' : ''),
+style: {
+width: '100%',
+display: 'flex',
+alignItems: 'center',
+justifyContent: 'space-between',
+gap: 10,
+padding: '9px 12px',
+margin: 0,
+borderLeft: active ? '3px solid #f59e0b' : '3px solid transparent',
+background: active ? 'rgba(245,158,11,0.12)' : 'transparent',
+}
+},
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
+E('span', { style: { fontSize: '0.66rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--muted)', width: 18, textAlign: 'left' } }, '#' + (idx + 1)),
+E('span', { style: { fontSize: '0.78rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: active || isWatched ? '#f59e0b' : 'var(--bright)' } }, (isWatched ? '\u2605 ' : '$') + item.symbol),
+E('span', { style: { fontSize: '0.64rem', color: moodCol, fontWeight: 800 } }, moodGlyph)
+),
+E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
+E('div', { style: { width: 46, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
+E('div', { style: { width: barPct + '%', height: '100%', background: moodCol } })
+),
+E('span', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--body)', minWidth: 22, textAlign: 'right' } }, item.count + 'x')
+)
+);
+})
+)
+) : null,
 E('div', { className: 'widget' },
 E('div', { className: 'w-head' }, '\ud83c\udfdb\ufe0f Official Exchange & Registrar Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
