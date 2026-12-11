@@ -16,13 +16,23 @@ const STARTUP_TABS = [
 ];
 
 const STARTUP_HUBS = [
-  { id: 'blr',    label: 'Bengaluru',        keys: ['bengaluru', 'bangalore'] },
-  { id: 'ncr',    label: 'Delhi NCR',        keys: ['delhi', 'ncr', 'gurugram', 'gurgaon', 'noida'] },
-  { id: 'mum',    label: 'Mumbai',           keys: ['mumbai'] },
-  { id: 'hyd',    label: 'Hyderabad / Pune', keys: ['hyderabad', 'pune'] },
-  { id: 'peakxv', label: 'Peak XV / Accel',  keys: ['peak xv', 'accel'] },
-  { id: 'blume',  label: 'Blume / Elevation',keys: ['blume', 'elevation', 'lightspeed', 'nexus'] },
-  { id: 'dpiit',  label: 'DPIIT / SIDBI',    keys: ['dpiit', 'sidbi', 'startup india'] },
+  { id: 'blr',    label: 'Bengaluru',        rx: /\b(bengaluru|bangalore)\b/i },
+  { id: 'ncr',    label: 'Delhi NCR',        rx: /\b(delhi|ncr|gurugram|gurgaon|noida)\b/i },
+  { id: 'mum',    label: 'Mumbai',           rx: /\bmumbai\b/i },
+  { id: 'hyd',    label: 'Hyderabad / Pune', rx: /\b(hyderabad|pune)\b/i },
+  { id: 'peakxv', label: 'Peak XV / Accel',  rx: /\b(peak xv|accel)\b/i },
+  { id: 'blume',  label: 'Blume / Elevation',rx: /\b(blume ventures|blume|elevation capital|lightspeed|nexus venture)\b/i },
+    { id: 'dpiit',  label: 'DPIIT / SIDBI',    rx: /\b(dpiit|sidbi|startup india)\b/i },
+];
+
+const DPIIT_AS_OF = 'FY 2025-26';
+const DPIIT_HUB_STATS = [
+  { id: 'ncr', hubId: 'ncr', label: 'Delhi NCR (DL / HR / UP)',    startups: '31,000+', unicorns: '34', pct: 100 },
+  { id: 'mum', hubId: 'mum', label: 'Maharashtra (Mumbai / Pune)', startups: '28,500+', unicorns: '28', pct: 92 },
+  { id: 'blr', hubId: 'blr', label: 'Karnataka (Bengaluru)',       startups: '17,200+', unicorns: '46', pct: 56 },
+  { id: 'guj', hubId: null,  label: 'Gujarat (Ahmedabad)',         startups: '13,400+', unicorns: '2',  pct: 43 },
+  { id: 'chn', hubId: null,  label: 'Tamil Nadu (Chennai)',        startups: '10,600+', unicorns: '5',  pct: 34 },
+  { id: 'hyd', hubId: 'hyd', label: 'Telangana (Hyderabad)',       startups: '8,400+',  unicorns: '4',  pct: 27 },
 ];
 
 const INDIA_STARTUP_RX = /\b(india|indian|bengaluru|bangalore|mumbai|delhi|ncr|gurugram|gurgaon|noida|hyderabad|pune|chennai|kolkata|ahmedabad|jaipur|dpiit|startup india|sidbi|inc42|entrackr|yourstory|peak xv|blume|elevation|kalaari|chiratae|3one4|nexus venture|accel india|matrix partners india|zepto|razorpay|cred|phonepe|meesho|flipkart|ola|swiggy|zomato|groww|zerodha|postman|browserstack|lenskart|nykaa|boat|physicswallah|ather|sarvam|krutrim|rupee|\u20b9|crore)\b/i;
@@ -86,7 +96,7 @@ export default function StartupsPage() {
   const rankedHubs = useMemo(() => {
     return STARTUP_HUBS.map(h => ({
       ...h,
-      count: indiaStartups.filter(a => h.keys.some(k => ((a.title || '') + ' ' + (a.desc || '')).toLowerCase().includes(k))).length,
+      count: indiaStartups.filter(a => h.rx.test((a.title || '') + ' ' + (a.desc || ''))).length,
     }))
       .filter(h => h.count > 0)
       .sort((a, b) => b.count - a.count);
@@ -96,7 +106,7 @@ export default function StartupsPage() {
     if (hubFilter) {
       const hObj = STARTUP_HUBS.find(h => h.id === hubFilter);
       if (hObj) {
-        return indiaStartups.filter(a => hObj.keys.some(k => ((a.title || '') + ' ' + (a.desc || '')).toLowerCase().includes(k)));
+        return indiaStartups.filter(a => hObj.rx.test((a.title || '') + ' ' + (a.desc || '')));
       }
     }
     return startupBuckets[startupTab] || new Array();
@@ -123,20 +133,34 @@ export default function StartupsPage() {
             E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '1.50L+ Startups'),
             E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 3 } }, '3rd Largest Global Hub')
           ),
+          E('button', {
+            type: 'button',
+            onClick: () => { setHubFilter(null); setStartupTab(prev => prev === 'unicorn' ? 'ALL' : 'unicorn'); },
+            style: {
+              textAlign: 'left',
+              background: !hubFilter && startupTab === 'unicorn' ? 'var(--raised)' : 'var(--surface)',
+              border: '1px solid ' + (!hubFilter && startupTab === 'unicorn' ? '#f59e0b' : 'var(--border)'),
+              borderTop: '3px solid var(--cyan)',
+              borderRadius: 8,
+              padding: '10px 12px',
+            }
+          },
+            E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },
+              E('span', { style: { fontSize: '0.63rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)' } }, 'INDIA UNICORNS'),
+              E('span', { style: { fontSize: '0.60rem', fontWeight: 800, color: '#f59e0b' } }, 'M&A \u2192')
+            ),
+            E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '118+ Unicorns'),
+            E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 3 } }, '$350B+ Combined Value')
+          ),
           E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid #f59e0b', borderRadius: 8, padding: '10px 12px' } },
             E('div', { style: { fontSize: '0.63rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'LIVE DEAL FLOW'),
             E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, indiaStartups.length + ' Active Stories'),
             E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 3 } }, startupBuckets.seed.length + ' Seed \u00b7 ' + startupBuckets.unicorn.length + ' M&A/Unicorn')
-          ),
-          E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid var(--cyan)', borderRadius: 8, padding: '10px 12px' } },
-            E('div', { style: { fontSize: '0.63rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'TOP HUB VELOCITY'),
-            E('div', { style: { fontFamily: 'var(--font-display)', fontSize: '0.96rem', fontWeight: 800, color: 'var(--bright)' } }, rankedHubs.at(0)?.label || 'Bengaluru'),
-            E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 3 } }, (rankedHubs.at(0)?.count || 0) + ' ecosystem mentions')
           )
         ),
         E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
           E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }),
-          activeHubObj ? ('Hub / VC Focus: ' + activeHubObj.label) : '\ud83c\uddee\ud83c\uddf3 India Startups, Seed, Unicorns & VC Funding',
+          activeHubObj ? ('Hub / VC Focus: ' + activeHubObj.label) : E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 7 } }, E('span', { style: { fontSize: '0.60rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'rgba(245,158,11,0.16)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.45)', padding: '1px 6px', borderRadius: 4 } }, 'INDIA'), 'Startups, Seed, Unicorns & VC Funding'),
           activeHubObj ? E('button', { type: 'button', onClick: () => setHubFilter(null), className: 'tb-btn', style: { marginLeft: 8, background: '#f59e0b', color: '#111827', borderColor: '#f59e0b', fontWeight: 800 } }, '\u00d7 Clear Hub') : null,
           E('span', { className: 'slbl-count' }, activeFeed.length + ' stories')
         ),
@@ -157,40 +181,44 @@ className: 'fchip ' + (!hubFilter && startupTab === t.id ? 'on' : ''),
 E('div', { className: 'shell-aside' },
 E('div', { className: 'widget', style: { borderTop: '3px solid var(--green)' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-E('span', null, '\ud83d\udccd Startup Hubs & Top VCs'),
-hubFilter ? E('button', { type: 'button', onClick: () => setHubFilter(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
+E('span', null, '\ud83d\udcca DPIIT Startup Hub Rankings'),
+hubFilter
+? E('button', { type: 'button', onClick: () => setHubFilter(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear')
+: E('span', { style: { fontSize: '0.60rem', fontFamily: 'var(--font-mono)', color: '#f59e0b', fontWeight: 800 } }, 'AS OF ' + DPIIT_AS_OF)
 ),
 E('div', { className: 'w-body', style: { padding: 0 } },
-rankedHubs.length > 0
-? rankedHubs.map((h, idx) => {
-const isAct = hubFilter === h.id;
-const barPct = Math.max(15, Math.round((h.count / maxHubCount) * 100));
+DPIIT_HUB_STATS.map((st, idx) => {
+const isAct = st.hubId && hubFilter === st.hubId;
 return E('button', {
-key: h.id,
+key: st.id,
 type: 'button',
 className: 'aside-row ' + (isAct ? 'active' : ''),
-onClick: () => setHubFilter(prev => prev === h.id ? null : h.id),
+onClick: () => {
+if (st.hubId) setHubFilter(prev => prev === st.hubId ? null : st.hubId);
+},
 style: {
 width: '100%',
-display: 'flex',
-alignItems: 'center',
-justifyContent: 'space-between',
-gap: 10,
+display: 'block',
+textAlign: 'left',
 padding: '9px 12px',
 margin: 0,
+cursor: st.hubId ? 'pointer' : 'default',
 borderLeft: isAct ? '3px solid var(--green)' : '3px solid transparent',
 },
 },
-E('span', { style: { fontSize: '0.76rem', fontWeight: 700, color: isAct ? 'var(--green)' : 'var(--bright)' } }, '#' + (idx + 1) + ' ' + h.label),
-E('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-E('div', { style: { width: 42, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
-E('div', { style: { width: barPct + '%', height: '100%', background: 'var(--green)' } })
+E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },
+E('span', { style: { fontSize: '0.75rem', fontWeight: 700, color: isAct ? 'var(--green)' : 'var(--bright)' } }, '#' + (idx + 1) + ' ' + st.label),
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.68rem', fontWeight: 800, color: '#f59e0b' } }, st.startups)
 ),
-E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.68rem', fontWeight: 700, color: 'var(--muted)' } }, h.count + 'x')
+E('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+E('div', { style: { flex: 1, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
+E('div', { style: { width: st.pct + '%', height: '100%', background: 'var(--green)' } })
+),
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.62rem', color: 'var(--muted)', flexShrink: 0 } }, st.unicorns + ' Unicorns')
 )
 );
-})
-: E('div', { style: { padding: 12, fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, 'Aggregating regional deal hubs...')
+}),
+E('div', { style: { padding: '8px 12px', fontSize: '0.63rem', color: 'var(--muted)', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 } }, E('span', null, 'DPIIT Cumulative (' + DPIIT_AS_OF + ')'), E('a', { href: 'https://startupindia.gov.in', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'Verify Live \u2197'))
 )
 ),
 E('div', { className: 'widget' },
