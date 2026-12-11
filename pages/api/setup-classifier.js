@@ -271,8 +271,59 @@ return { closes, highs, lows, vols, meta: result?.meta || {} };
 }
 return null;
 }
+const SECTOR_INDICES = [
+  { sym: '^CNXAUTO',     name: 'NIFTY Auto' },
+  { sym: '^NSEBANK',     name: 'NIFTY Bank' },
+  { sym: '^CNXPSUBANK',  name: 'NIFTY PSU Bank' },
+  { sym: '^CNXIT',       name: 'NIFTY IT' },
+  { sym: '^CNXPHARMA',   name: 'NIFTY Pharma' },
+  { sym: '^CNXMETAL',    name: 'NIFTY Metal' },
+  { sym: '^CNXENERGY',   name: 'NIFTY Energy' },
+  { sym: '^CNXFMCG',     name: 'NIFTY FMCG' },
+  { sym: '^CNXREALTY',   name: 'NIFTY Realty' },
+];
+
+async function computeSectorRotation(niftyCloses) {
+  if (!Array.isArray(niftyCloses) || niftyCloses.length < 32) return new Array();
+  const nNow = niftyCloses.at(-1);
+  const n10 = niftyCloses.at(-11);
+  const n30 = niftyCloses.at(-31);
+  const nifty10d = n10 > 0 ? ((nNow - n10) / n10) * 100 : 0;
+  const nifty30d = n30 > 0 ? ((nNow - n30) / n30) * 100 : 0;
+
+  const resList = await pacedMap(SECTOR_INDICES, async sec => {
+    const s = await fetchSeries(sec.sym);
+    if (!s || s.closes.length < 32) return null;
+    const cNow = s.closes.at(-1);
+    const c10 = s.closes.at(-11);
+    const c30 = s.closes.at(-31);
+    const s10d = c10 > 0 ? ((cNow - c10) / c10) * 100 : 0;
+    const s30d = c30 > 0 ? ((cNow - c30) / c30) * 100 : 0;
+    const rsMom10d = Number((s10d - nifty10d).toFixed(2));
+    const rsTrend30d = Number((s30d - nifty30d).toFixed(2));
+
+    let quadrant = 'LAGGING';
+    if (rsTrend30d >= 0 && rsMom10d >= 0) quadrant = 'LEADING';
+    else if (rsTrend30d < 0 && rsMom10d >= 0) quadrant = 'IMPROVING';
+    else if (rsTrend30d >= 0 && rsMom10d < 0) quadrant = 'WEAKENING';
+
+    return {
+      name: sec.name,
+      rsMom10d,
+      rsTrend30d,
+      quadrant,
+    };
+  }, 5, 80);
+
+  return resList
+    .filter(r => r.status === 'fulfilled' && r.value)
+    .map(r => r.value)
+    .sort((a, b) => b.rsMom10d - a.rsMom10d);
+}
+
 async function runCombinationalClassifier() {
-const [niftySeries, articles] = await Promise.all([
+const [niftySeries, vixSeries, articles] = await Promise.all([
+    fetchSeries('^INDIAVIX'),
 fetchSeries('^NSEI'),
 Promise.race([
 ensureMainArticles().catch(() => new Array()),
@@ -280,6 +331,12 @@ new Promise(resolve => setTimeout(() => resolve(new Array()), 2500)),
 ]),
 ]);
 const fundMap = buildFundamentalMap(articles);
+  let indiaVix = null;
+  if (vixSeries && vixSeries.closes.length > 0) {
+    const vp = Number((vixSeries.meta?.regularMarketPrice || vixSeries.closes.at(-1)).toFixed(2));
+    const vPrev = vixSeries.closes.length > 1 ? vixSeries.closes.at(-2) : vp;
+    indiaVix = { price: vp, changePct: vPrev > 0 ? Number((((vp - vPrev) / vPrev) * 100).toFixed(2)) : 0 };
+  }
 let nifty20dPct = 0;
 let nifty60dPct = 0;
 if (niftySeries && niftySeries.closes.length >= 21) {
@@ -294,6 +351,11 @@ const istMins = istNow.getHours() * 60 + istNow.getMinutes();
 const isMarketOpenIst = istNow.getDay() >= 1 && istNow.getDay() <= 5 && istMins >= 555 && istMins < 935;
 const deadline = Date.now() + 7600;
 let scannedCount = 0;
+  let above20Count = 0;
+  let above50Count = 0;
+  let above100Count = 0;
+  let advCount = 0;
+  let decCount = 0;
 const scanned = await pacedMap(UNIVERSE.slice(0, 72), async stock => {
 if (Date.now() > deadline) return null;
 const series = await fetchSeries(stock.symbol + '.NS');
@@ -309,6 +371,10 @@ const ema10 = computeEma(closes, 10);
 const ema20 = computeEma(closes, 20);
 const sma50 = computeSma(closes, 50) || computeSma(closes, 35);
 const sma100 = computeSma(closes, 100) || sma50;
+    if (dayChgPct >= 0) advCount++; else decCount++;
+    if (ema20 && ltp > ema20) above20Count++;
+    if (sma50 && ltp > sma50) above50Count++;
+    if (sma100 && ltp > sma100) above100Count++;
 const atrPct = computeAtrPct(highs, lows, closes, 14);
 const atr10 = computeAtrPct(highs, lows, closes, 10);
 const atr30 = computeAtrPct(highs, lows, closes, 30);
