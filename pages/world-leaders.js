@@ -8,9 +8,9 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
@@ -46,7 +46,7 @@ const STATEMENT_RX = /\bsays\b|\bsaid\b|\bstates\b|\bstated\b|\bstatement\b|\bin
 const JUNK_EXCLUDE_RX = /\bmeme\b|\bmemes\b|\bviral video\b|\bnetizens\b|\btrolls?\b|\bbollywood\b|\bcricket\b|\bipl\b|\bhoroscope\b|\bastrology\b|\bquiz\b|\bphotos:\b|\bin pics\b|\bfashion\b|\boutfit\b|\bbirthday wishes\b|\bcartoon:\b/i;
 
 const DOMAIN_PILLARS = [
-  { id: 'ALL',    badge: 'COMPLETE VOICE STREAM',       label: 'All Statements',      accent: '#f59e0b' },
+  { id: 'ALL',    badge: 'COMPLETE VOICE STREAM',       label: 'All Statements',      accent: 'var(--blue)' },
   { id: 'india',  badge: 'NEW DELHI & INDO-PACIFIC',    label: 'India & Asia',        accent: 'var(--cyan)' },
   { id: 'cbanks', badge: 'FED \u00b7 RBI \u00b7 ECB \u00b7 IMF', label: 'Central Banks & Fin', accent: 'var(--green)' },
   { id: 'west',   badge: 'WASHINGTON \u00b7 EUROPE \u00b7 GLOBAL', label: 'US & Global Leaders', accent: 'var(--blue)' },
@@ -175,12 +175,12 @@ const trendLabel = activeLeaderObj
 : domain === 'ALL'
 ? 'Trending World Leader Statements'
 : ('Trending in ' + activeDomainObj.label);
-const micIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: '#f59e0b', strokeWidth: 2.2 },
+const micIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 },
 E('path', { d: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z' }),
 E('path', { d: 'M19 10v2a7 7 0 0 1-14 0v-2' }),
 E('line', { x1: 12, y1: 19, x2: 12, y2: 22 })
 );
-const linkIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: '#f59e0b', strokeWidth: 2.2 },
+const linkIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 },
 E('path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }),
 E('path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' })
 );
@@ -205,23 +205,23 @@ setDomain(prev => (prev === p.id && p.id !== 'ALL' ? 'ALL' : p.id));
 style: {
 textAlign: 'left',
 background: isAct ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (isAct ? '#f59e0b' : p.accent),
+border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (isAct ? 'var(--blue)' : p.accent),
 borderRadius: 8,
 padding: '11px 12px',
 transition: 'all 0.15s',
 },
 },
-E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
+E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.88rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.label),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
 )
 );
 })
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 headingLabel,
 (leaderId || domain !== 'ALL' || formatChip !== 'ALL')
 ? E('button', {
@@ -245,7 +245,7 @@ style: formatChip === f.id ? AMBER_BTN : undefined,
 )
 ),
 !isLoading && trending.items.length > 0
-? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: '#f59e0b' })
+? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: 'var(--blue)' })
 : null,
 isLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
@@ -257,7 +257,7 @@ E('div', { className: 'shell-aside', style: { minWidth: 0 } },
 E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, micIcon, 'Active Voice Velocity'),
-leaderId ? E('button', { type: 'button', onClick: () => setLeaderId(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
+leaderId ? E('button', { type: 'button', onClick: () => setLeaderId(null), style: { fontSize: '0.66rem', color: 'var(--blue)', fontWeight: 800 } }, 'Clear') : null
 ),
 E('div', { className: 'w-body', style: { padding: 0 } },
 activeLeaders.length > 0
@@ -282,12 +282,12 @@ background: isAct ? 'rgba(245,158,11,0.12)' : 'transparent',
 },
 },
 E('div', { style: { minWidth: 0, textAlign: 'left' } },
-E('div', { style: { fontSize: '0.76rem', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, '#' + (idx + 1) + ' ' + l.name),
+E('div', { style: { fontSize: '0.76rem', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, '#' + (idx + 1) + ' ' + l.name),
 E('div', { style: { fontSize: '0.63rem', color: 'var(--muted)' } }, l.role)
 ),
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 7, flexShrink: 0 } },
 E('div', { style: { width: 38, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
-E('div', { style: { width: barPct + '%', height: '100%', background: '#f59e0b' } })
+E('div', { style: { width: barPct + '%', height: '100%', background: 'var(--blue)' } })
 ),
 E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.68rem', fontWeight: 800, color: 'var(--bright)', minWidth: 20, textAlign: 'right' } }, l.count + 'x')
 )
@@ -313,7 +313,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--bright)' } }, p.name),
 E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, p.desc)
 ),
-E('span', { style: { color: '#f59e0b', fontWeight: 800, flexShrink: 0 } }, '\u2197')
+E('span', { style: { color: 'var(--blue)', fontWeight: 800, flexShrink: 0 } }, '\u2197')
 )
 )
 )

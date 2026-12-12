@@ -108,7 +108,7 @@ export default function SetupClassifierPanel({ onSelectTicker }) {
       E('div', null,
         E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
           E('span', { style: { fontFamily: 'var(--font-display)', fontSize: '0.94rem', fontWeight: 800, color: 'var(--bright)' } }, 'Combinational Setup Sorter (Fundamental + Technical)'),
-          E('span', { style: { fontSize: '0.58rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'rgba(245,158,11,0.15)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.4)', padding: '1px 6px', borderRadius: 4 } }, 'NIFTY 200')
+          E('span', { style: { fontSize: '0.58rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'rgba(245,158,11,0.15)', color: 'var(--blue)', border: '1px solid rgba(245,158,11,0.4)', padding: '1px 6px', borderRadius: 4 } }, 'NIFTY 200')
         ),
         E('div', { style: { fontSize: '0.68rem', color: 'var(--muted)', marginTop: 2 } }, 'Objective OHLCV + Catalyst classifier (' + (data?.scannedCount || 72) + ' leaders scanned \u00b7 Not SEBI registered \u00b7 Informational only)')
       ),
@@ -119,7 +119,7 @@ export default function SetupClassifierPanel({ onSelectTicker }) {
               onClick: () => setFnoOnly(prev => !prev),
               className: 'fchip ' + (fnoOnly ? 'on' : ''),
               style: fnoOnly
-                ? { background: '#0f172a', color: '#f59e0b', borderColor: '#f59e0b', fontWeight: 800, fontFamily: 'var(--font-mono)' }
+                ? { background: '#0f172a', color: 'var(--blue)', borderColor: 'var(--blue)', fontWeight: 800, fontFamily: 'var(--font-mono)' }
                 : { fontWeight: 800, fontFamily: 'var(--font-mono)' },
             }, (fnoOnly ? '\u2713 NSE F&O Only' : 'NSE F&O Only') + ' (' + allItems.filter(x => x.isFnO).length + ')')
           : null,
@@ -128,9 +128,9 @@ export default function SetupClassifierPanel({ onSelectTicker }) {
           onClick: () => setExpanded(prev => !prev),
           className: 'tb-btn',
           style: {
-            background: expanded ? 'var(--raised)' : '#f59e0b',
+            background: expanded ? 'var(--raised)' : 'var(--blue)',
             color: expanded ? 'var(--bright)' : '#111827',
-            borderColor: '#f59e0b',
+            borderColor: 'var(--blue)',
             fontWeight: 800,
             fontSize: '0.70rem',
             padding: '4px 10px',
@@ -166,13 +166,13 @@ export default function SetupClassifierPanel({ onSelectTicker }) {
               E('span', { style: { fontSize: '0.67rem', color: 'var(--muted)' } }, reg.note)
             ),
             breadth.vix
-              ? E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.68rem', fontWeight: 800, color: breadth.vix.price >= 18 ? '#dc2626' : '#f59e0b' } }, 'INDIA VIX: ' + breadth.vix.price + ' (' + (breadth.vix.changePct >= 0 ? '+' : '') + breadth.vix.changePct + '%)')
+              ? E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.68rem', fontWeight: 800, color: breadth.vix.price >= 18 ? '#dc2626' : 'var(--blue)' } }, 'INDIA VIX: ' + breadth.vix.price + ' (' + (breadth.vix.changePct >= 0 ? '+' : '') + breadth.vix.changePct + '%)')
               : null
           ),
           E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 } },
             [
-              { label: 'ABOVE 20-EMA', val: breadth.above20EmaPct + '%', pct: breadth.above20EmaPct, col: breadth.above20EmaPct >= 55 ? '#16a34a' : '#f59e0b' },
-              { label: 'ABOVE 50-DMA', val: breadth.above50DmaPct + '%', pct: breadth.above50DmaPct, col: breadth.above50DmaPct >= 55 ? '#16a34a' : '#f59e0b' },
+              { label: 'ABOVE 20-EMA', val: breadth.above20EmaPct + '%', pct: breadth.above20EmaPct, col: breadth.above20EmaPct >= 55 ? '#16a34a' : 'var(--blue)' },
+              { label: 'ABOVE 50-DMA', val: breadth.above50DmaPct + '%', pct: breadth.above50DmaPct, col: breadth.above50DmaPct >= 55 ? '#16a34a' : 'var(--blue)' },
               { label: 'ABOVE 100-DMA', val: breadth.above100DmaPct + '%', pct: breadth.above100DmaPct, col: breadth.above100DmaPct >= 55 ? '#16a34a' : '#0284c7' },
               { label: 'ADV / DEC RATIO', val: breadth.advancers + 'A / ' + breadth.decliners + 'D (' + breadth.adRatio + 'x)', pct: Math.min(100, Math.round((breadth.advancers / Math.max(1, breadth.advancers + breadth.decliners)) * 100)), col: breadth.adRatio >= 1 ? '#16a34a' : '#dc2626' },
             ].map((m, idx) => E('div', { key: idx, style: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 6, padding: '6px 8px' } },
@@ -208,7 +208,7 @@ type: 'button',
 onClick: () => setActiveGroup(g.id),
 className: 'fchip ' + (isAct ? 'on' : ''),
 style: isAct
-? { background: '#f59e0b', color: '#111827', borderColor: '#f59e0b', fontWeight: 800 }
+? { background: 'var(--blue)', color: 'var(--accent-fg)', borderColor: 'var(--blue)', fontWeight: 800 }
 : undefined,
 }, g.label + ' (' + (groupCounts[g.id] || 0) + ')');
 })
@@ -256,7 +256,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 } },
 E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
 row.isFnO
-? E('span', { style: { fontSize: '0.56rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#f59e0b', background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.4)', padding: '1px 5px', borderRadius: 4 } }, 'F&O')
+? E('span', { style: { fontSize: '0.56rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--blue)', background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.4)', padding: '1px 5px', borderRadius: 4 } }, 'F&O')
 : null,
 E('span', {
 style: {
@@ -296,7 +296,7 @@ E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWei
 E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 6, paddingTop: 6, borderTop: '1px solid var(--border)', alignItems: 'center' } },
 E('div', null,
 E('div', { style: { fontSize: '0.55rem', fontWeight: 700, color: 'var(--muted)' } }, 'SCORE'),
-E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.73rem', fontWeight: 800, color: '#f59e0b' } }, row.compositeScore + '/100')
+E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.73rem', fontWeight: 800, color: 'var(--blue)' } }, row.compositeScore + '/100')
 ),
 E('div', null,
 E('div', { style: { fontSize: '0.55rem', fontWeight: 700, color: 'var(--muted)' } }, 'VOL VS 20D'),

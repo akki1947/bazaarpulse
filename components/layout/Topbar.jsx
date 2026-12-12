@@ -136,7 +136,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
         style: {
           width: 32,
           height: 32,
-          background: '#f59e0b',
+          background: 'var(--blue)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -165,7 +165,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
             color: 'var(--bright)',
             lineHeight: 1,
           },
-        }, 'Bazaar', E('span', { style: { color: '#f59e0b' } }, 'Pulse')),
+        }, 'Bazaar', E('span', { style: { color: 'var(--blue)' } }, 'Pulse')),
         E('div', {
           style: {
             fontSize: '0.58rem',

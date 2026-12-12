@@ -13,19 +13,19 @@ const RUPEE = '\u20b9';
 const EN_DASH = '\u2013';
 
 const YELLOW_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
 const FOCUS_CARDS = [
-  { id: 'ALL',      badge: 'FULL RISK MONITOR',        label: 'All Global Theaters',     accent: '#f59e0b' },
+  { id: 'ALL',      badge: 'FULL RISK MONITOR',        label: 'All Global Theaters',     accent: 'var(--blue)' },
   { id: 'india',    badge: 'LOC, LAC & MYANMAR',       label: 'India Borders & Frontiers', accent: 'var(--cyan)' },
   { id: 'hormuz',   badge: 'CRUDE & LNG LIFELINE',     label: 'Strait of Hormuz & Gulf', accent: 'var(--red)' },
   { id: 'redsea',   badge: 'CONTAINER & FREIGHT',      label: 'Red Sea & Bab al-Mandeb', accent: 'var(--orange)' },
   { id: 'major',    badge: '10,000+ ANNUAL CASUALTIES',label: 'Major State Wars',        accent: 'var(--red)' },
-  { id: 'civil',    badge: 'EXTREME / HIGH RISK',      label: 'Civil & Insurgency Zones',accent: '#f59e0b' },
+  { id: 'civil',    badge: 'EXTREME / HIGH RISK',      label: 'Civil & Insurgency Zones',accent: 'var(--blue)' },
 ];
 
 const THEATERS = [
@@ -350,7 +350,7 @@ return buckets;
 const activeWarNews = (groupedWarFeed[feedTab] || []).slice(0, 24);
 const brentQuote = qMap['Crude Brent'] || qMap['Brent Crude'];
 const goldQuote = qMap['Gold'] || qMap['Gold (oz)'];
-const impactCols = { 'CRITICAL': 'var(--red)', 'HIGH RISK': 'var(--red)', 'POSITIVE': 'var(--green)', 'NEUTRAL': '#f59e0b' };
+const impactCols = { 'CRITICAL': 'var(--red)', 'HIGH RISK': 'var(--red)', 'POSITIVE': 'var(--green)', 'NEUTRAL': 'var(--blue)' };
 const E = React.createElement;
 return E(Layout, { title: 'War Zone & Geopolitical Risk Monitor', desc: 'Live Humanitarian & Displacement Tracker, Strait of Hormuz & Red Sea chokepoints, India border flashpoints, and market exposure matrix' },
 E('div', { className: 'shell' },
@@ -366,17 +366,17 @@ onClick: () => setFocus(prev => prev === fc.id && fc.id !== 'ALL' ? 'ALL' : fc.i
 style: {
 textAlign: 'left',
 background: isAct ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (isAct ? '#f59e0b' : fc.accent),
+border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (isAct ? 'var(--blue)' : fc.accent),
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 }
 },
-E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, fc.badge),
+E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, fc.badge),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.90rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, fc.label),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
 )
 );
 })
@@ -394,7 +394,7 @@ E('div', { style: { fontSize: '0.70rem', color: 'var(--muted)' } }, '60%+ India 
 ),
 E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid #f59e0b', borderRadius: 8, padding: '10px 13px' } },
 E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'SAFE-HAVEN & INR HEDGE'),
-E('div', { style: { fontSize: '0.84rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#f59e0b', marginBottom: 2 } },
+E('div', { style: { fontSize: '0.84rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--blue)', marginBottom: 2 } },
 (goldQuote ? ('Gold $' + goldQuote.price) : 'MCX Gold Watch') + MID_DOT + (qMap['USD/INR'] ? (RUPEE + qMap['USD/INR'].price) : 'INR Watch')
 ),
 E('div', { style: { fontSize: '0.70rem', color: 'var(--muted)' } }, 'Live bullion & FX stress barometer')
@@ -405,7 +405,7 @@ style: { background: 'var(--surface)', border: '1px solid var(--border2)', borde
 },
 E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'INDIAN EQUITY SECTOR IMPACT'),
 E('div', { style: { fontSize: '0.82rem', fontWeight: 800, color: 'var(--bright)', marginBottom: 2 } }, 'Winners: Defence, Gold ' + MID_DOT + ' Risk: OMCs'),
-E('div', { style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 700 } }, showMatrix ? 'Hide 8-Sector Matrix \u25b2' : 'View 8-Sector Exposure Matrix \u25bc')
+E('div', { style: { fontSize: '0.70rem', color: 'var(--blue)', fontWeight: 700 } }, showMatrix ? 'Hide 8-Sector Matrix \u25b2' : 'View 8-Sector Exposure Matrix \u25bc')
 )
 ),
 showMatrix
@@ -434,7 +434,7 @@ humLoading
         [
           { id: 'total',    label: 'GLOBAL DISPLACED (' + (humData?.unhcr?.year || 'UNHCR') + ')', val: humData?.unhcr?.globalTotal || '122.6M+',    col: 'var(--red)',    sub: 'View all conflict regions \u25bc' },
           { id: 'refugees', label: 'CROSS-BORDER REFUGEES',                                       val: humData?.unhcr?.globalRefugees || '43.4M+', col: 'var(--orange)', sub: 'View border & trade routes \u25bc' },
-          { id: 'idp',      label: 'INTERNALLY DISPLACED',                                        val: humData?.unhcr?.globalIdps || '72.1M+',     col: '#f59e0b',       sub: 'View internal crisis zones \u25bc' },
+          { id: 'idp',      label: 'INTERNALLY DISPLACED',                                        val: humData?.unhcr?.globalIdps || '72.1M+',     col: 'var(--blue)',       sub: 'View internal crisis zones \u25bc' },
         ].map(card => {
           const isOpenBox = humBox === card.id;
           return E('button', {
@@ -444,8 +444,8 @@ humLoading
             style: {
               textAlign: 'left',
               background: isOpenBox ? 'var(--raised)' : 'var(--surface)',
-              border: '1px solid ' + (isOpenBox ? '#f59e0b' : 'var(--border2)'),
-              borderTop: '3px solid ' + (isOpenBox ? '#f59e0b' : card.col),
+              border: '1px solid ' + (isOpenBox ? 'var(--blue)' : 'var(--border2)'),
+              borderTop: '3px solid ' + (isOpenBox ? 'var(--blue)' : card.col),
               borderRadius: 8,
               padding: '10px 12px',
               transition: 'all 0.15s',
@@ -453,21 +453,21 @@ humLoading
           },
             E('div', { style: { fontSize: '0.62rem', fontWeight: 800, color: 'var(--muted)' } }, card.label),
             E('div', { style: { fontSize: 'var(--fs-lg)', fontWeight: 800, color: card.col, fontFamily: 'var(--font-mono)', marginTop: 2 } }, card.val),
-            E('div', { style: { fontSize: '0.66rem', color: isOpenBox ? '#f59e0b' : 'var(--muted)', fontWeight: 700, marginTop: 3 } }, isOpenBox ? 'Hide region impact \u25b2' : card.sub)
+            E('div', { style: { fontSize: '0.66rem', color: isOpenBox ? 'var(--blue)' : 'var(--muted)', fontWeight: 700, marginTop: 3 } }, isOpenBox ? 'Hide region impact \u25b2' : card.sub)
           );
         })
       ),
       humBox
         ? E('div', { style: { background: 'var(--raised)', border: '1px solid #f59e0b', borderRadius: 8, padding: '12px 14px', marginBottom: 14 } },
             E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 } },
-              E('span', { style: { fontSize: '0.68rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } },
+              E('span', { style: { fontSize: '0.68rem', fontWeight: 800, color: 'var(--blue)', letterSpacing: '0.07em', textTransform: 'uppercase' } },
                 humBox === 'refugees'
                   ? 'Cross-Border Refugee Flows & Regional Supply Impact'
                   : humBox === 'idp'
                     ? 'Internal Displacement Zones & Domestic Corridor Impact'
                     : 'Conflict-Wise Displacement & India Strategic Impact'
               ),
-              E('button', { type: 'button', onClick: () => setHumBox(null), style: { fontSize: '0.68rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
+              E('button', { type: 'button', onClick: () => setHumBox(null), style: { fontSize: '0.68rem', color: 'var(--blue)', fontWeight: 800 } }, '\u00d7 Close')
             ),
             E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))', gap: 8 } },
               HUM_REGIONAL_IMPACTS
@@ -476,7 +476,7 @@ humLoading
                   E('div', { key: idx, style: { background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '3px solid var(--red)', borderRadius: 6, padding: '10px 12px' } },
                     E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6, marginBottom: 3 } },
                       E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: 'var(--bright)' } }, r.region),
-                      E('span', { style: { fontSize: '0.66rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#f59e0b' } },
+                      E('span', { style: { fontSize: '0.66rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--blue)' } },
                         humBox === 'refugees' ? r.refugees : humBox === 'idp' ? r.idpVal : r.displaced
                       )
                     ),
@@ -496,27 +496,27 @@ E('div', { style: { minWidth: 0 } },
 E('a', { href: r.url, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--bright)' } }, r.title),
 E('div', { style: { fontSize: '0.68rem', color: 'var(--muted)', marginTop: 2 } }, r.country + MID_DOT + r.source + MID_DOT + new Date(r.date).toLocaleDateString('en-IN'))
 ),
-E('a', { href: r.url, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: '0.70rem', fontWeight: 700, color: '#f59e0b', flexShrink: 0 } }, 'Report \u2197')
+E('a', { href: r.url, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { fontSize: '0.70rem', fontWeight: 700, color: 'var(--blue)', flexShrink: 0 } }, 'Report \u2197')
 )
 )
 )
 : null
 ),
 E('div', { className: 'slbl' },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 'Active Flashpoints & India Strategic Impact',
 focus !== 'ALL' ? E('button', { type: 'button', onClick: () => setFocus('ALL'), className: 'tb-btn', style: { marginLeft: 8, ...YELLOW_BTN } }, '\u00d7 Show All') : null,
 E('span', { className: 'slbl-count' }, visibleTheaters.length + ' theaters')
 ),
 visibleTheaters.map(c => {
 const isOpen = !!expanded[c.id];
-const impactCol = c.impact === 'CRITICAL' ? 'var(--red)' : c.impact === 'HIGH' ? 'var(--orange)' : c.impact === 'MEDIUM' ? '#f59e0b' : 'var(--muted)';
+const impactCol = c.impact === 'CRITICAL' ? 'var(--red)' : c.impact === 'HIGH' ? 'var(--orange)' : c.impact === 'MEDIUM' ? 'var(--blue)' : 'var(--muted)';
 return E('div', { key: c.id, style: { marginBottom: 10, background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '4px solid ' + impactCol, borderRadius: 8, overflow: 'hidden' } },
 E('div', { style: { padding: '12px 15px', cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: 12 }, onClick: () => toggle(c.id) },
 E('div', { style: { flex: 1 } },
 E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 5 } },
 E('span', { style: { fontSize: 'var(--fs-md)', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)' } }, c.region),
-E('span', { style: { fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', color: '#f59e0b', background: 'var(--raised)', padding: '2px 7px', borderRadius: 4, border: '1px solid var(--border2)' } }, c.tierLabel),
+E('span', { style: { fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--blue)', background: 'var(--raised)', padding: '2px 7px', borderRadius: 4, border: '1px solid var(--border2)' } }, c.tierLabel),
 E('span', { style: { fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', color: impactCol, marginLeft: 'auto' } }, 'India Impact: ' + c.impact)
 ),
 E('div', { style: { fontSize: 'var(--fs-sm)', color: 'var(--body)', lineHeight: 1.5, marginBottom: 6 } }, c.summary),
@@ -525,10 +525,10 @@ E('span', { style: { fontSize: '0.68rem', color: 'var(--muted)' } }, c.theaterTy
 c.parties.map(p => E('span', { key: p, style: { fontSize: '0.66rem', background: 'var(--raised)', color: 'var(--muted)', padding: '2px 6px', borderRadius: 4, border: '1px solid var(--border)' } }, p))
 )
 ),
-E('span', { style: { fontSize: 'var(--fs-sm)', color: '#f59e0b', flexShrink: 0, marginTop: 2 } }, isOpen ? '\u25b2' : '\u25bc')
+E('span', { style: { fontSize: 'var(--fs-sm)', color: 'var(--blue)', flexShrink: 0, marginTop: 2 } }, isOpen ? '\u25b2' : '\u25bc')
 ),
 isOpen ? E('div', { style: { borderTop: '1px solid var(--border)', padding: '12px 15px', background: 'var(--raised)' } },
-E('div', { style: { fontSize: '0.66rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 } }, 'India Strategic & Market Impact'),
+E('div', { style: { fontSize: '0.66rem', fontWeight: 800, color: 'var(--blue)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 } }, 'India Strategic & Market Impact'),
 E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 8 } },
 c.indiaImpact.map((imp, i) => E('div', { key: i, style: { padding: '9px 11px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 6 } },
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 } },
@@ -543,7 +543,7 @@ E('div', { style: { fontSize: '0.72rem', color: 'var(--muted)', lineHeight: 1.45
 );
 }),
 E('div', { className: 'slbl', style: { marginTop: 22 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 'Live Geopolitical & Border Conflict Feed',
 E('span', { className: 'slbl-count' }, activeWarNews.length + ' stories')
 ),
@@ -566,7 +566,7 @@ E('div', { className: 'w-body', style: { padding: 0 } },
 [
 { label: 'Crude Brent', val: brentQuote ? ('USD ' + brentQuote.price) : 'Live', note: 'Hormuz & OMC sensitivity', col: 'var(--red)' },
 { label: 'Gold (oz)',   val: goldQuote ? ('USD ' + goldQuote.price) : 'Live', note: 'Safe-haven risk premium', col: 'var(--green)' },
-{ label: 'USD / INR',   val: qMap['USD/INR'] ? (RUPEE + qMap['USD/INR'].price) : 'Live', note: 'RBI forex watch level', col: '#f59e0b' },
+{ label: 'USD / INR',   val: qMap['USD/INR'] ? (RUPEE + qMap['USD/INR'].price) : 'Live', note: 'RBI forex watch level', col: 'var(--blue)' },
 { label: 'NIFTY 50',    val: qMap['NIFTY 50'] ? ((qMap['NIFTY 50'].changePct >= 0 ? '+' : '') + qMap['NIFTY 50'].changePct + '%') : 'Live', note: 'Domestic equity benchmark', col: (qMap['NIFTY 50']?.changePct || 0) >= 0 ? 'var(--green)' : 'var(--red)' },
 ].map((w, i) => E('div', { key: i, style: { padding: '9px 12px', borderBottom: '1px solid var(--border)' } },
 E('div', { style: { display: 'flex', justifyContent: 'space-between' } },
@@ -587,7 +587,7 @@ onClick: () => setFocus(fc.id),
 style: { padding: '9px 12px', margin: 0, cursor: 'pointer', borderLeft: focus === fc.id ? '3px solid #f59e0b' : '3px solid transparent' }
 },
 E('span', null, fc.label),
-E('span', { style: { color: '#f59e0b', fontWeight: 800, fontFamily: 'var(--font-mono)' } }, focusCounts[fc.id] || 0)
+E('span', { style: { color: 'var(--blue)', fontWeight: 800, fontFamily: 'var(--font-mono)' } }, focusCounts[fc.id] || 0)
 ))
 )
 ),

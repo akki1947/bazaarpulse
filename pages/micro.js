@@ -139,7 +139,7 @@ export default function StartupsPage() {
             style: {
               textAlign: 'left',
               background: !hubFilter && startupTab === 'unicorn' ? 'var(--raised)' : 'var(--surface)',
-              border: '1px solid ' + (!hubFilter && startupTab === 'unicorn' ? '#f59e0b' : 'var(--border)'),
+              border: '1px solid ' + (!hubFilter && startupTab === 'unicorn' ? 'var(--blue)' : 'var(--border)'),
               borderTop: '3px solid var(--cyan)',
               borderRadius: 8,
               padding: '10px 12px',
@@ -147,7 +147,7 @@ export default function StartupsPage() {
           },
             E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },
               E('span', { style: { fontSize: '0.63rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)' } }, 'INDIA UNICORNS'),
-              E('span', { style: { fontSize: '0.60rem', fontWeight: 800, color: '#f59e0b' } }, 'M&A \u2192')
+              E('span', { style: { fontSize: '0.60rem', fontWeight: 800, color: 'var(--blue)' } }, 'M&A \u2192')
             ),
             E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '118+ Unicorns'),
             E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 3 } }, '$350B+ Combined Value')
@@ -160,8 +160,8 @@ export default function StartupsPage() {
         ),
         E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
           E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }),
-          activeHubObj ? ('Hub / VC Focus: ' + activeHubObj.label) : E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 7 } }, E('span', { style: { fontSize: '0.60rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'rgba(245,158,11,0.16)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.45)', padding: '1px 6px', borderRadius: 4 } }, 'INDIA'), 'Startups, Seed, Unicorns & VC Funding'),
-          activeHubObj ? E('button', { type: 'button', onClick: () => setHubFilter(null), className: 'tb-btn', style: { marginLeft: 8, background: '#f59e0b', color: '#111827', borderColor: '#f59e0b', fontWeight: 800 } }, '\u00d7 Clear Hub') : null,
+          activeHubObj ? ('Hub / VC Focus: ' + activeHubObj.label) : E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 7 } }, E('span', { style: { fontSize: '0.60rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'rgba(245,158,11,0.16)', color: 'var(--blue)', border: '1px solid rgba(245,158,11,0.45)', padding: '1px 6px', borderRadius: 4 } }, 'INDIA'), 'Startups, Seed, Unicorns & VC Funding'),
+          activeHubObj ? E('button', { type: 'button', onClick: () => setHubFilter(null), className: 'tb-btn', style: { marginLeft: 8, background: 'var(--blue)', color: 'var(--accent-fg)', borderColor: 'var(--blue)', fontWeight: 800 } }, '\u00d7 Clear Hub') : null,
           E('span', { className: 'slbl-count' }, activeFeed.length + ' stories')
         ),
         E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 } },
@@ -183,8 +183,8 @@ E('div', { className: 'widget', style: { borderTop: '3px solid var(--green)' } }
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', null, '\ud83d\udcca DPIIT Startup Hub Rankings'),
 hubFilter
-? E('button', { type: 'button', onClick: () => setHubFilter(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear')
-: E('span', { style: { fontSize: '0.60rem', fontFamily: 'var(--font-mono)', color: '#f59e0b', fontWeight: 800 } }, 'AS OF ' + DPIIT_AS_OF)
+? E('button', { type: 'button', onClick: () => setHubFilter(null), style: { fontSize: '0.66rem', color: 'var(--blue)', fontWeight: 800 } }, 'Clear')
+: E('span', { style: { fontSize: '0.60rem', fontFamily: 'var(--font-mono)', color: 'var(--blue)', fontWeight: 800 } }, 'AS OF ' + DPIIT_AS_OF)
 ),
 E('div', { className: 'w-body', style: { padding: 0 } },
 DPIIT_HUB_STATS.map((st, idx) => {
@@ -208,7 +208,7 @@ borderLeft: isAct ? '3px solid var(--green)' : '3px solid transparent',
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },
 E('span', { style: { fontSize: '0.75rem', fontWeight: 700, color: isAct ? 'var(--green)' : 'var(--bright)' } }, '#' + (idx + 1) + ' ' + st.label),
-E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.68rem', fontWeight: 800, color: '#f59e0b' } }, st.startups)
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.68rem', fontWeight: 800, color: 'var(--blue)' } }, st.startups)
 ),
 E('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
 E('div', { style: { flex: 1, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
@@ -218,7 +218,7 @@ E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.62rem', color:
 )
 );
 }),
-E('div', { style: { padding: '8px 12px', fontSize: '0.63rem', color: 'var(--muted)', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 } }, E('span', null, 'DPIIT Cumulative (' + DPIIT_AS_OF + ')'), E('a', { href: 'https://startupindia.gov.in', target: '_blank', rel: 'noreferrer noopener', style: { color: '#f59e0b', fontWeight: 800 } }, 'Verify Live \u2197'))
+E('div', { style: { padding: '8px 12px', fontSize: '0.63rem', color: 'var(--muted)', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 } }, E('span', null, 'DPIIT Cumulative (' + DPIIT_AS_OF + ')'), E('a', { href: 'https://startupindia.gov.in', target: '_blank', rel: 'noreferrer noopener', style: { color: 'var(--blue)', fontWeight: 800 } }, 'Verify Live \u2197'))
 )
 ),
 E('div', { className: 'widget' },

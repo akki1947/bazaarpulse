@@ -4,9 +4,9 @@ import Layout from '../components/layout/Layout';
 
 const MID_DOT = ' \u00b7 ';
 const YELLOW_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
@@ -301,7 +301,7 @@ glossary: [
 tags: ['Reference', 'Glossary', 'Terminology'],
 },
 ];
-const LEVEL_COL = { Beginner: 'var(--green)', Intermediate: '#f59e0b', Advanced: 'var(--red)' };export default function KnowledgePage() {
+const LEVEL_COL = { Beginner: 'var(--green)', Intermediate: 'var(--blue)', Advanced: 'var(--red)' };export default function KnowledgePage() {
 const router = useRouter();
 const [active, setActive] = useState('rbi');
 const [search, setSearch] = useState('');
@@ -322,7 +322,7 @@ E('div', { className: 'shell-main' },
 E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 22 } },
 TOPICS.map(t => {
 const isAct = active === t.id;
-const lvlCol = LEVEL_COL[t.level] || '#f59e0b';
+const lvlCol = LEVEL_COL[t.level] || 'var(--blue)';
 return E('button', {
 key: t.id,
 type: 'button',
@@ -330,15 +330,15 @@ onClick: () => { setActive(t.id); setSearch(''); },
 style: {
 textAlign: 'left',
 background: isAct ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (isAct ? '#f59e0b' : 'var(--border2)'),
+border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (isAct ? 'var(--blue)' : 'var(--border2)'),
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 }
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 } },
-E('span', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.badge),
+E('span', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.badge),
 E('span', { style: { fontSize: '0.60rem', fontWeight: 800, color: lvlCol, textTransform: 'uppercase', flexShrink: 0 } }, t.level)
 ),
 E('div', { style: { fontSize: '0.90rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.title)
@@ -346,7 +346,7 @@ E('div', { style: { fontSize: '0.90rem', fontWeight: 800, color: 'var(--bright)'
 })
 ),
 E('div', { className: 'slbl' },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 topic.badge + ' MODULE',
 E('span', { className: 'slbl-count' }, topic.level)
 ),
@@ -375,7 +375,7 @@ E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minm
 topic.keyRates.map((r, i) =>
 E('div', { key: i, style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderRadius: 8, padding: '11px 13px' } },
 E('div', { style: { fontSize: '0.66rem', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 } }, r.label),
-E('div', { style: { fontSize: 'var(--fs-lg)', fontWeight: 800, color: '#f59e0b', fontFamily: 'var(--font-mono)', marginBottom: 2 } }, r.val),
+E('div', { style: { fontSize: 'var(--fs-lg)', fontWeight: 800, color: 'var(--blue)', fontFamily: 'var(--font-mono)', marginBottom: 2 } }, r.val),
 E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)' } }, r.note)
 )
 )
@@ -405,7 +405,7 @@ borderRadius: 8,
 E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 10 } },
 filteredGlossary.map((g, i) =>
 E('div', { key: i, style: { background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '3px solid #f59e0b', borderRadius: 8, padding: '11px 14px' } },
-E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 800, color: '#f59e0b', fontFamily: 'var(--font-mono)', marginBottom: 4 } }, g.term),
+E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 800, color: 'var(--blue)', fontFamily: 'var(--font-mono)', marginBottom: 4 } }, g.term),
 E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 1.6 } }, g.def)
 )
 )
@@ -416,7 +416,7 @@ E('div', { style: { background: 'var(--surface)', border: '1px solid var(--borde
 topic.points.map((point, i) =>
 E('div', { key: i, style: { display: 'flex', gap: 12, padding: '11px 0', borderBottom: i < topic.points.length - 1 ? '1px solid var(--border)' : 'none' } },
 E('div', { style: { flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'rgba(245,158,11,0.16)', border: '1px solid #f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 } },
-E('span', { style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800, fontFamily: 'var(--font-mono)' } }, i + 1)
+E('span', { style: { fontSize: '0.70rem', color: 'var(--blue)', fontWeight: 800, fontFamily: 'var(--font-mono)' } }, i + 1)
 ),
 E('p', { style: { fontSize: 'var(--fs-sm)', color: 'var(--body)', lineHeight: 1.7, margin: 0 } }, point)
 )
@@ -424,7 +424,7 @@ E('p', { style: { fontSize: 'var(--fs-sm)', color: 'var(--body)', lineHeight: 1.
 ),
 topic.quiz
 ? E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '4px solid #f59e0b', borderRadius: 8, padding: '16px 18px' } },
-E('div', { style: { fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#f59e0b', marginBottom: 6 } }, '\u2705 Quick Knowledge Check'),
+E('div', { style: { fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--blue)', marginBottom: 6 } }, '\u2705 Quick Knowledge Check'),
 E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', marginBottom: 12 } }, topic.quiz.q),
 E('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
 topic.quiz.options.map((opt, idx) => {
@@ -462,7 +462,7 @@ fontWeight: isSelected || (hasAnswered && isCorrect) ? 700 : 500,
 })
 ),
 hasAnswered
-? E('div', { style: { marginTop: 10, padding: '9px 12px', borderRadius: 6, background: 'var(--bg)', fontSize: 'var(--fs-xs)', color: pickedIdx === topic.quiz.answer ? 'var(--green)' : '#f59e0b', fontWeight: 600 } },
+? E('div', { style: { marginTop: 10, padding: '9px 12px', borderRadius: 6, background: 'var(--bg)', fontSize: 'var(--fs-xs)', color: pickedIdx === topic.quiz.answer ? 'var(--green)' : 'var(--blue)', fontWeight: 600 } },
 (pickedIdx === topic.quiz.answer ? 'Correct! ' : 'Takeaway: ') + topic.quiz.explain
 )
 : null
@@ -495,7 +495,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--bright)' } }, p.name),
 E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, p.desc)
 ),
-E('span', { style: { color: '#f59e0b', fontWeight: 800, flexShrink: 0 } }, '\u2197')
+E('span', { style: { color: 'var(--blue)', fontWeight: 800, flexShrink: 0 } }, '\u2197')
 ))
 )
 ),

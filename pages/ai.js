@@ -8,17 +8,17 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
 const AI_PILLARS = [
-  { id: 'ALL',        badge: 'FULL AI STREAM',         label: 'All AI & ML',         accent: '#f59e0b' },
+  { id: 'ALL',        badge: 'FULL AI STREAM',         label: 'All AI & ML',         accent: 'var(--blue)' },
   { id: 'frontier',   badge: 'FOUNDATION MODELS',      label: 'Frontier LLMs',       accent: 'var(--cyan)' },
   { id: 'chips',      badge: 'SILICON & DATA CENTERS', label: 'Chips & Compute',     accent: 'var(--green)' },
-  { id: 'indiaai',    badge: 'SOVEREIGN AI MISSION',   label: 'IndiaAI & Sovereign', accent: '#f59e0b' },
+  { id: 'indiaai',    badge: 'SOVEREIGN AI MISSION',   label: 'IndiaAI & Sovereign', accent: 'var(--blue)' },
   { id: 'enterprise', badge: 'IT SERVICES & CLOUD',    label: 'Indian IT & Cloud',   accent: 'var(--cyan)' },
   { id: 'policy',     badge: 'GOVERNANCE & SAFETY',    label: 'AI Policy & Safety',  accent: 'var(--red)' },
 ];
@@ -159,13 +159,13 @@ export default function AIPage() {
 
   const E = React.createElement;
 
-  const cpuIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: '#f59e0b', strokeWidth: 2.2 },
+  const cpuIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 },
     E('rect', { x: 4, y: 4, width: 16, height: 16, rx: 2 }),
     E('rect', { x: 9, y: 9, width: 6, height: 6 }),
     E('path', { d: 'M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3' })
   );
 
-  const linkIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: '#f59e0b', strokeWidth: 2.2 },
+  const linkIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 },
     E('path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }),
     E('path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' })
   );
@@ -187,17 +187,17 @@ onClick: () => { setEntity(null); setLayerChip('ALL'); setPillar(p.id); },
 style: {
 textAlign: 'left',
 background: isAct ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (isAct ? '#f59e0b' : p.accent),
+border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (isAct ? 'var(--blue)' : p.accent),
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 },
 },
-E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
+E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.90rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.label),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
 )
 );
 })
@@ -216,7 +216,7 @@ style: { background: 'var(--surface)', border: '1px solid var(--border2)', borde
 E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'MOST ACTIVE AI / CHIP LEADER'),
 aiInsights.topEnt
 ? E(React.Fragment, null,
-E('div', { style: { fontSize: '0.86rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#f59e0b', marginBottom: 2 } }, aiInsights.topEnt.label + ' \u00b7 ' + aiInsights.topEnt.count + ' stories'),
+E('div', { style: { fontSize: '0.86rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--blue)', marginBottom: 2 } }, aiInsights.topEnt.label + ' \u00b7 ' + aiInsights.topEnt.count + ' stories'),
 E('div', { style: { fontSize: '0.70rem', color: 'var(--muted)' } }, 'Click to isolate coverage \u2192')
 )
 : E('div', { style: { fontSize: '0.75rem', color: 'var(--body)' } }, 'Scanning global & India AI feeds')
@@ -239,11 +239,11 @@ style: { background: 'var(--surface)', border: '1px solid var(--border2)', borde
 },
 E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'INDIA AI & IT ECOSYSTEM PULSE'),
 E('div', { style: { fontSize: '0.84rem', fontWeight: 800, color: 'var(--bright)', marginBottom: 2 } }, aiInsights.indiaCount + ' stories (' + aiInsights.indiaShare + '% share)'),
-E('div', { style: { fontSize: '0.70rem', color: '#f59e0b' } }, 'Click for IndiaAI & Sovereign stack \u2192')
+E('div', { style: { fontSize: '0.70rem', color: 'var(--blue)' } }, 'Click for IndiaAI & Sovereign stack \u2192')
 )
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 activeEntityObj ? ('Entity Focus: ' + activeEntityObj.label) : (activePillarObj.label + ' Feed'),
 (entity || pillar !== 'ALL' || layerChip !== 'ALL')
 ? E('button', {
@@ -266,7 +266,7 @@ style: layerChip === l.id ? AMBER_BTN : undefined,
 }, l.label + ' (' + (layerCounts[l.id] || 0) + ')')
 )
 ),
-!isLoading && trending.items.length > 0 ? E(TrendingBoard, { items: trending.items, label: activeTrendLabel, accent: '#f59e0b' }) : null,
+!isLoading && trending.items.length > 0 ? E(TrendingBoard, { items: trending.items, label: activeTrendLabel, accent: 'var(--blue)' }) : null,
 isLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 80, marginBottom: 10 } }))
 : feedWithoutTrending.length > 0
@@ -277,7 +277,7 @@ E('div', { className: 'shell-aside', style: { minWidth: 0 } },
 E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, cpuIcon, 'AI & Chip Velocity'),
-entity ? E('button', { type: 'button', onClick: () => setEntity(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
+entity ? E('button', { type: 'button', onClick: () => setEntity(null), style: { fontSize: '0.66rem', color: 'var(--blue)', fontWeight: 800 } }, 'Clear') : null
 ),
 E('div', { className: 'w-body', style: { padding: 0 } },
 rankedEntities.length > 0
@@ -302,12 +302,12 @@ background: isAct ? 'rgba(245,158,11,0.14)' : 'transparent',
 },
 },
 E('div', { style: { minWidth: 0, textAlign: 'left' } },
-E('div', { style: { fontSize: '0.76rem', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, '#' + (idx + 1) + ' ' + ent.label),
+E('div', { style: { fontSize: '0.76rem', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, '#' + (idx + 1) + ' ' + ent.label),
 E('div', { style: { fontSize: '0.63rem', color: 'var(--muted)' } }, ent.role)
 ),
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 7, flexShrink: 0 } },
 E('div', { style: { width: 38, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
-E('div', { style: { width: barPct + '%', height: '100%', background: '#f59e0b' } })
+E('div', { style: { width: barPct + '%', height: '100%', background: 'var(--blue)' } })
 ),
 E('span', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--bright)', minWidth: 20, textAlign: 'right' } }, ent.count + 'x')
 )
@@ -333,7 +333,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--bright)' } }, p.name),
 E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, p.desc)
 ),
-E('span', { style: { color: '#f59e0b', fontWeight: 800, flexShrink: 0 } }, '\u2197')
+E('span', { style: { color: 'var(--blue)', fontWeight: 800, flexShrink: 0 } }, '\u2197')
 )
 )
 )

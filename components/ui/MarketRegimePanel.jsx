@@ -83,7 +83,7 @@ export default function MarketRegimePanel() {
         breadth?.vix
           ? E('div', { style: { textAlign: 'right', fontFamily: 'var(--font-mono)' } },
               E('div', { style: { fontSize: '0.58rem', fontWeight: 700, color: 'var(--muted)' } }, 'INDIA VIX REGIME'),
-              E('div', { style: { fontSize: '0.84rem', fontWeight: 800, color: breadth.vix.price >= 18 ? '#dc2626' : '#f59e0b' } }, breadth.vix.price + ' (' + (breadth.vix.changePct >= 0 ? '+' : '') + breadth.vix.changePct + '%)')
+              E('div', { style: { fontSize: '0.84rem', fontWeight: 800, color: breadth.vix.price >= 18 ? '#dc2626' : 'var(--blue)' } }, breadth.vix.price + ' (' + (breadth.vix.changePct >= 0 ? '+' : '') + breadth.vix.changePct + '%)')
             )
           : null
       ),
@@ -92,8 +92,8 @@ export default function MarketRegimePanel() {
         : breadth
           ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10 } },
               [
-                { label: 'ABOVE 20-EMA (SWING)', val: breadth.above20EmaPct + '%', pct: breadth.above20EmaPct, col: breadth.above20EmaPct >= 55 ? '#16a34a' : '#f59e0b' },
-                { label: 'ABOVE 50-DMA (TREND)', val: breadth.above50DmaPct + '%', pct: breadth.above50DmaPct, col: breadth.above50DmaPct >= 55 ? '#16a34a' : '#f59e0b' },
+                { label: 'ABOVE 20-EMA (SWING)', val: breadth.above20EmaPct + '%', pct: breadth.above20EmaPct, col: breadth.above20EmaPct >= 55 ? '#16a34a' : 'var(--blue)' },
+                { label: 'ABOVE 50-DMA (TREND)', val: breadth.above50DmaPct + '%', pct: breadth.above50DmaPct, col: breadth.above50DmaPct >= 55 ? '#16a34a' : 'var(--blue)' },
                 { label: 'ABOVE 100-DMA (MACRO)', val: breadth.above100DmaPct + '%', pct: breadth.above100DmaPct, col: breadth.above100DmaPct >= 55 ? '#16a34a' : '#0284c7' },
                 { label: 'ADVANCE / DECLINE', val: breadth.advancers + 'A / ' + breadth.decliners + 'D (' + breadth.adRatio + 'x)', pct: Math.min(100, Math.round((breadth.advancers / Math.max(1, breadth.advancers + breadth.decliners)) * 100)), col: breadth.adRatio >= 1 ? '#16a34a' : '#dc2626' },
               ].map((m, idx) => E('div', { key: idx, style: { background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 8, padding: '9px 11px' } },

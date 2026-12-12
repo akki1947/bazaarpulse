@@ -177,7 +177,7 @@ textDecoration: 'none',
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } },
 E('span', null, 'FII / FPI & DII FLOWS'),
-E('span', { style: { color: '#f59e0b' } }, 'NSE \u2197')
+E('span', { style: { color: 'var(--blue)' } }, 'NSE \u2197')
 ),
 E('div', { style: { fontFamily: 'var(--font-display)', fontSize: '0.96rem', fontWeight: 800, color: 'var(--bright)', lineHeight: 1.25 } }, 'Check Official NSE \u2197'),
 E('div', { style: { fontSize: '0.67rem', color: 'var(--muted)', marginTop: 3 } }, 'Provisional Cash & NSDL FPI')
@@ -224,7 +224,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { fontSize: '0.76rem', fontWeight: 700, color: 'var(--bright)' } }, row.metric),
 E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, row.tag)
 ),
-E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.80rem', fontWeight: 800, color: '#f59e0b', flexShrink: 0 } }, row.value)
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.80rem', fontWeight: 800, color: 'var(--blue)', flexShrink: 0 } }, row.value)
 )
 )
 )
@@ -253,7 +253,7 @@ className: 'aside-row',
 style: { padding: '8px 12px', margin: 0, display: 'flex' },
 },
 E('span', null, p.name),
-E('span', { style: { color: '#f59e0b', fontWeight: 800 } }, '\u2197')
+E('span', { style: { color: 'var(--blue)', fontWeight: 800 } }, '\u2197')
 )
 )
 )

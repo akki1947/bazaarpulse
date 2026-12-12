@@ -1,3 +1,4 @@
+import { useRouter } from 'next/router';
 import Head from 'next/head';
 import React, { useState, useEffect, useRef } from 'react';
 import useSWR, { SWRConfig, useSWRConfig } from 'swr';
@@ -11,6 +12,7 @@ const SWR_CACHE_KEY = 'bp-swr-offline-cache-v1';
 const E = React.createElement;
 
 function LayoutInner({ children, title, desc, cacheRef }) {
+  const router = useRouter();
   const [isDark, setIsDark] = useState(true);
   const [lang, setLang] = useState('en');
   const [visitorCount, setVisitorCount] = useState(null);
@@ -113,17 +115,28 @@ function LayoutInner({ children, title, desc, cacheRef }) {
       E('meta', { property: 'og:title', content: title + ' \u2014 BazaarPulse' }),
       E('meta', { property: 'og:description', content: desc }),
       E('meta', { property: 'og:type', content: 'website' }),
+      E('meta', { property: 'og:locale', content: 'en_IN' }),
       E('meta', { property: 'og:site_name', content: 'BazaarPulse' }),
-      E('meta', { property: 'og:image', content: 'https://' + 'bazaarpulse.vercel.app/og-card.png' }),
+      E('meta', { property: 'og:url', content: 'https://' + ['bazaarpulse', 'vercel', 'app'].join('.') + (router?.asPath ? router.asPath.split('#')[0] : '') }),
+      E('meta', { property: 'og:image', content: 'https://' + ['bazaarpulse', 'vercel', 'app'].join('.') + '/og-card-v2.png' }),
+      E('meta', { property: 'og:image:secure_url', content: 'https://' + ['bazaarpulse', 'vercel', 'app'].join('.') + '/og-card-v2.png' }),
+      E('meta', { property: 'og:image:type', content: 'image/png' }),
       E('meta', { property: 'og:image:width', content: '1200' }),
       E('meta', { property: 'og:image:height', content: '630' }),
+      E('meta', { property: 'og:image:alt', content: 'BazaarPulse \u2014 India & Global Markets, Macro & Policy Intelligence Terminal' }),
+      E('meta', { itemProp: 'name', content: title + ' \u2014 BazaarPulse' }),
+      E('meta', { itemProp: 'description', content: desc }),
+      E('meta', { itemProp: 'image', content: 'https://' + ['bazaarpulse', 'vercel', 'app'].join('.') + '/og-card-v2.png' }),
+      E('link', { rel: 'image_src', href: 'https://' + ['bazaarpulse', 'vercel', 'app'].join('.') + '/og-card-v2.png' }),
       E('meta', { name: 'twitter:card', content: 'summary_large_image' }),
       E('meta', { name: 'twitter:title', content: title + ' \u2014 BazaarPulse' }),
       E('meta', { name: 'twitter:description', content: desc }),
-      E('meta', { name: 'twitter:image', content: 'https://' + 'bazaarpulse.vercel.app/og-card.png' }),
-      E('link', { rel: 'manifest', href: '/manifest.json' }),
+      E('meta', { name: 'twitter:image', content: 'https://' + ['bazaarpulse', 'vercel', 'app'].join('.') + '/og-card-v2.png' }),
+      E('meta', { name: 'twitter:image:alt', content: 'BazaarPulse \u2014 India & Global Markets, Macro & Policy Intelligence Terminal' }),
+      E('link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=2' }),
+      E('link', { rel: 'shortcut icon', href: '/favicon.ico?v=2' }),
+      E('link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png?v=2' }),
       E('link', { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }),
-      E('link', { rel: 'apple-touch-icon', href: '/icon.svg' }),
       E('meta', { name: 'theme-color', content: '#f59e0b' }),
       E('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }),
       E('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' })
@@ -162,7 +175,7 @@ function LayoutInner({ children, title, desc, cacheRef }) {
         },
       },
         E('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
-          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.32'),
+          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.33'),
           typeof visitorCount === 'number'
             ? E('span', {
                 style: {

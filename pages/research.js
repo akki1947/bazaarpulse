@@ -10,16 +10,16 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
 const PRIMARY_TABS = [
-  { id: 'editorials',   label: 'Editorials & Commentary', badge: 'GLOBAL & INDIA PRESS',              accent: '#f59e0b' },
+  { id: 'editorials',   label: 'Editorials & Commentary', badge: 'GLOBAL & INDIA PRESS',              accent: 'var(--blue)' },
   { id: 'world',        label: 'Critical World Reports',  badge: 'IMF \u00b7 WORLD BANK \u00b7 OECD', accent: 'var(--cyan)' },
-  { id: 'indiareports', label: 'India Official Reports',  badge: 'RBI \u00b7 MOSPI \u00b7 FINMIN \u00b7 NITI', accent: '#f59e0b' },
+  { id: 'indiareports', label: 'India Official Reports',  badge: 'RBI \u00b7 MOSPI \u00b7 FINMIN \u00b7 NITI', accent: 'var(--blue)' },
   { id: 'household',    label: 'Household & Citizen Impact', badge: 'COST OF LIVING, JOBS & TAX',   accent: 'var(--green)' },
 ];
 
@@ -370,23 +370,23 @@ onClick: () => selectBranch(b.id),
 style: {
 textAlign: 'left',
 background: active ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (active ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (active ? '#f59e0b' : b.accent),
+border: '1px solid ' + (active ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (active ? 'var(--blue)' : b.accent),
 borderRadius: 8,
 padding: '11px 12px',
 transition: 'all 0.15s',
 },
 },
-E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: active ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, b.badge),
+E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: active ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, b.badge),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.88rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, b.label),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: active ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, count)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: active ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, count)
 )
 );
 })
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 selectedReportObj
 ? ('Report Coverage: ' + selectedReportObj.title)
 : (branchMeta.label + ' Stream'),
@@ -418,7 +418,7 @@ branch === 'indiareports'
 ? E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10, marginBottom: 22 } },
 indiaReportCards.map(rep => {
 const isSel = selectedReportId === rep.id;
-const badgeCol = rep.cadence === 'quarterly' ? 'var(--cyan)' : '#f59e0b';
+const badgeCol = rep.cadence === 'quarterly' ? 'var(--cyan)' : 'var(--blue)';
 return E('div', {
 key: rep.id,
 style: {
@@ -426,7 +426,7 @@ display: 'flex',
 flexDirection: 'column',
 justifyContent: 'space-between',
 background: isSel ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isSel ? '#f59e0b' : 'var(--border)'),
+border: '1px solid ' + (isSel ? 'var(--blue)' : 'var(--border)'),
 borderLeft: '3px solid ' + badgeCol,
 borderRadius: 8,
 padding: '12px 14px',
@@ -449,8 +449,8 @@ style: {
 fontSize: '0.67rem',
 fontWeight: 800,
 fontFamily: 'var(--font-mono)',
-color: isSel ? '#111827' : '#f59e0b',
-background: isSel ? '#f59e0b' : 'transparent',
+color: isSel ? '#111827' : 'var(--blue)',
+background: isSel ? 'var(--blue)' : 'transparent',
 border: '1px solid rgba(245,158,11,0.4)',
 borderRadius: 5,
 padding: '3px 8px',
@@ -476,7 +476,7 @@ E('span', { className: 'slbl-count' }, activeFeed.length + ' articles')
 )
 : null,
 branch !== 'indiareports' && !isBranchLoading && trending.items.length > 0
-? E(TrendingBoard, { items: trending.items, label: 'Featured in ' + branchMeta.label, accent: '#f59e0b' })
+? E(TrendingBoard, { items: trending.items, label: 'Featured in ' + branchMeta.label, accent: 'var(--blue)' })
 : null,
 isBranchLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))

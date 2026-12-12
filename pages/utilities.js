@@ -8,9 +8,9 @@ const fmtD = n => '\u20b9' + n.toFixed(2);
 const MID_DOT = ' \u00b7 ';
 
 const YELLOW_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
@@ -31,7 +31,7 @@ function Slider({ label, val, setter, min, max, step, prefix = '', suffix = '' }
       step,
       value: val,
       onChange: e => setter(Number(e.target.value)),
-      style: { width: '100%', accentColor: '#f59e0b', height: 4 },
+      style: { width: '100%', accentColor: 'var(--blue)', height: 4 },
     }),
     E('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: 3 } },
       E('span', { style: { fontSize: 'var(--fs-label)', color: 'var(--dim)' } }, prefix + min.toLocaleString('en-IN') + suffix),
@@ -72,7 +72,7 @@ function SIPCalc() {
     E('div', { style: { background: 'var(--raised)', padding: 14, borderRadius: 6, marginTop: 4 } },
       E(ResultRow, { label: 'Total Invested',    val: fmt(invested), col: 'var(--muted)' }),
       E(ResultRow, { label: 'Estimated Gains',   val: fmt(gains),    col: 'var(--green)' }),
-      E(ResultRow, { label: 'Maturity Value',    val: fmt(fv),       col: '#f59e0b', bold: true, large: true }),
+      E(ResultRow, { label: 'Maturity Value',    val: fmt(fv),       col: 'var(--blue)', bold: true, large: true }),
       E(ResultRow, { label: 'Wealth Multiplier', val: (fv / invested).toFixed(2) + 'x', col: 'var(--bright)' })
     )
   );
@@ -107,7 +107,7 @@ function StepUpSIPCalc() {
       E(ResultRow, { label: 'Total Invested (Step-Up)', val: fmt(invStep),     col: 'var(--muted)' }),
       E(ResultRow, { label: 'Flat SIP Corpus (0% Step)',val: fmt(flatFv),      col: 'var(--body)' }),
       E(ResultRow, { label: 'Extra Wealth from Step-Up',val: '+' + fmt(extraWealth), col: 'var(--green)', bold: true }),
-      E(ResultRow, { label: 'Step-Up Maturity Value',   val: fmt(fvStep),      col: '#f59e0b', bold: true, large: true })
+      E(ResultRow, { label: 'Step-Up Maturity Value',   val: fmt(fvStep),      col: 'var(--blue)', bold: true, large: true })
     )
   );
 }
@@ -126,7 +126,7 @@ function LumpsumCalc() {
     E('div', { style: { background: 'var(--raised)', padding: 14, borderRadius: 6, marginTop: 4 } },
       E(ResultRow, { label: 'Principal',       val: fmt(amount), col: 'var(--muted)' }),
       E(ResultRow, { label: 'Estimated Gains', val: fmt(gains),  col: 'var(--green)' }),
-      E(ResultRow, { label: 'Final Value',     val: fmt(fv),     col: '#f59e0b', bold: true, large: true }),
+      E(ResultRow, { label: 'Final Value',     val: fmt(fv),     col: 'var(--blue)', bold: true, large: true }),
       E(ResultRow, { label: 'CAGR',            val: rate + '%',  col: 'var(--bright)' })
     )
   );
@@ -155,7 +155,7 @@ function FDCalc() {
     E('div', { style: { background: 'var(--raised)', padding: 14, borderRadius: 6, marginTop: 4, marginBottom: 16 } },
       E(ResultRow, { label: 'Principal',       val: fmt(principal), col: 'var(--muted)' }),
       E(ResultRow, { label: 'Total Interest',  val: fmt(interest),  col: 'var(--green)' }),
-      E(ResultRow, { label: 'Maturity Amount', val: fmt(fv),        col: '#f59e0b', bold: true, large: true })
+      E(ResultRow, { label: 'Maturity Amount', val: fmt(fv),        col: 'var(--blue)', bold: true, large: true })
     ),
     E('div', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 8 } }, 'Reference Bank FD Rates'),
     FD_RATES.map(([bank, r, note]) =>
@@ -184,7 +184,7 @@ function EMICalc() {
     E(Slider, { label: 'Interest Rate p.a', val: rate,  setter: setRate,  min: 5,      max: 20,       step: 0.1,    suffix: '%' }),
     E(Slider, { label: 'Loan Tenure',       val: years, setter: setYears, min: 1,      max: 30,       step: 1,      suffix: ' yrs' }),
     E('div', { style: { background: 'var(--raised)', padding: 14, borderRadius: 6, marginTop: 4 } },
-      E(ResultRow, { label: 'Monthly EMI',    val: fmt(emi),      col: '#f59e0b', bold: true, large: true }),
+      E(ResultRow, { label: 'Monthly EMI',    val: fmt(emi),      col: 'var(--blue)', bold: true, large: true }),
       E(ResultRow, { label: 'Total Interest', val: fmt(interest), col: 'var(--red)' }),
       E(ResultRow, { label: 'Total Payment',  val: fmt(total),    col: 'var(--body)' }),
 E(ResultRow, { label: 'Interest %',     val: ((interest / loan) * 100).toFixed(1) + '%', col: 'var(--bright)' })
@@ -309,12 +309,12 @@ E(ResultRow, { label: segment === 'intraday' ? 'STT (0.025% Sell)' : 'STT (0.1% 
 E(ResultRow, { label: 'NSE/BSE + SEBI + Stamp', val: fmtD(exchTxn + sebiCharge + stampDuty), col: 'var(--muted)' }),
 E(ResultRow, { label: 'GST (18%)',     val: fmtD(gst),          col: 'var(--muted)' }),
 E(ResultRow, { label: 'Total Charges & Taxes', val: fmtD(totalCharges), col: 'var(--red)', bold: true }),
-E(ResultRow, { label: 'Points to Breakeven',   val: fmtD(breakeven) + ' / share', col: '#f59e0b', bold: true }),
+E(ResultRow, { label: 'Points to Breakeven',   val: fmtD(breakeven) + ' / share', col: 'var(--blue)', bold: true }),
 E(ResultRow, { label: 'Net Realized P&L',      val: fmtD(netPL), col: netPL >= 0 ? 'var(--green)' : 'var(--red)', bold: true, large: true })
 ),
 tariffNews.length > 0
 ? E('div', { style: { marginTop: 14, padding: '10px 12px', background: 'var(--raised)', border: '1px solid var(--border)', borderRadius: 6 } },
-E('div', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, color: '#f59e0b', marginBottom: 8 } }, '\ud83d\udcf0 Latest Broker & SEBI Fee Updates'),
+E('div', { style: { fontSize: 'var(--fs-label)', fontWeight: 700, color: 'var(--blue)', marginBottom: 8 } }, '\ud83d\udcf0 Latest Broker & SEBI Fee Updates'),
 tariffNews.map(n =>
 E('div', { key: n.id || n.link, style: { padding: '6px 0', borderBottom: '1px solid var(--border)' } },
 E('a', { href: n.link, target: '_blank', rel: 'noopener noreferrer', style: { fontSize: 'var(--fs-xs)', color: 'var(--bright)', fontWeight: 600 } }, n.title),
@@ -356,7 +356,7 @@ E(ResultRow, { label: 'Net Taxable Gain', val: fmt(taxable), col: 'var(--body)' 
 E(ResultRow, { label: gainType === 'ltcg' ? 'Base Tax (12.5% u/s 112A)' : 'Base Tax (20% u/s 111A)', val: fmt(baseTax), col: 'var(--muted)' }),
 E(ResultRow, { label: 'Health & Education Cess (4%)', val: fmt(cess), col: 'var(--muted)' }),
 E(ResultRow, { label: 'Total Equity Capital Gains Tax', val: fmt(totalTax), col: 'var(--red)', bold: true }),
-E(ResultRow, { label: 'Net Post-Tax Take-Home Gain', val: fmt(netProfit), col: '#f59e0b', bold: true, large: true })
+E(ResultRow, { label: 'Net Post-Tax Take-Home Gain', val: fmt(netProfit), col: 'var(--blue)', bold: true, large: true })
 )
 );
 }
@@ -378,8 +378,8 @@ E(Slider, { label: 'Current Savings/Corpus', val: current, setter: setCurrent, m
 E('div', { style: { background: 'var(--raised)', padding: 14, borderRadius: 6, marginTop: 4 } },
 E(ResultRow, { label: 'Target Goal',             val: fmt(goal),      col: 'var(--bright)' }),
 E(ResultRow, { label: 'Current corpus grows to', val: fmt(fvCurrent), col: 'var(--muted)' }),
-E(ResultRow, { label: 'Gap to fill',             val: fmt(remaining), col: remaining > 0 ? '#f59e0b' : 'var(--green)' }),
-E(ResultRow, { label: 'Monthly SIP needed',      val: remaining > 0 ? fmt(sip) : '\u20b90 \u2014 Already on track!', col: remaining > 0 ? '#f59e0b' : 'var(--green)', bold: true, large: true })
+E(ResultRow, { label: 'Gap to fill',             val: fmt(remaining), col: remaining > 0 ? 'var(--blue)' : 'var(--green)' }),
+E(ResultRow, { label: 'Monthly SIP needed',      val: remaining > 0 ? fmt(sip) : '\u20b90 \u2014 Already on track!', col: remaining > 0 ? 'var(--blue)' : 'var(--green)', bold: true, large: true })
 )
 );
 }
@@ -397,7 +397,7 @@ E('div', { style: { background: 'var(--raised)', padding: 14, borderRadius: 6, m
 E(ResultRow, { label: 'Initial Investment', val: fmt(initial),          col: 'var(--muted)' }),
 E(ResultRow, { label: 'Final Value',        val: fmt(final),            col: 'var(--muted)' }),
 E(ResultRow, { label: 'Absolute Return',    val: absReturn + '%',       col: 'var(--green)' }),
-E(ResultRow, { label: 'CAGR',               val: cagr.toFixed(2) + '%', col: '#f59e0b', bold: true, large: true })
+E(ResultRow, { label: 'CAGR',               val: cagr.toFixed(2) + '%', col: 'var(--blue)', bold: true, large: true })
 ),
 E('div', { style: { padding: '10px 12px', background: 'var(--raised)', borderLeft: '3px solid #f59e0b', borderRadius: 6, marginTop: 12, fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 1.7 } },
 '\ud83d\udca1 Rule of 72: Divide 72 by CAGR to find years to double. At ' + cagr.toFixed(1) + '%, money doubles in ~' + (cagr > 0 ? (72 / cagr).toFixed(1) : '--') + ' years.'
@@ -442,21 +442,21 @@ onClick: () => setActive(t.id),
 style: {
 textAlign: 'left',
 background: isAct ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (isAct ? '#f59e0b' : 'var(--border2)'),
+border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (isAct ? 'var(--blue)' : 'var(--border2)'),
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 }
 },
-E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.badge),
+E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.badge),
 E('div', { style: { fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', marginBottom: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.label),
 E('div', { style: { fontSize: '0.70rem', color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.desc)
 );
 })
 ),
 E('div', { className: 'slbl' },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 tool.label + ' (' + tool.badge + ')',
 E('span', { className: 'slbl-count' }, 'INR \u20b9')
 ),
@@ -470,7 +470,7 @@ E('div', { className: 'w-head' }, '\u26a1 Personal Finance Rules of Thumb'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 RULES.map(r =>
 E('div', { key: r.rule, style: { padding: '10px 12px', borderBottom: '1px solid var(--border)' } },
-E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: '#f59e0b', marginBottom: 3 } }, r.rule),
+E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--blue)', marginBottom: 3 } }, r.rule),
 E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 1.6 } }, r.desc)
 )
 )

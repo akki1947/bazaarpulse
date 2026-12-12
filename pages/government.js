@@ -8,14 +8,14 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
 const POLICY_PILLARS = [
-  { id: 'all',        badge: 'COMPLETE STATUTORY STREAM',      label: 'All Policy',        accent: '#f59e0b' },
+  { id: 'all',        badge: 'COMPLETE STATUTORY STREAM',      label: 'All Policy',        accent: 'var(--blue)' },
   { id: 'budget',     badge: 'UNION BUDGET \u00b7 PARLIAMENT', label: 'Budget & Bills',    accent: 'var(--cyan)' },
   { id: 'regulators', badge: 'RBI \u00b7 SEBI \u00b7 MCA',     label: 'RBI & Regulators',  accent: 'var(--green)' },
   { id: 'mintax',     badge: 'CABINET \u00b7 GST \u00b7 PLI',  label: 'Ministries & Tax',  accent: 'var(--blue)' },
@@ -150,7 +150,7 @@ export default function GovernmentPage() {
     ? 'Trending in Govt, Budget & Policy'
     : ('Trending in ' + activePillarObj.label);
 
-  const scaleIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: '#f59e0b', strokeWidth: 2.2 },
+  const scaleIcon = E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 },
     E('path', { d: 'M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3' })
   );
 
@@ -174,23 +174,23 @@ export default function GovernmentPage() {
               style: {
                 textAlign: 'left',
                 background: isAct ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (isAct ? '#f59e0b' : p.accent),
+border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (isAct ? 'var(--blue)' : p.accent),
 borderRadius: 8,
 padding: '11px 12px',
 transition: 'all 0.15s',
 },
 },
-E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
+E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.88rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.label),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
 )
 );
 })
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 activePillarObj.label + ' Stream',
 (pillar !== 'all' || subChip !== 'ALL')
 ? E('button', {
@@ -213,7 +213,7 @@ style: subChip === c.id ? AMBER_BTN : undefined,
 }, c.label + ' (' + (chipCounts[c.id] || 0) + ')')
 )
 ),
-!isLoading && trending.items.length > 0 ? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: '#f59e0b' }) : null,
+!isLoading && trending.items.length > 0 ? E(TrendingBoard, { items: trending.items, label: trendLabel, accent: 'var(--blue)' }) : null,
 isLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 80, marginBottom: 10 } }))
 : (feedWithoutTrending.length > 0 ? feedWithoutTrending : activeList).length > 0
@@ -238,7 +238,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--bright)' } }, b.name),
 E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, b.full)
 ),
-E('span', { style: { color: '#f59e0b', fontWeight: 800, flexShrink: 0 } }, '\u2197')
+E('span', { style: { color: 'var(--blue)', fontWeight: 800, flexShrink: 0 } }, '\u2197')
 )
 )
 )

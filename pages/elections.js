@@ -13,14 +13,14 @@ const MID_DOT = ' \u00b7 ';
 const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 
 const AMBER_BTN = {
-  background: '#f59e0b',
+  background: 'var(--blue)',
   color: '#111827',
-  borderColor: '#f59e0b',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
 const PRIMARY_PILLARS = [
-  { id: 'ALL',        badge: 'COMPLETE POLL STREAM',     label: 'All Elections',     accent: '#f59e0b' },
+  { id: 'ALL',        badge: 'COMPLETE POLL STREAM',     label: 'All Elections',     accent: 'var(--blue)' },
   { id: 'indiaState', badge: 'VIDHAN SABHA & BYPOLLS',   label: 'State & Bypolls',   accent: 'var(--cyan)' },
   { id: 'parliament', badge: 'LOK SABHA \u00b7 RAJYA SABHA \u00b7 ECI', label: 'Parliament & ECI', accent: 'var(--green)' },
   { id: 'global',     badge: 'US & INTERNATIONAL POLLS', label: 'Global Elections',  accent: 'var(--blue)' },
@@ -235,23 +235,23 @@ setPillar(prev => (prev === p.id && p.id !== 'ALL' ? 'ALL' : p.id));
 style: {
 textAlign: 'left',
 background: isAct ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (isAct ? '#f59e0b' : p.accent),
+border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (isAct ? 'var(--blue)' : p.accent),
 borderRadius: 8,
 padding: '11px 12px',
 transition: 'all 0.15s',
 },
 },
-E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
+E('div', { style: { fontSize: '0.60rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.88rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.label),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
 )
 );
 })
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 activePillarObj.label + ' Stream',
 (pillar !== 'ALL' || subChip !== 'ALL')
 ? E('button', {
@@ -275,7 +275,7 @@ style: subChip === c.id ? AMBER_BTN : undefined,
 )
 ),
 !isLoading && trending.items.length > 0
-? E(TrendingBoard, { items: trending.items, label: 'Key Headlines in ' + activePillarObj.label, accent: '#f59e0b' })
+? E(TrendingBoard, { items: trending.items, label: 'Key Headlines in ' + activePillarObj.label, accent: 'var(--blue)' })
 : null,
 isLoading
 ? Array.from({ length: 5 }).map((item, i) => E('div', { key: i, className: 'skel', style: { height: 85, marginBottom: 10 } }))
@@ -287,7 +287,7 @@ isLoading
 ),
 E('div', { className: 'shell-aside', style: { minWidth: 0 } },
 E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
-E('div', { className: 'w-head', style: { display: 'flex', alignItems: 'center', gap: 6 } }, E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: '#f59e0b', strokeWidth: 2.2 }, E('path', { d: 'M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3' })), 'India Parliament Strength'),
+E('div', { className: 'w-head', style: { display: 'flex', alignItems: 'center', gap: 6 } }, E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 }, E('path', { d: 'M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3' })), 'India Parliament Strength'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 PARLIAMENT_COMPOSITION.map((h, i) =>
 E('div', {
@@ -300,7 +300,7 @@ borderBottom: i < PARLIAMENT_COMPOSITION.length - 1 ? '1px solid var(--border)' 
 E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.05em', color: 'var(--muted)', marginBottom: 3 } }, h.house),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 } },
 E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '1.05rem', fontWeight: 800, color: 'var(--bright)' } }, h.total + ' Seats'),
-E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: '#f59e0b' } }, 'Majority: ' + h.majority)
+E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 800, color: 'var(--blue)' } }, 'Majority: ' + h.majority)
 ),
 E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 2 } }, h.note)
 )
@@ -308,7 +308,7 @@ E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 2 } }
 )
 ),
 E('div', { className: 'widget' },
-E('div', { className: 'w-head', style: { display: 'flex', alignItems: 'center', gap: 6 } }, E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: '#f59e0b', strokeWidth: 2.2 }, E('path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }), E('path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' })), 'Official ECI & Legislative Portals'),
+E('div', { className: 'w-head', style: { display: 'flex', alignItems: 'center', gap: 6 } }, E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 }, E('path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }), E('path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' })), 'Official ECI & Legislative Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 ECI_PORTALS.map((p, i) =>
 E('a', {
@@ -324,7 +324,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--bright)' } }, p.name),
 E('div', { style: { fontSize: '0.64rem', color: 'var(--muted)' } }, p.desc)
 ),
-E('span', { style: { color: '#f59e0b', fontWeight: 800, flexShrink: 0 } }, '\u2197')
+E('span', { style: { color: 'var(--blue)', fontWeight: 800, flexShrink: 0 } }, '\u2197')
 )
 )
 )
