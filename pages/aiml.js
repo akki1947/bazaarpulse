@@ -8,10 +8,10 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const AI_PILLARS = [
-  { id: 'ALL',        badge: 'FULL AI STREAM',        label: 'All AI & ML',          accent: '#f59e0b', rx: null },
+  { id: 'ALL',        badge: 'FULL AI STREAM',        label: 'All AI & ML',          accent: 'var(--blue)', rx: null },
   { id: 'frontier',   badge: 'FOUNDATION MODELS',     label: 'Frontier LLMs',        accent: 'var(--cyan)',  rx: /\b(openai|chatgpt|gpt-4|gpt-5|anthropic|claude|gemini|deepmind|llama|meta ai|deepseek|xai|grok|mistral|perplexity|cohere|llm|foundation model|reasoning model|agentic ai)\b/i },
   { id: 'chips',      badge: 'SILICON & DATA CENTERS',label: 'Chips & Compute',      accent: 'var(--green)', rx: /\b(nvidia|nvda|gpu|blackwell|cuda|amd|broadcom|tsmc|semiconductor|chipmaker|data center|datacenter|hbm|ai chip|asic|foundry|wafer)\b/i },
-  { id: 'indiaai',    badge: 'SOVEREIGN AI MISSION',  label: 'IndiaAI & Sovereign',  accent: '#f59e0b',      rx: /\b(indiaai|bhashini|meity|sovereign ai|sarvam|krutrim|ola ai|india ai|indian ai|ai mission|gpu cluster india)\b/i },
+  { id: 'indiaai',    badge: 'SOVEREIGN AI MISSION',  label: 'IndiaAI & Sovereign',  accent: 'var(--blue)',      rx: /\b(indiaai|bhashini|meity|sovereign ai|sarvam|krutrim|ola ai|india ai|indian ai|ai mission|gpu cluster india)\b/i },
   { id: 'enterprise', badge: 'IT SERVICES & CLOUD',   label: 'Indian IT & Cloud',    accent: 'var(--cyan)',  rx: /\b(tcs|infosys|topaz|wipro|hcl|hcltech|tech mahindra|ltimindtree|microsoft|copilot|azure ai|aws|bedrock|enterprise ai)\b/i },
   { id: 'policy',     badge: 'GOVERNANCE & SAFETY',   label: 'AI Policy & Safety',   accent: 'var(--red)',   rx: /\b(ai regulation|ai safety|deepfake|copyright|ai act|watermark|governance|alignment|ban|antitrust|lawsuit|privacy)\b/i },
 ];
@@ -126,17 +126,17 @@ export default function AIPage() {
               style: {
                 textAlign: 'left',
                 background: isAct ? 'var(--raised)' : 'var(--surface)',
-                border: '1px solid ' + (isAct ? '#f59e0b' : 'var(--border)'),
-                borderTop: '3px solid ' + (isAct ? '#f59e0b' : p.accent),
+                border: '1px solid ' + (isAct ? 'var(--blue)' : 'var(--border)'),
+                borderTop: '3px solid ' + (isAct ? 'var(--blue)' : p.accent),
                 borderRadius: 8,
                 padding: '11px 13px',
                 transition: 'all 0.15s',
               }
             },
-              E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
+              E('div', { style: { fontSize: '0.62rem', fontWeight: 800, letterSpacing: '0.06em', color: isAct ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.badge),
               E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
                 E('span', { style: { fontSize: '0.90rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, p.label),
-                E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
+                E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, cnt)
               )
             );
           })
@@ -150,12 +150,12 @@ export default function AIPage() {
                 setEntity(prev => prev === aiInsights.topEnt.id ? null : aiInsights.topEnt.id);
               }
             },
-            style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid #f59e0b', borderRadius: 8, padding: '10px 13px', cursor: aiInsights.topEnt ? 'pointer' : 'default' }
+            style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--blue)', borderRadius: 8, padding: '10px 13px', cursor: aiInsights.topEnt ? 'pointer' : 'default' }
           },
             E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'MOST ACTIVE AI / CHIP LEADER'),
             aiInsights.topEnt
               ? E(React.Fragment, null,
-                  E('div', { style: { fontSize: '0.86rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#f59e0b', marginBottom: 2 } }, aiInsights.topEnt.label + ' \u00b7 ' + aiInsights.topEnt.count + ' stories'),
+                  E('div', { style: { fontSize: '0.86rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--blue)', marginBottom: 2 } }, aiInsights.topEnt.label + ' \u00b7 ' + aiInsights.topEnt.count + ' stories'),
                   E('div', { style: { fontSize: '0.70rem', color: 'var(--muted)' } }, 'Click to isolate coverage \u2192')
                 )
               : E('div', { style: { fontSize: '0.75rem', color: 'var(--body)' } }, 'Scanning global & India AI feeds')
@@ -178,20 +178,20 @@ style: { background: 'var(--surface)', border: '1px solid var(--border2)', borde
 },
 E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'INDIA AI & IT ECOSYSTEM PULSE'),
 E('div', { style: { fontSize: '0.84rem', fontWeight: 800, color: 'var(--bright)', marginBottom: 2 } }, aiInsights.indiaCount + ' stories (' + aiInsights.indiaShare + '% share)'),
-E('div', { style: { fontSize: '0.70rem', color: '#f59e0b' } }, 'Click for IndiaAI & Sovereign stack \u2192')
+E('div', { style: { fontSize: '0.70rem', color: 'var(--blue)' } }, 'Click for IndiaAI & Sovereign stack \u2192')
 )
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 activeEntityObj
 ? ('Entity Focus: ' + activeEntityObj.label)
 : (activePillarObj.label + ' Feed'),
 (entity || pillar !== 'ALL')
-? E('button', { type: 'button', onClick: () => { setEntity(null); setPillar('ALL'); }, className: 'tb-btn', style: { marginLeft: 8, background: '#f59e0b', color: '#111827', borderColor: '#f59e0b' } }, '\u00d7 Reset Filter')
+? E('button', { type: 'button', onClick: () => { setEntity(null); setPillar('ALL'); }, className: 'tb-btn', style: { marginLeft: 8, background: 'var(--blue)', color: 'var(--accent-fg)', borderColor: 'var(--blue)' } }, '\u00d7 Reset Filter')
 : null,
 E('span', { className: 'slbl-count' }, filtered.length + ' stories')
 ),
-!isLoading ? E(TrendingBoard, { items: trending.items, label: activeTrendLabel, accent: '#f59e0b' }) : null,
+!isLoading ? E(TrendingBoard, { items: trending.items, label: activeTrendLabel, accent: 'var(--blue)' }) : null,
 isLoading
 ? Array.from({ length: 5 }).map((_, i) => E('div', { key: i, className: 'skel', style: { height: 80, marginBottom: 10 } }))
 : feedWithoutTrending.length > 0
@@ -199,10 +199,10 @@ isLoading
 : E('div', { style: { padding: 32, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No matching AI stories in the current feed window.')
 ),
 E('div', { className: 'shell-aside' },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', null, '\ud83e\udd16 AI & Chip Velocity Leaderboard'),
-entity ? E('button', { type: 'button', onClick: () => setEntity(null), style: { fontSize: '0.66rem', color: '#f59e0b', fontWeight: 800 } }, 'Clear') : null
+entity ? E('button', { type: 'button', onClick: () => setEntity(null), style: { fontSize: '0.66rem', color: 'var(--blue)', fontWeight: 800 } }, 'Clear') : null
 ),
 E('div', { className: 'w-body', style: { padding: 0 } },
 rankedEntities.length > 0
@@ -222,17 +222,17 @@ justifyContent: 'space-between',
 gap: 10,
 padding: '9px 12px',
 margin: 0,
-borderLeft: isAct ? '3px solid #f59e0b' : '3px solid transparent',
-background: isAct ? 'rgba(245,158,11,0.14)' : 'transparent',
+borderLeft: isAct ? '3px solid var(--blue)' : '3px solid transparent',
+background: isAct ? 'var(--raised)' : 'transparent',
 }
 },
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } },
 E('span', { style: { fontSize: '0.66rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--muted)', width: 18, textAlign: 'left' } }, '#' + (idx + 1)),
-E('span', { style: { fontSize: '0.78rem', fontWeight: 800, color: isAct ? '#f59e0b' : 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, ent.label)
+E('span', { style: { fontSize: '0.78rem', fontWeight: 800, color: isAct ? 'var(--blue)' : 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, ent.label)
 ),
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
 E('div', { style: { width: 46, height: 4, background: 'var(--bg)', borderRadius: 2, overflow: 'hidden' } },
-E('div', { style: { width: barPct + '%', height: '100%', background: '#f59e0b' } })
+E('div', { style: { width: barPct + '%', height: '100%', background: 'var(--blue)' } })
 ),
 E('span', { style: { fontSize: '0.68rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--body)', minWidth: 22, textAlign: 'right' } }, ent.count + 'x')
 )

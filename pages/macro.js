@@ -148,7 +148,7 @@ E('div', {
 style: {
 background: 'var(--surface)',
 border: '1px solid var(--border)',
-borderTop: '3px solid #f59e0b',
+borderTop: '3px solid var(--blue)',
 borderRadius: 8,
 padding: '11px 14px',
 },
@@ -205,7 +205,7 @@ isLoading
 : E('div', { style: { padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No major macro triggers in the current feed window.')
 ),
 E('div', { className: 'shell-aside', style: { minWidth: 0 } },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head' }, '\ud83c\udfdb\ufe0f India Policy Benchmarks'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 INDIA_MACRO_SNAPSHOT.map((row, i) =>

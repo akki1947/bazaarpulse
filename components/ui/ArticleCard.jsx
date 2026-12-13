@@ -219,6 +219,7 @@ impact
 );
 }
 return E('div', { className: 'acard' },
+E('div', null,
 E('div', { className: 'acard-badges' },
 E('span', { className: 'badge badge-' + severity }, severity),
 E(SentimentBadge, { sentiment }),
@@ -226,18 +227,21 @@ cat ? E('span', { className: 'cat-tag' }, cat.icon + ' ' + cat.label) : null,
 E('span', { style: { marginLeft: 'auto' }, className: 'acard-meta' }, source + ' \u00b7 ' + ago)
 ),
 E('a', { href: link, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'acard-title', style: { display: 'block' } }, title),
-desc && desc.length > 20 && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'acard-desc' }, desc.slice(0, 160) + (desc.length > 160 ? '\u2026' : '')) : null,
-E(TickerPills, { tickers, onTickerClick: handleTicker, watchedSet }),
-E('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingTop: 6, borderTop: '1px solid var(--border)' } },
+desc && desc.length > 20 && !desc.toLowerCase().startsWith((title || '').toLowerCase().slice(0, 32)) ? E('div', { className: 'acard-desc' }, desc.slice(0, 150) + (desc.length > 150 ? '\u2026' : '')) : null,
+E(TickerPills, { tickers, onTickerClick: handleTicker, watchedSet })
+),
+E('div', { style: { marginTop: 'auto' } },
+E('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 12, paddingTop: 8, borderTop: '1px solid var(--border)' } },
 allowRetailImpact ? E('button', { className: 'impact-toggle', style: { marginTop: 0 }, onClick: () => setOpen(v => !v) },
 E('span', null, open ? '\u25b2' : '\u25bc'),
 ' Retail Impact'
-) : E('span', null),
+) : E('span', { style: { fontSize: '0.66rem', fontWeight: 700, color: 'var(--dim)', letterSpacing: '0.05em', textTransform: 'uppercase' } }, 'Verified Wire'),
 E(ShareBar, { title })
 ),
 allowRetailImpact && open ? E('div', { className: 'impact-box ' + severity },
 E('div', { className: 'impact-lbl' }, '\ud83d\udca1 What this means for you'),
 impact
 ) : null
+)
 );
 }

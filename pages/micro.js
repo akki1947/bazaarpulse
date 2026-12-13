@@ -152,7 +152,7 @@ export default function StartupsPage() {
             E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, '118+ Unicorns'),
             E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 3 } }, '$350B+ Combined Value')
           ),
-          E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid #f59e0b', borderRadius: 8, padding: '10px 12px' } },
+          E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border)', borderTop: '3px solid var(--blue)', borderRadius: 8, padding: '10px 12px' } },
             E('div', { style: { fontSize: '0.63rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'LIVE DEAL FLOW'),
             E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.98rem', fontWeight: 800, color: 'var(--bright)' } }, indiaStartups.length + ' Active Stories'),
             E('div', { style: { fontSize: '0.66rem', color: 'var(--muted)', marginTop: 3 } }, startupBuckets.seed.length + ' Seed \u00b7 ' + startupBuckets.unicorn.length + ' M&A/Unicorn')
@@ -160,7 +160,7 @@ export default function StartupsPage() {
         ),
         E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
           E('span', { className: 'slbl-dot', style: { background: 'var(--green)' } }),
-          activeHubObj ? ('Hub / VC Focus: ' + activeHubObj.label) : E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 7 } }, E('span', { style: { fontSize: '0.60rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'rgba(245,158,11,0.16)', color: 'var(--blue)', border: '1px solid rgba(245,158,11,0.45)', padding: '1px 6px', borderRadius: 4 } }, 'INDIA'), 'Startups, Seed, Unicorns & VC Funding'),
+          activeHubObj ? ('Hub / VC Focus: ' + activeHubObj.label) : E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 7 } }, E('span', { style: { fontSize: '0.60rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'var(--raised)', color: 'var(--blue)', border: '1px solid var(--border2)', padding: '1px 6px', borderRadius: 4 } }, 'INDIA'), 'Startups, Seed, Unicorns & VC Funding'),
           activeHubObj ? E('button', { type: 'button', onClick: () => setHubFilter(null), className: 'tb-btn', style: { marginLeft: 8, background: 'var(--blue)', color: 'var(--accent-fg)', borderColor: 'var(--blue)', fontWeight: 800 } }, '\u00d7 Clear Hub') : null,
           E('span', { className: 'slbl-count' }, activeFeed.length + ' stories')
         ),

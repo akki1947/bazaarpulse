@@ -444,7 +444,7 @@ export default function NewsPage({ initialFeed = null }) {
               textAlign: 'left',
 background: signalMode === 'HIGH' && !savedOnly ? 'var(--raised)' : 'var(--surface)',
 border: '1px solid ' + (signalMode === 'HIGH' && !savedOnly ? 'var(--blue)' : 'var(--border)'),
-borderTop: '3px solid #f59e0b',
+borderTop: '3px solid var(--blue)',
 borderRadius: 8,
 padding: '10px 13px',
 transition: 'all 0.15s',
@@ -483,7 +483,7 @@ padding: '4px 0',
 borderRadius: 5,
 border: '1px solid ' + (timeWin === w.id ? 'var(--blue)' : 'var(--border2)'),
 background: timeWin === w.id ? 'var(--blue)' : 'var(--bg)',
-color: timeWin === w.id ? '#111827' : 'var(--body)',
+color: timeWin === w.id ? 'var(--accent-fg)' : 'var(--body)',
 }
 }, w.label))
 )
@@ -581,7 +581,7 @@ E('button', { type: 'button', className: 'tb-btn', onClick: resetAll }, 'Reset F
 )
 ),
 E('div', { className: 'shell-aside' },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', null, '\u26a1 60-Second Executive Digest'),
 E('span', { style: { fontSize: '0.64rem', fontFamily: 'var(--font-mono)', color: 'var(--blue)', fontWeight: 800 } }, speakingIdx >= 0 ? ('PLAYING ' + (speakingIdx + 1) + '/' + digestStories.length) : 'TOP 5')
@@ -611,7 +611,7 @@ fontSize: '0.68rem',
 fontWeight: 800,
 fontFamily: 'var(--font-mono)',
 background: speakingIdx >= 0 ? 'var(--red)' : 'var(--blue)',
-color: speakingIdx >= 0 ? '#ffffff' : '#111827',
+color: speakingIdx >= 0 ? '#ffffff' : 'var(--accent-fg)',
 border: '1px solid ' + (speakingIdx >= 0 ? 'var(--red)' : 'var(--blue)'),
 }
 }, speakingIdx >= 0 ? '\u25a0 Stop' : '\u25b6 Listen (60s)')
@@ -663,8 +663,8 @@ display: 'block',
 padding: '9px 6px',
 margin: '0 -6px',
 borderRadius: 6,
-background: isSpeakingThis ? 'rgba(245,158,11,0.12)' : 'transparent',
-borderLeft: isSpeakingThis ? '3px solid #f59e0b' : '3px solid transparent',
+background: isSpeakingThis ? 'var(--raised)' : 'transparent',
+borderLeft: isSpeakingThis ? '3px solid var(--blue)' : '3px solid transparent',
 borderBottom: i < digestStories.length - 1 ? '1px solid var(--border)' : 'none',
 }
 },
@@ -687,7 +687,7 @@ savedItems.length > 0
 ? E('button', {
 type: 'button',
 onClick: () => setSavedOnly(prev => !prev),
-style: { fontSize: '0.66rem', fontWeight: 800, color: savedOnly ? '#111827' : 'var(--blue)', background: savedOnly ? 'var(--blue)' : 'transparent', border: '1px solid #f59e0b', borderRadius: 4, padding: '1px 6px' }
+style: { fontSize: '0.66rem', fontWeight: 800, color: savedOnly ? 'var(--accent-fg)' : 'var(--blue)', background: savedOnly ? 'var(--blue)' : 'transparent', border: '1px solid #f59e0b', borderRadius: 4, padding: '1px 6px' }
 }, savedOnly ? 'Showing Saved' : 'View Saved')
 : null
 ),
@@ -738,7 +738,7 @@ export async function getStaticProps() {
           ok: true,
           cached: true,
           count: articles.length,
-          articles: articles.slice(0, 140),
+          articles: articles.slice(0, 75),
         },
       },
       revalidate: 180,

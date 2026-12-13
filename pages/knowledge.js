@@ -5,7 +5,7 @@ import Layout from '../components/layout/Layout';
 const MID_DOT = ' \u00b7 ';
 const YELLOW_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -351,7 +351,7 @@ topic.badge + ' MODULE',
 E('span', { className: 'slbl-count' }, topic.level)
 ),
 E('div', { key: active, className: 'animate-fade-up' },
-E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderTop: '3px solid #f59e0b', borderRadius: 8, padding: '18px 20px', marginBottom: 16 } },
+E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderTop: '3px solid var(--blue)', borderRadius: 8, padding: '18px 20px', marginBottom: 16 } },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 8 } },
 E('h2', { style: { fontSize: 'var(--fs-xl)', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' } }, topic.title),
 E('button', {
@@ -404,7 +404,7 @@ borderRadius: 8,
 }),
 E('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 10 } },
 filteredGlossary.map((g, i) =>
-E('div', { key: i, style: { background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '3px solid #f59e0b', borderRadius: 8, padding: '11px 14px' } },
+E('div', { key: i, style: { background: 'var(--surface)', border: '1px solid var(--border)', borderLeft: '3px solid var(--blue)', borderRadius: 8, padding: '11px 14px' } },
 E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 800, color: 'var(--blue)', fontFamily: 'var(--font-mono)', marginBottom: 4 } }, g.term),
 E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 1.6 } }, g.def)
 )
@@ -415,7 +415,7 @@ E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 
 E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 16px', marginBottom: 18 } },
 topic.points.map((point, i) =>
 E('div', { key: i, style: { display: 'flex', gap: 12, padding: '11px 0', borderBottom: i < topic.points.length - 1 ? '1px solid var(--border)' : 'none' } },
-E('div', { style: { flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'rgba(245,158,11,0.16)', border: '1px solid #f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 } },
+E('div', { style: { flexShrink: 0, width: 22, height: 22, borderRadius: '50%', background: 'var(--raised)', border: '1px solid var(--blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 } },
 E('span', { style: { fontSize: '0.70rem', color: 'var(--blue)', fontWeight: 800, fontFamily: 'var(--font-mono)' } }, i + 1)
 ),
 E('p', { style: { fontSize: 'var(--fs-sm)', color: 'var(--body)', lineHeight: 1.7, margin: 0 } }, point)
@@ -423,7 +423,7 @@ E('p', { style: { fontSize: 'var(--fs-sm)', color: 'var(--body)', lineHeight: 1.
 )
 ),
 topic.quiz
-? E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '4px solid #f59e0b', borderRadius: 8, padding: '16px 18px' } },
+? E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '4px solid var(--blue)', borderRadius: 8, padding: '16px 18px' } },
 E('div', { style: { fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--blue)', marginBottom: 6 } }, '\u2705 Quick Knowledge Check'),
 E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', marginBottom: 12 } }, topic.quiz.q),
 E('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -472,7 +472,7 @@ hasAnswered
 )
 ),
 E('div', { className: 'shell-aside' },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head' }, '\ud83d\udcda Official Investor & Regulatory Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 [

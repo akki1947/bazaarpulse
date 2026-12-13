@@ -14,7 +14,7 @@ const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 
 const AMBER_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -286,7 +286,7 @@ isLoading
 : E('div', { style: { padding: 28, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8 } }, 'No reports matching this sub-topic in the current feed window.')
 ),
 E('div', { className: 'shell-aside', style: { minWidth: 0 } },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { display: 'flex', alignItems: 'center', gap: 6 } }, E('svg', { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--blue)', strokeWidth: 2.2 }, E('path', { d: 'M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3' })), 'India Parliament Strength'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 PARLIAMENT_COMPOSITION.map((h, i) =>

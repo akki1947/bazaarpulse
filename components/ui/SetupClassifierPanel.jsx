@@ -5,7 +5,7 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const SETUP_GROUPS = [
-  { id: 'breakout',   label: 'Breakout',        fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' },
+  { id: 'breakout',   label: 'Breakout',        fg: 'var(--blue)', bg: 'var(--raised)', bd: 'var(--border2)' },
   { id: 'pullback',   label: 'Pullback',        fg: '#075985', bg: '#e0f2fe', bd: '#7dd3fc' },
   { id: 'swing',      label: 'Swing (3-10D)',   fg: '#6b21a8', bg: '#f3e8ff', bd: '#d8b4fe' },
   { id: 'positional', label: 'Positional',      fg: '#166534', bg: '#dcfce7', bd: '#86efac' },
@@ -92,13 +92,13 @@ export default function SetupClassifierPanel({ onSelectTicker }) {
     ? { fg: '#166534', bg: '#dcfce7', bd: '#86efac' }
     : reg.tone === 'bear'
       ? { fg: '#991b1b', bg: '#fee2e2', bd: '#fca5a5' }
-      : { fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' };
+      : { fg: 'var(--blue)', bg: 'var(--raised)', bd: 'var(--border2)' };
 
   return E('div', {
     style: {
       background: 'var(--surface)',
       border: '1px solid var(--border2)',
-      borderTop: '3px solid #f59e0b',
+      borderTop: '3px solid var(--blue)',
       borderRadius: 10,
       padding: '12px 14px',
       marginBottom: 16,
@@ -108,7 +108,7 @@ export default function SetupClassifierPanel({ onSelectTicker }) {
       E('div', null,
         E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
           E('span', { style: { fontFamily: 'var(--font-display)', fontSize: '0.94rem', fontWeight: 800, color: 'var(--bright)' } }, 'Combinational Setup Sorter (Fundamental + Technical)'),
-          E('span', { style: { fontSize: '0.58rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'rgba(245,158,11,0.15)', color: 'var(--blue)', border: '1px solid rgba(245,158,11,0.4)', padding: '1px 6px', borderRadius: 4 } }, 'NIFTY 200')
+          E('span', { style: { fontSize: '0.58rem', fontWeight: 800, fontFamily: 'var(--font-mono)', background: 'var(--raised)', color: 'var(--blue)', border: '1px solid var(--border2)', padding: '1px 6px', borderRadius: 4 } }, 'NIFTY 200')
         ),
         E('div', { style: { fontSize: '0.68rem', color: 'var(--muted)', marginTop: 2 } }, 'Objective OHLCV + Catalyst classifier (' + (data?.scannedCount || 72) + ' leaders scanned \u00b7 Not SEBI registered \u00b7 Informational only)')
       ),
@@ -129,7 +129,7 @@ export default function SetupClassifierPanel({ onSelectTicker }) {
           className: 'tb-btn',
           style: {
             background: expanded ? 'var(--raised)' : 'var(--blue)',
-            color: expanded ? 'var(--bright)' : '#111827',
+            color: expanded ? 'var(--bright)' : 'var(--accent-fg)',
             borderColor: 'var(--blue)',
             fontWeight: 800,
             fontSize: '0.70rem',
@@ -256,7 +256,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 } },
 E('span', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + row.symbol),
 row.isFnO
-? E('span', { style: { fontSize: '0.56rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--blue)', background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.4)', padding: '1px 5px', borderRadius: 4 } }, 'F&O')
+? E('span', { style: { fontSize: '0.56rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--blue)', background: 'var(--raised)', border: '1px solid var(--border2)', padding: '1px 5px', borderRadius: 4 } }, 'F&O')
 : null,
 E('span', {
 style: {
@@ -323,7 +323,7 @@ E('div', { style: { fontSize: '0.55rem', fontWeight: 700, color: 'var(--muted)' 
 E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.73rem', fontWeight: 800, color: row.rs20d >= 0 ? '#16a34a' : '#dc2626' } }, (row.rs20d >= 0 ? '+' : '') + row.rs20d + '% \u00b7 \u20b9' + (row.turnoverCr || 0) + 'Cr')
 ),
 E('div', { style: { textAlign: 'right' } },
-E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: '#d97706' } }, 'Catalysts \u2192')
+E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: 'var(--blue)' } }, 'Catalysts \u2192')
 )
 )
 );

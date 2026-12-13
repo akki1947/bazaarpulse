@@ -9,7 +9,7 @@ const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -221,7 +221,7 @@ isLoading
 : E('div', { style: { padding: 32, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No matching regulatory or legislative updates in the current feed window.')
 ),
 E('div', { className: 'shell-aside', style: { minWidth: 0 } },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { display: 'flex', alignItems: 'center', gap: 6 } }, scaleIcon, 'Official Statutory & Budget Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 PORTALS.map((b, i) =>

@@ -9,7 +9,7 @@ const MID_DOT = ' \u00b7 ';
 
 const YELLOW_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -273,7 +273,7 @@ style: broker === key ? YELLOW_BTN : undefined,
 }, label)
 )
 ),
-E('div', { style: { padding: '10px 12px', background: 'var(--raised)', border: '1px solid var(--border)', borderLeft: '3px solid #f59e0b', borderRadius: 6, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
+E('div', { style: { padding: '10px 12px', background: 'var(--raised)', border: '1px solid var(--border)', borderLeft: '3px solid var(--blue)', borderRadius: 6, marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
 E('div', null,
 E('div', { style: { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--bright)' } }, br.label + ' Published Slab'),
 E('div', { style: { fontSize: 'var(--fs-label)', color: 'var(--muted)', marginTop: 2 } }, br.slab)
@@ -399,7 +399,7 @@ E(ResultRow, { label: 'Final Value',        val: fmt(final),            col: 'va
 E(ResultRow, { label: 'Absolute Return',    val: absReturn + '%',       col: 'var(--green)' }),
 E(ResultRow, { label: 'CAGR',               val: cagr.toFixed(2) + '%', col: 'var(--blue)', bold: true, large: true })
 ),
-E('div', { style: { padding: '10px 12px', background: 'var(--raised)', borderLeft: '3px solid #f59e0b', borderRadius: 6, marginTop: 12, fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 1.7 } },
+E('div', { style: { padding: '10px 12px', background: 'var(--raised)', borderLeft: '3px solid var(--blue)', borderRadius: 6, marginTop: 12, fontSize: 'var(--fs-xs)', color: 'var(--body)', lineHeight: 1.7 } },
 '\ud83d\udca1 Rule of 72: Divide 72 by CAGR to find years to double. At ' + cagr.toFixed(1) + '%, money doubles in ~' + (cagr > 0 ? (72 / cagr).toFixed(1) : '--') + ' years.'
 )
 );
@@ -460,12 +460,12 @@ E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 tool.label + ' (' + tool.badge + ')',
 E('span', { className: 'slbl-count' }, 'INR \u20b9')
 ),
-E('div', { key: active, className: 'animate-fade-up', style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderTop: '3px solid #f59e0b', borderRadius: 8, padding: 20 } },
+E('div', { key: active, className: 'animate-fade-up', style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderTop: '3px solid var(--blue)', borderRadius: 8, padding: 20 } },
 tool.component
 )
 ),
 E('div', { className: 'shell-aside' },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head' }, '\u26a1 Personal Finance Rules of Thumb'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 RULES.map(r =>

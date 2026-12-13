@@ -14,7 +14,7 @@ const EN_DASH = '\u2013';
 
 const YELLOW_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -392,7 +392,7 @@ brentQuote ? ('Brent USD ' + brentQuote.price + ' (' + (brentQuote.changePct >= 
 ),
 E('div', { style: { fontSize: '0.70rem', color: 'var(--muted)' } }, '60%+ India crude & 50% LNG transit Hormuz')
 ),
-E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid #f59e0b', borderRadius: 8, padding: '10px 13px' } },
+E('div', { style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--blue)', borderRadius: 8, padding: '10px 13px' } },
 E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'SAFE-HAVEN & INR HEDGE'),
 E('div', { style: { fontSize: '0.84rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--blue)', marginBottom: 2 } },
 (goldQuote ? ('Gold $' + goldQuote.price) : 'MCX Gold Watch') + MID_DOT + (qMap['USD/INR'] ? (RUPEE + qMap['USD/INR'].price) : 'INR Watch')
@@ -458,7 +458,7 @@ humLoading
         })
       ),
       humBox
-        ? E('div', { style: { background: 'var(--raised)', border: '1px solid #f59e0b', borderRadius: 8, padding: '12px 14px', marginBottom: 14 } },
+        ? E('div', { style: { background: 'var(--raised)', border: '1px solid var(--blue)', borderRadius: 8, padding: '12px 14px', marginBottom: 14 } },
             E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 } },
               E('span', { style: { fontSize: '0.68rem', fontWeight: 800, color: 'var(--blue)', letterSpacing: '0.07em', textTransform: 'uppercase' } },
                 humBox === 'refugees'
@@ -560,7 +560,7 @@ activeWarNews.length > 0
 : [1, 2, 3].map(i => E('div', { key: i, className: 'skel', style: { height: 78, marginBottom: 10 } }))
 ),
 E('div', { className: 'shell-aside' },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head' }, '\ud83d\udee2\ufe0f Geopolitical Market Watch'),
 E('div', { className: 'w-body', style: { padding: 0 } },
 [
@@ -584,7 +584,7 @@ FOCUS_CARDS.map(fc => E('div', {
 key: fc.id,
 className: 'aside-row ' + (focus === fc.id ? 'active' : ''),
 onClick: () => setFocus(fc.id),
-style: { padding: '9px 12px', margin: 0, cursor: 'pointer', borderLeft: focus === fc.id ? '3px solid #f59e0b' : '3px solid transparent' }
+style: { padding: '9px 12px', margin: 0, cursor: 'pointer', borderLeft: focus === fc.id ? '3px solid var(--blue)' : '3px solid transparent' }
 },
 E('span', null, fc.label),
 E('span', { style: { color: 'var(--blue)', fontWeight: 800, fontFamily: 'var(--font-mono)' } }, focusCounts[fc.id] || 0)

@@ -11,7 +11,7 @@ const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -449,9 +449,9 @@ style: {
 fontSize: '0.67rem',
 fontWeight: 800,
 fontFamily: 'var(--font-mono)',
-color: isSel ? '#111827' : 'var(--blue)',
+color: isSel ? 'var(--accent-fg)' : 'var(--blue)',
 background: isSel ? 'var(--blue)' : 'transparent',
-border: '1px solid rgba(245,158,11,0.4)',
+border: '1px solid var(--border2)',
 borderRadius: 5,
 padding: '3px 8px',
 },

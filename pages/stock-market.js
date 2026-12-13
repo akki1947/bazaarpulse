@@ -23,9 +23,9 @@ const fetcher = url => fetch(url).then(r => r.json());
 const MID_DOT = ' \u00b7 ';
 
 const YELLOW_BTN = {
-  background: '#f59e0b',
-  color: '#111827',
-  borderColor: '#f59e0b',
+  background: 'var(--blue)',
+  color: 'var(--accent-fg)',
+  borderColor: 'var(--blue)',
   fontWeight: 800,
 };
 
@@ -33,11 +33,11 @@ const PRIMARY_TABS = [
   { id: 'ipo',         label: 'IPO',          badge: 'PRIMARY MARKET',    accent: 'var(--blue)' },
   { id: 'catalysts',   label: 'Catalysts',    badge: 'EARNINGS & DEALS',  accent: 'var(--cyan)' },
   { id: 'calls',       label: 'Stock Calls',  badge: 'IDEAS & TARGETS',   accent: 'var(--green)' },
-  { id: 'screener',    label: 'Stock Screener', badge: 'FUNDAMENTAL + TECH', accent: '#f59e0b' },
-  { id: 'corpactions', label: 'Corp Actions', badge: 'DIVIDENDS & SPLITS',accent: '#f59e0b' },
+  { id: 'screener',    label: 'Stock Screener', badge: 'FUNDAMENTAL + TECH', accent: 'var(--blue)' },
+  { id: 'corpactions', label: 'Corp Actions', badge: 'DIVIDENDS & SPLITS',accent: 'var(--blue)' },
   { id: 'calendar',    label: 'Calendar',     badge: 'HOLIDAYS & EVENTS', accent: 'var(--red)' },
   { id: 'regime',      label: 'Market Regime',badge: 'BREADTH & ROTATION',accent: 'var(--cyan)' },
-  { id: 'watchlist',   label: 'My Watchlist', badge: 'NSE & BSE TRACKER', accent: '#f59e0b' },
+  { id: 'watchlist',   label: 'My Watchlist', badge: 'NSE & BSE TRACKER', accent: 'var(--blue)' },
 ];
 
 const IPO_SUB_TABS = [
@@ -483,7 +483,7 @@ return;
 selectMasterItem(chosen);
 };
 const branchMeta = branch === 'superstar'
-? { id: 'superstar', label: 'Superstar Buy/Sell', badge: 'SUPERSTAR INVESTORS', accent: '#f59e0b' }
+? { id: 'superstar', label: 'Superstar Buy/Sell', badge: 'SUPERSTAR INVESTORS', accent: 'var(--blue)' }
 : (PRIMARY_TABS.find(b => b.id === branch) || PRIMARY_TABS.at(0));
 const E = React.createElement;
 const maxBuzzCount = trendingIndianTickers.at(0)?.count || 1;
@@ -543,7 +543,7 @@ activeFeed = allCombined.filter(a => matchesWatchedTicker(a, buzzTicker));
 const calTypeMeta = type => {
 if (type === 'holiday') return { label: 'NSE/BSE HOLIDAY', col: 'var(--red)' };
 if (type === 'macro-india') return { label: 'INDIA MACRO / RBI', col: 'var(--cyan)' };
-if (type === 'macro-global') return { label: 'GLOBAL / US FED', col: '#f59e0b' };
+if (type === 'macro-global') return { label: 'GLOBAL / US FED', col: 'var(--blue)' };
 return { label: 'EARNINGS & F&O', col: 'var(--green)' };
 };
 return E(Layout, { title: 'Stock Market' + MID_DOT + branchMeta.label, desc: 'Unified NSE/BSE IPOs, Superstar Investor Buy/Sell Filings, Corporate Catalysts, Stock Calls, Corporate Actions, Calendar, and Watchlist' },
@@ -556,16 +556,16 @@ onClick: () => setActiveDrawer(prev => prev === 'fii' ? null : 'fii'),
 style: {
 textAlign: 'left',
 background: activeDrawer === 'fii' ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (activeDrawer === 'fii' ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid #f59e0b',
+border: '1px solid ' + (activeDrawer === 'fii' ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid var(--blue)',
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 }
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 } },
-E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: activeDrawer === 'fii' ? '#f59e0b' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'FII / FPI vs DII FLOW'),
-E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: '#f59e0b', flexShrink: 0 } }, activeDrawer === 'fii' ? 'HIDE \u25b2' : 'VIEW \u25bc')
+E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: activeDrawer === 'fii' ? 'var(--blue)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'FII / FPI vs DII FLOW'),
+E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: 'var(--blue)', flexShrink: 0 } }, activeDrawer === 'fii' ? 'HIDE \u25b2' : 'VIEW \u25bc')
 ),
 flowSummary && (flowSummary.fiiNet !== null || flowSummary.diiNet !== null)
 ? E('div', { style: { fontSize: '0.92rem', fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } },
@@ -592,20 +592,20 @@ router.replace({ pathname: router.pathname, query: { tab: 'superstar' } }, undef
 style: {
 textAlign: 'left',
 background: (branch === 'superstar' && !buzzTicker) ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + ((branch === 'superstar' && !buzzTicker) ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid #f59e0b',
+border: '1px solid ' + ((branch === 'superstar' && !buzzTicker) ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid var(--blue)',
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 }
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 } },
-E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: (branch === 'superstar' && !buzzTicker) ? '#f59e0b' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'SUPERSTAR INVESTORS'),
-E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: '#f59e0b', flexShrink: 0 } }, 'TRACK \u2192')
+E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: (branch === 'superstar' && !buzzTicker) ? 'var(--blue)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'SUPERSTAR INVESTORS'),
+E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: 'var(--blue)', flexShrink: 0 } }, 'TRACK \u2192')
 ),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'Superstar Buy/Sell'),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: '#f59e0b', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, corpBuckets.superstar?.length || 0)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: 'var(--blue)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, corpBuckets.superstar?.length || 0)
 )
 ),
 E('button', {
@@ -614,28 +614,28 @@ onClick: () => setActiveDrawer(prev => prev === 'deals' ? null : 'deals'),
 style: {
 textAlign: 'left',
 background: activeDrawer === 'deals' ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (activeDrawer === 'deals' ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (activeDrawer === 'deals' ? '#f59e0b' : 'var(--green)'),
+border: '1px solid ' + (activeDrawer === 'deals' ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (activeDrawer === 'deals' ? 'var(--blue)' : 'var(--green)'),
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 }
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 } },
-E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: activeDrawer === 'deals' ? '#f59e0b' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'BULK & BLOCK DEALS'),
-E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: '#f59e0b', flexShrink: 0 } }, activeDrawer === 'deals' ? 'HIDE \u25b2' : 'VIEW \u25bc')
+E('span', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: activeDrawer === 'deals' ? 'var(--blue)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'BULK & BLOCK DEALS'),
+E('span', { style: { fontSize: '0.62rem', fontWeight: 800, color: 'var(--blue)', flexShrink: 0 } }, activeDrawer === 'deals' ? 'HIDE \u25b2' : 'VIEW \u25bc')
 ),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, 'Promoter & MF Deals'),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: activeDrawer === 'deals' ? '#f59e0b' : 'var(--green)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, blockDealsList.length)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: activeDrawer === 'deals' ? 'var(--blue)' : 'var(--green)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, blockDealsList.length)
 )
 )
 ),
 activeDrawer === 'fii'
-? E('div', { style: { background: 'var(--raised)', border: '1px solid #f59e0b', borderRadius: 8, padding: '14px 16px', marginBottom: 14 } },
+? E('div', { style: { background: 'var(--raised)', border: '1px solid var(--blue)', borderRadius: 8, padding: '14px 16px', marginBottom: 14 } },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 } },
-E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'FII / FPI vs DII Institutional Cash & Derivatives Activity'),
-E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
+E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: 'var(--blue)', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'FII / FPI vs DII Institutional Cash & Derivatives Activity'),
+E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: 'var(--blue)', fontWeight: 800 } }, '\u00d7 Close')
 ),
 (flowsData?.fiiDeals || new Array()).length > 0
 ? (flowsData?.fiiDeals || new Array()).slice(0, 6).map((r, i, arr) =>
@@ -653,14 +653,14 @@ typeof r.diiNet === 'number' ? E('div', { style: { color: r.diiNet >= 0 ? 'var(-
 )
 )
 : null,
-E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: (flowsData?.fiiDeals || new Array()).length > 0 ? 10 : 0, paddingTop: (flowsData?.fiiDeals || new Array()).length > 0 ? 8 : 0, borderTop: (flowsData?.fiiDeals || new Array()).length > 0 ? '1px solid var(--border)' : 'none' } }, E('span', null, 'Official provisional cash & FPI reports: ', E('a', { href: 'https://www.nseindia.com/reports/fii-dii', target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' \u00b7 ', E('a', { href: 'https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx', target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { color: '#f59e0b', fontWeight: 800 } }, 'NSDL FPI \u2197')))
+E('div', { style: { fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: (flowsData?.fiiDeals || new Array()).length > 0 ? 10 : 0, paddingTop: (flowsData?.fiiDeals || new Array()).length > 0 ? 8 : 0, borderTop: (flowsData?.fiiDeals || new Array()).length > 0 ? '1px solid var(--border)' : 'none' } }, E('span', null, 'Official provisional cash & FPI reports: ', E('a', { href: 'https://www.nseindia.com/reports/fii-dii', target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { color: 'var(--blue)', fontWeight: 800 } }, 'NSE FII/DII \u2197'), ' \u00b7 ', E('a', { href: 'https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx', target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', style: { color: 'var(--blue)', fontWeight: 800 } }, 'NSDL FPI \u2197')))
 )
 : null,
 activeDrawer === 'deals'
-? E('div', { style: { background: 'var(--raised)', border: '1px solid #f59e0b', borderRadius: 8, padding: '14px 16px', marginBottom: 14 } },
+? E('div', { style: { background: 'var(--raised)', border: '1px solid var(--blue)', borderRadius: 8, padding: '14px 16px', marginBottom: 14 } },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 } },
-E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: '#f59e0b', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'NSE / BSE Bulk Deals, Block Deals & Promoter Stake Transactions'),
-E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: '#f59e0b', fontWeight: 800 } }, '\u00d7 Close')
+E('span', { style: { fontSize: '0.70rem', fontWeight: 800, color: 'var(--blue)', letterSpacing: '0.07em', textTransform: 'uppercase' } }, 'NSE / BSE Bulk Deals, Block Deals & Promoter Stake Transactions'),
+E('button', { type: 'button', onClick: () => setActiveDrawer(null), style: { fontSize: '0.70rem', color: 'var(--blue)', fontWeight: 800 } }, '\u00d7 Close')
 ),
 blockDealsList.length > 0
 ? blockDealsList.slice(0, 8).map((d, i, arr) =>
@@ -671,7 +671,7 @@ E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap
 key: tk,
 type: 'button',
 onClick: () => { setBuzzTicker(tk); setActiveDrawer(null); },
-style: { fontSize: '0.62rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: '#111827', background: '#f59e0b', borderRadius: 3, padding: '1px 5px' }
+style: { fontSize: '0.62rem', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--accent-fg)', background: 'var(--blue)', borderRadius: 3, padding: '1px 5px' }
 }, '$' + tk)),
 E('span', { style: { fontSize: '0.65rem', color: 'var(--muted)' } }, d.source + MID_DOT + new Date(d.pub).toLocaleDateString('en-IN'))
 )
@@ -691,23 +691,23 @@ onClick: () => selectBranch(b.id),
 style: {
 textAlign: 'left',
 background: active ? 'var(--raised)' : 'var(--surface)',
-border: '1px solid ' + (active ? '#f59e0b' : 'var(--border)'),
-borderTop: '3px solid ' + (active ? '#f59e0b' : b.accent),
+border: '1px solid ' + (active ? 'var(--blue)' : 'var(--border)'),
+borderTop: '3px solid ' + (active ? 'var(--blue)' : b.accent),
 borderRadius: 8,
 padding: '11px 13px',
 transition: 'all 0.15s',
 }
 },
-E('div', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: active ? '#f59e0b' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, b.badge),
+E('div', { style: { fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.06em', color: active ? 'var(--blue)' : 'var(--muted)', marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, b.badge),
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 } },
 E('span', { style: { fontSize: '0.92rem', fontWeight: 800, color: 'var(--bright)', fontFamily: 'var(--font-display)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, titleLabel),
-E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: active ? '#f59e0b' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, count)
+E('span', { style: { fontSize: 'var(--fs-xs)', fontWeight: 800, color: active ? 'var(--blue)' : 'var(--muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 } }, count)
 )
 );
 })
 ),
 E('div', { className: 'slbl', style: { flexWrap: 'wrap', gap: 8 } },
-E('span', { className: 'slbl-dot', style: { background: '#f59e0b' } }),
+E('span', { className: 'slbl-dot', style: { background: 'var(--blue)' } }),
 buzzTicker
 ? ('Buzzing Stock Focus: $' + buzzTicker + ' (Sorted Newest First)')
 : branch === 'calendar'
@@ -760,8 +760,8 @@ style: {
 display: 'flex',
 alignItems: 'stretch',
 gap: 12,
-background: isWatchedHit ? 'rgba(245,158,11,0.08)' : 'var(--surface)',
-border: '1px solid ' + (isWatchedHit ? '#f59e0b' : 'var(--border)'),
+background: isWatchedHit ? 'var(--raised)' : 'var(--surface)',
+border: '1px solid ' + (isWatchedHit ? 'var(--blue)' : 'var(--border)'),
 borderLeft: '4px solid ' + meta.col,
 borderRadius: 8,
 padding: '10px 14px',
@@ -789,7 +789,7 @@ E('span', { style: { fontSize: '0.62rem', color: 'var(--muted)', textTransform: 
 E('div', { style: { flex: 1, minWidth: 0 } },
 E('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 4 } },
 E('span', { style: { fontSize: '0.63rem', fontWeight: 800, color: meta.col, letterSpacing: '0.05em' } }, meta.label),
-E('span', { style: { fontSize: '0.63rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: ev.daysDiff >= 0 ? '#f59e0b' : 'var(--muted)', background: 'var(--bg)', border: '1px solid var(--border2)', padding: '1px 6px', borderRadius: 4 } }, badgeText),
+E('span', { style: { fontSize: '0.63rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: ev.daysDiff >= 0 ? 'var(--blue)' : 'var(--muted)', background: 'var(--bg)', border: '1px solid var(--border2)', padding: '1px 6px', borderRadius: 4 } }, badgeText),
 E('span', { style: { marginLeft: 'auto', fontSize: '0.68rem', color: 'var(--muted)', fontFamily: 'var(--font-mono)' } }, ev.exchange)
 ),
 E('div', { style: { fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--bright)', lineHeight: 1.35, marginBottom: 3 } }, ev.title),
@@ -805,7 +805,7 @@ branch === 'watchlist' && !buzzTicker ? E('div', {
 style: {
 background: 'var(--surface)',
 border: '1px solid var(--border2)',
-borderLeft: '3px solid #f59e0b',
+borderLeft: '3px solid var(--blue)',
 borderRadius: 8,
 padding: '10px 12px',
 marginBottom: 16,
@@ -826,8 +826,8 @@ key: tk,
 style: {
 display: 'inline-flex',
 alignItems: 'center',
-background: active ? '#f59e0b' : 'var(--raised)',
-border: '1px solid ' + (active ? '#f59e0b' : 'var(--border2)'),
+background: active ? 'var(--blue)' : 'var(--raised)',
+border: '1px solid ' + (active ? 'var(--blue)' : 'var(--border2)'),
 borderRadius: 5,
 overflow: 'hidden',
 }
@@ -922,7 +922,7 @@ style: isAct ? YELLOW_BTN : undefined,
 })
 ),
 superstarCat !== 'ALL'
-? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 5, padding: '9px 11px', background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid #f59e0b', borderRadius: 8 } },
+? E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 5, padding: '9px 11px', background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--blue)', borderRadius: 8 } },
 E('button', {
 type: 'button',
 onClick: () => { setBuzzTicker(null); setSuperstarName('ALL'); },
@@ -974,7 +974,7 @@ branch === 'watchlist'
 )
 ),
 E('div', { className: 'shell-aside' },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 } },
 E('span', null, '\u2605 NSE & BSE Watchlist')
 ),
@@ -1037,7 +1037,7 @@ E('div', { style: { minWidth: 0 } },
 E('div', { style: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--bright)' } }, '$' + item.symbol + (already ? ' \u2605' : '')),
 E('div', { style: { fontSize: '0.70rem', color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, item.name)
 ),
-E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: '#f59e0b', background: 'var(--raised)', border: '1px solid var(--border2)', padding: '2px 6px', borderRadius: 4, flexShrink: 0 } }, item.exchange)
+E('span', { style: { fontSize: '0.64rem', fontWeight: 800, color: 'var(--blue)', background: 'var(--raised)', border: '1px solid var(--border2)', padding: '2px 6px', borderRadius: 4, flexShrink: 0 } }, item.exchange)
 );
 })
 : E('div', { style: { padding: '8px 10px', fontSize: '0.72rem', color: 'var(--muted)' } }, 'No verified NSE/BSE listed stock matched "' + trimmedQuery + '".')
@@ -1062,7 +1062,7 @@ borderBottom: idx < sectorPulseList.length - 1 ? '1px solid var(--border)' : 'no
 },
 },
 E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },
-E('span', { style: { fontSize: '0.74rem', fontWeight: sec.name === 'NIFTY 50' ? 800 : 700, color: sec.name === 'NIFTY 50' ? '#f59e0b' : 'var(--bright)' } }, sec.name === 'NIFTY 50' ? 'NIFTY 50 (Benchmark)' : sec.name),
+E('span', { style: { fontSize: '0.74rem', fontWeight: sec.name === 'NIFTY 50' ? 800 : 700, color: sec.name === 'NIFTY 50' ? 'var(--blue)' : 'var(--bright)' } }, sec.name === 'NIFTY 50' ? 'NIFTY 50 (Benchmark)' : sec.name),
 E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-mono)' } },
 E('span', { style: { fontSize: '0.68rem', color: 'var(--muted)' } }, Number(sec.price || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })),
 E('span', { style: { fontSize: '0.71rem', fontWeight: 800, color: isUp ? '#16a34a' : '#dc2626', minWidth: 58, textAlign: 'right' } }, (isUp ? '\u25b2 +' : '\u25bc ') + sec.pct.toFixed(2) + '%')
@@ -1079,7 +1079,7 @@ E('div', { style: { width: barW + '%', height: '100%', background: isUp ? '#16a3
 E('div', { className: 'widget' },
 E('div', { className: 'w-head' }, '\ud83c\udfdb\ufe0f Official Exchange & Registrar Portals'),
 E('div', { className: 'w-body', style: { padding: 0 } },
-MARKET_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, p.name), E('span', { style: { color: '#f59e0b', fontWeight: 800 } }, '\u2197')))
+MARKET_PORTALS.map((p, i) => E('a', { key: i, href: p.href, target: '_blank', rel: 'noreferrer noopener', referrerPolicy: 'no-referrer', className: 'aside-row', style: { padding: '8px 12px', margin: 0, display: 'flex' } }, E('span', null, p.name), E('span', { style: { color: 'var(--blue)', fontWeight: 800 } }, '\u2197')))
 )
 )
 )

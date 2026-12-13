@@ -137,7 +137,7 @@ function LayoutInner({ children, title, desc, cacheRef }) {
       E('link', { rel: 'shortcut icon', href: '/favicon.ico?v=2' }),
       E('link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png?v=2' }),
       E('link', { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }),
-      E('meta', { name: 'theme-color', content: '#f59e0b' }),
+      E('meta', { name: 'theme-color', content: 'var(--blue)' }),
       E('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }),
       E('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' })
     ),
@@ -145,8 +145,8 @@ function LayoutInner({ children, title, desc, cacheRef }) {
       isOffline
         ? E('div', {
             style: {
-              background: '#f59e0b',
-              color: '#111827',
+              background: 'var(--blue)',
+              color: 'var(--accent-fg)',
               fontSize: '0.72rem',
               fontWeight: 800,
               textAlign: 'center',
@@ -156,10 +156,12 @@ function LayoutInner({ children, title, desc, cacheRef }) {
           }, 'OFFLINE MODE \u2014 Showing last-fetched headlines & saved Reading List')
         : null,
       E(Topbar, { isDark, onThemeToggle: toggleTheme, lang, onLangToggle: toggleLang, articles }),
-      E(TickerStrip),
-      E(NavBar, { lang })
+      E(TickerStrip)
     ),
-    E('main', { className: 'main-shell-wrap' }, children),
+    E('div', { className: 'bp-workspace-frame' },
+      E(NavBar, { lang }),
+      E('main', { className: 'main-shell-wrap' }, children)
+    ),
     E('footer', { className: 'site-footer' },
       E('div', {
         className: 'footer-inner',
@@ -175,16 +177,16 @@ function LayoutInner({ children, title, desc, cacheRef }) {
         },
       },
         E('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
-          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.33'),
+          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.34'),
           typeof visitorCount === 'number'
             ? E('span', {
                 style: {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  background: 'rgba(245,158,11,0.14)',
-                  border: '1px solid rgba(245,158,11,0.45)',
-                  color: '#f59e0b',
+                  background: 'var(--raised)',
+                  border: '1px solid var(--border2)',
+                  color: 'var(--blue)',
                   fontFamily: 'var(--font-mono)',
                   fontSize: '0.72rem',
                   fontWeight: 800,

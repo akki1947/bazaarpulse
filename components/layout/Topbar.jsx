@@ -149,7 +149,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
             fontFamily: 'var(--font-display)',
             fontWeight: 900,
             fontSize: '1.05rem',
-            color: '#111827',
+            color: 'var(--accent-fg)',
             lineHeight: 1,
             letterSpacing: '-0.03em',
           },

@@ -9,7 +9,7 @@ const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -254,7 +254,7 @@ isLoading
 : E('div', { style: { padding: 32, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No direct leader statements matching this filter in the current window.')
 ),
 E('div', { className: 'shell-aside', style: { minWidth: 0 } },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, micIcon, 'Active Voice Velocity'),
 leaderId ? E('button', { type: 'button', onClick: () => setLeaderId(null), style: { fontSize: '0.66rem', color: 'var(--blue)', fontWeight: 800 } }, 'Clear') : null
@@ -277,8 +277,8 @@ justifyContent: 'space-between',
 gap: 8,
 padding: '9px 12px',
 margin: 0,
-borderLeft: isAct ? '3px solid #f59e0b' : '3px solid transparent',
-background: isAct ? 'rgba(245,158,11,0.12)' : 'transparent',
+borderLeft: isAct ? '3px solid var(--blue)' : '3px solid transparent',
+background: isAct ? 'var(--raised)' : 'transparent',
 },
 },
 E('div', { style: { minWidth: 0, textAlign: 'left' } },

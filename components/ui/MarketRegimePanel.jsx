@@ -45,7 +45,7 @@ export default function MarketRegimePanel() {
     ? { fg: '#166534', bg: '#dcfce7', bd: '#86efac' }
     : reg.tone === 'bear'
       ? { fg: '#991b1b', bg: '#fee2e2', bd: '#fca5a5' }
-      : { fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d' };
+      : { fg: 'var(--blue)', bg: 'var(--raised)', bd: 'var(--border2)' };
 
   const quadrants = ['Leading', 'Improving', 'Weakening', 'Lagging'];
 
@@ -110,7 +110,7 @@ export default function MarketRegimePanel() {
       style: {
         background: 'var(--surface)',
         border: '1px solid var(--border2)',
-        borderTop: '3px solid #f59e0b',
+        borderTop: '3px solid var(--blue)',
         borderRadius: 10,
         padding: '14px',
       },
@@ -134,7 +134,7 @@ export default function MarketRegimePanel() {
                   : sec.quadrant === 'Improving'
                     ? { fg: '#075985', bg: '#e0f2fe', bd: '#7dd3fc', hint: '30D- Turning Up (10D+)' }
                     : sec.quadrant === 'Weakening'
-                      ? { fg: '#92400e', bg: '#fef3c7', bd: '#fcd34d', hint: '30D+ Losing Near-Term Pace' }
+                      ? { fg: 'var(--blue)', bg: 'var(--raised)', bd: 'var(--border2)', hint: '30D+ Losing Near-Term Pace' }
                       : { fg: '#991b1b', bg: '#fee2e2', bd: '#fca5a5', hint: '30D- & 10D- Underperformer' };
                 return E('div', { key: sec.name, style: { background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 8, padding: '9px 11px' } },
                   E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } },

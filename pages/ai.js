@@ -9,7 +9,7 @@ const MID_DOT = ' \u00b7 ';
 
 const AMBER_BTN = {
   background: 'var(--blue)',
-  color: '#111827',
+  color: 'var(--accent-fg)',
   borderColor: 'var(--blue)',
   fontWeight: 800,
 };
@@ -211,7 +211,7 @@ setLayerChip('ALL');
 setEntity(prev => prev === aiInsights.topEnt.id ? null : aiInsights.topEnt.id);
 }
 },
-style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid #f59e0b', borderRadius: 8, padding: '10px 13px', cursor: aiInsights.topEnt ? 'pointer' : 'default' },
+style: { background: 'var(--surface)', border: '1px solid var(--border2)', borderLeft: '3px solid var(--blue)', borderRadius: 8, padding: '10px 13px', cursor: aiInsights.topEnt ? 'pointer' : 'default' },
 },
 E('div', { style: { fontSize: '0.64rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: 4 } }, 'MOST ACTIVE AI / CHIP LEADER'),
 aiInsights.topEnt
@@ -274,7 +274,7 @@ isLoading
 : E('div', { style: { padding: 32, textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', fontSize: 'var(--fs-sm)' } }, 'No matching AI stories in this filter window.')
 ),
 E('div', { className: 'shell-aside', style: { minWidth: 0 } },
-E('div', { className: 'widget', style: { borderTop: '3px solid #f59e0b' } },
+E('div', { className: 'widget', style: { borderTop: '3px solid var(--blue)' } },
 E('div', { className: 'w-head', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
 E('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, cpuIcon, 'AI & Chip Velocity'),
 entity ? E('button', { type: 'button', onClick: () => setEntity(null), style: { fontSize: '0.66rem', color: 'var(--blue)', fontWeight: 800 } }, 'Clear') : null
@@ -297,8 +297,8 @@ justifyContent: 'space-between',
 gap: 8,
 padding: '9px 12px',
 margin: 0,
-borderLeft: isAct ? '3px solid #f59e0b' : '3px solid transparent',
-background: isAct ? 'rgba(245,158,11,0.14)' : 'transparent',
+borderLeft: isAct ? '3px solid var(--blue)' : '3px solid transparent',
+background: isAct ? 'var(--raised)' : 'transparent',
 },
 },
 E('div', { style: { minWidth: 0, textAlign: 'left' } },
