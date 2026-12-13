@@ -12,6 +12,7 @@ items: [
 section: 'MARKETS & ECONOMY',
 items: [
 { href: '/stock-market',  icon: '\ud83d\udcc8', en: 'Stock Market',  hi: '\u0936\u0947\u092f\u0930 \u092c\u093e\u091c\u093e\u0930' },
+      { href: '/funds',         icon: '\ud83d\udcca', en: 'ETFs & Funds',  hi: '\u0908\u091f\u0940\u090f\u092b \u0914\u0930 \u092b\u0902\u0921' },
 { href: '/macro',         icon: '\ud83c\udfe6', en: 'Macro & RBI',   hi: '\u092e\u0948\u0915\u094d\u0930\u094b' },
 { href: '/micro',         icon: '\ud83d\ude80', en: 'Startups & VC', hi: '\u0938\u094d\u091f\u093e\u0930\u094d\u091f\u0905\u092a\u094d\u0938' },
 ],

@@ -162,45 +162,30 @@ function LayoutInner({ children, title, desc, cacheRef }) {
       E(NavBar, { lang }),
       E('main', { className: 'main-shell-wrap' }, children)
     ),
-    E('footer', { className: 'site-footer' },
-      E('div', {
-        className: 'footer-inner',
-        style: {
-          maxWidth: 1440,
-          margin: '0 auto',
-          paddingLeft: 44,
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 10,
-        },
-      },
-        E('div', { style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
-          E('span', { style: { color: 'var(--body)', fontWeight: 700 } }, 'BazaarPulse v3.35'),
-          typeof visitorCount === 'number'
-            ? E('span', {
-                style: {
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  background: 'var(--raised)',
-                  border: '1px solid var(--border2)',
-                  color: 'var(--blue)',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  padding: '2px 9px',
-                  borderRadius: 999,
-                },
-              },
-                E('span', { style: { width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' } }),
-                'Visitors: ' + visitorCount.toLocaleString('en-IN')
-              )
-            : null,
-          E(IndiaPopWidget)
+    E('footer', { className: 'site-footer bp-exec-footer' },
+      E('div', { className: 'bp-footer-shell' },
+        E('div', { className: 'bp-footer-rail-pad' },
+          E('span', { className: 'bp-footer-ver' }, 'BazaarPulse v3.36'),
+          E('span', { className: 'bp-footer-sub' }, 'SOVEREIGN TERMINAL')
         ),
-        E('span', null, 'Not SEBI registered \u00b7 Not financial advice \u00b7 Informational only \u00b7 \u00a9 2026')
+        E('div', { className: 'bp-footer-main' },
+          E('div', { className: 'bp-footer-telemetry' },
+            typeof visitorCount === 'number'
+              ? E('span', { className: 'bp-footer-pill' },
+                  E('span', { className: 'bp-footer-dot' }),
+                  'VISITORS ',
+                  E('strong', { style: { color: 'var(--bright)' } }, visitorCount.toLocaleString('en-IN'))
+                )
+              : null,
+            E('div', { className: 'bp-footer-pop-wrap' },
+              E(IndiaPopWidget)
+            )
+          ),
+          E('div', { className: 'bp-footer-legal' },
+            E('span', { className: 'bp-footer-badge' }, 'INFORMATIONAL ONLY'),
+            E('span', null, 'Not SEBI registered \u00b7 Not financial advice \u00b7 \u00a9 2026 BazaarPulse')
+          )
+        )
       )
     )
   );

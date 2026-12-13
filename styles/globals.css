@@ -807,3 +807,206 @@ html:not(.light) .bp-brand-title span.bp-word-pulse {
   color: #93c5fd !important;
   text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
 }
+/* ── High-Grade Executive Workspace Footer ── */
+.bp-exec-footer {
+  padding: 0 !important;
+  background: var(--surface) !important;
+  border-top: 1px solid var(--border) !important;
+}
+.bp-footer-shell {
+  max-width: 1620px;
+  margin: 0 auto;
+  display: flex;
+  align-items: stretch;
+}
+.bp-footer-rail-pad {
+  width: 222px;
+  flex-shrink: 0;
+  padding: 14px 16px 14px 52px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.bp-footer-ver {
+  font-family: var(--font-display);
+  font-size: 0.80rem;
+  font-weight: 800;
+  color: var(--bright);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.bp-footer-sub {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: var(--dim);
+  line-height: 1.2;
+}
+.bp-footer-main {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+@media (min-width: 1360px) {
+  .bp-footer-main {
+    flex-wrap: nowrap;
+  }
+}
+.bp-footer-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bp-footer-pill {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.70rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bp-footer-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulseDot 2s infinite;
+  flex-shrink: 0;
+}
+.bp-pop-card {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 11px;
+  padding: 5px 13px;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.bp-pop-title-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 10px;
+  border-right: 1px solid var(--border);
+}
+.bp-pop-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulseDot 2s infinite;
+  flex-shrink: 0;
+}
+.bp-pop-heading {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--blue);
+  white-space: nowrap;
+}
+.bp-pop-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bp-pop-region {
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bp-pop-num {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--bright);
+  letter-spacing: -0.01em;
+}
+.bp-pop-delta {
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.bp-pop-delta.in {
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--green);
+}
+.bp-pop-delta.wd {
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--cyan);
+}
+.bp-pop-sep {
+  width: 1px;
+  height: 15px;
+  background: var(--border2);
+}
+.bp-footer-legal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.71rem;
+  color: var(--muted);
+  margin-left: auto;
+}
+.bp-footer-badge {
+  font-family: var(--font-mono);
+  font-size: 0.60rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--raised);
+  border: 1px solid var(--border2);
+  color: var(--blue);
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .bp-footer-shell { flex-direction: column; }
+  .bp-footer-rail-pad {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+  }
+  .bp-footer-main { padding: 12px 14px; }
+  .bp-footer-legal { margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .bp-pop-title-col {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding-right: 0;
+    padding-bottom: 4px;
+  }
+  .bp-pop-sep { display: none; }
+}

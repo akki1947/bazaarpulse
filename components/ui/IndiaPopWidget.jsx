@@ -32,102 +32,23 @@ export default function IndiaPopWidget() {
 
   const E = React.createElement;
   return E('div', {
-    className: 'pop-fashion-pill',
-    title: 'Live Estimated Population Counter (India & World)',
-    style: {
-      alignItems: 'center',
-      padding: '1.5px',
-      borderRadius: 999,
-      background: 'linear-gradient(120deg, #f97316 0%, #eab308 32%, #10b981 66%, #6366f1 100%)',
-      flexShrink: 0,
-      fontVariantNumeric: 'tabular-nums',
-    },
+    className: 'bp-pop-card',
+    title: 'Real-Time Estimated Demographic Counter (India & World)',
   },
-    E('div', {
-      style: {
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 10,
-        height: 29,
-        padding: '0 12px',
-        borderRadius: 999,
-        background: 'var(--surface)',
-      },
-    },
-      E('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-        E('span', {
-          style: {
-            fontSize: '0.62rem',
-            fontWeight: 800,
-            letterSpacing: '0.06em',
-            padding: '1px 6px',
-            borderRadius: 999,
-            background: 'linear-gradient(135deg, rgba(249,115,22,0.16), rgba(34,197,94,0.16))',
-            color: '#ea580c',
-            border: '1px solid rgba(249,115,22,0.28)',
-          },
-        }, 'IN'),
-        E('span', {
-          style: {
-            fontFamily: 'var(--font-mono)',
-            fontSize: '0.73rem',
-            fontWeight: 800,
-            color: 'var(--bright)',
-          },
-        }, indiaStr),
-        E('span', {
-          style: {
-            fontFamily: 'var(--font-mono)',
-            fontSize: '0.64rem',
-            fontWeight: 700,
-            padding: '1px 5px',
-            borderRadius: 999,
-            background: 'rgba(22, 163, 74, 0.12)',
-            color: '#16a34a',
-          },
-        }, indiaDelta)
-      ),
-      E('span', {
-        style: {
-          width: 1,
-          height: 15,
-          background: 'linear-gradient(180deg, transparent, var(--border2), transparent)',
-          flexShrink: 0,
-        },
-      }),
-      E('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
-        E('span', {
-          style: {
-            fontSize: '0.62rem',
-            fontWeight: 800,
-            letterSpacing: '0.06em',
-            padding: '1px 6px',
-            borderRadius: 999,
-            background: 'linear-gradient(135deg, rgba(99,102,241,0.16), rgba(14,165,233,0.16))',
-            color: '#4f46e5',
-            border: '1px solid rgba(99,102,241,0.28)',
-          },
-        }, 'WORLD'),
-        E('span', {
-          style: {
-            fontFamily: 'var(--font-mono)',
-            fontSize: '0.73rem',
-            fontWeight: 800,
-            color: 'var(--bright)',
-          },
-        }, worldStr),
-        E('span', {
-          style: {
-            fontFamily: 'var(--font-mono)',
-fontSize: '0.64rem',
-fontWeight: 700,
-padding: '1px 5px',
-borderRadius: 999,
-background: 'rgba(14, 165, 233, 0.12)',
-color: '#0284c7',
-},
-}, worldDelta)
-)
-)
-);
+    E('div', { className: 'bp-pop-title-col' },
+      E('span', { className: 'bp-pop-pulse' }),
+      E('span', { className: 'bp-pop-heading' }, 'Population Today')
+    ),
+    E('div', { className: 'bp-pop-metric' },
+      E('span', { className: 'bp-pop-region' }, '\ud83c\uddee\ud83c\uddf3 INDIA'),
+      E('span', { className: 'bp-pop-num' }, indiaStr),
+      E('span', { className: 'bp-pop-delta in' }, '\u25b2 ' + indiaDelta)
+    ),
+    E('span', { className: 'bp-pop-sep' }),
+    E('div', { className: 'bp-pop-metric' },
+      E('span', { className: 'bp-pop-region' }, '\ud83c\udf10 WORLD'),
+      E('span', { className: 'bp-pop-num' }, worldStr),
+      E('span', { className: 'bp-pop-delta wd' }, '\u25b2 ' + worldDelta)
+    )
+  );
 }
