@@ -75,7 +75,22 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
     return () => document.removeEventListener('keydown', handler);
   }, []);
 
-  const SEV_COL = { CRITICAL: 'var(--red)', MAJOR: 'var(--yellow)', MINOR: 'var(--dim)' };
+  const SEV_COL = { CRITICAL: 'var(--red)', MAJOR: 'var(--blue)', MINOR: 'var(--dim)' };
+  const cleanTickerCandidate = query.trim().toUpperCase().replace(/^\$/, '');
+  const looksLikeTicker = /^[A-Z0-9&-]{2,14}$/.test(cleanTickerCandidate) && !['THE', 'AND', 'FOR', 'NEWS', 'INDIA', 'MARKET', 'STOCK', 'BANK'].includes(cleanTickerCandidate);
+
+  const pulseLogoSvg = E('svg', {
+    width: 18,
+    height: 18,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: '#ffffff',
+    strokeWidth: 2.6,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  },
+    E('polyline', { points: '22 12 18 12 15 21 9 3 6 12 2 12' })
+  );
 
   const searchIcon = E('svg', {
     width: 14,
@@ -86,7 +101,7 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
     strokeWidth: 2.2,
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
-    style: { position: 'absolute', left: 10, color: 'var(--muted)', pointerEvents: 'none' },
+    style: { position: 'absolute', left: 12, color: 'rgba(255,255,255,0.85)', pointerEvents: 'none' },
   },
     E('circle', { cx: 11, cy: 11, r: 8 }),
     E('line', { x1: 21, y1: 21, x2: 16.65, y2: 16.65 })
@@ -119,267 +134,211 @@ export default function Topbar({ isDark, onThemeToggle, lang, onLangToggle, arti
     E('path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' })
   );
 
-  return E('header', {
-    className: 'topbar',
-    style: {
-      height: 50,
-      padding: '0 18px',
-      gap: 14,
-      borderBottom: '1px solid var(--border)',
-    },
-  },
-    E(Link, {
-      href: '/',
-      style: { display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, textDecoration: 'none' },
-    },
-      E('div', {
-        style: {
-          width: 32,
-          height: 32,
-          background: 'var(--blue)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 7,
-          flexShrink: 0,
+  return E('header', { className: 'topbar bp-exec-header' },
+    E('div', { className: 'bp-exec-header-inner' },
+      E(Link, { href: '/', className: 'bp-brand-zone' },
+        E('div', {
+          style: {
+            width: 34,
+            height: 34,
+            background: '#1d4ed8',
+            border: '1px solid rgba(255,255,255,0.42)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 8,
+            flexShrink: 0,
+            boxShadow: '0 3px 10px rgba(15, 23, 42, 0.24)',
+          },
         },
-      },
-        E('span', {
-          style: {
-            fontFamily: 'var(--font-display)',
-            fontWeight: 900,
-            fontSize: '1.05rem',
-            color: 'var(--accent-fg)',
-            lineHeight: 1,
-            letterSpacing: '-0.03em',
-          },
-        }, 'B')
-      ),
-      E('div', { style: { display: 'flex', flexDirection: 'column', gap: 2 } },
-        E('div', {
-          style: {
-            fontFamily: 'var(--font-display)',
-            fontWeight: 800,
-            fontSize: '1.02rem',
-            letterSpacing: '-0.025em',
-            color: 'var(--bright)',
-            lineHeight: 1,
-          },
-        }, 'Bazaar', E('span', { style: { color: 'var(--blue)' } }, 'Pulse')),
-        E('div', {
-          style: {
-            fontSize: '0.58rem',
-            fontWeight: 700,
-            letterSpacing: '0.14em',
-            textTransform: 'uppercase',
-            color: 'var(--muted)',
-            lineHeight: 1,
-          },
-        }, 'India \u00b7 Markets')
-      )
-    ),
-    E('div', { ref: searchRef, className: 'tb-search', style: { flex: 1, maxWidth: 320, position: 'relative' } },
-      E('div', { style: { position: 'relative', display: 'flex', alignItems: 'center' } },
-        searchIcon,
-        E('input', {
-          type: 'text',
-          placeholder: 'Search news, stocks, sectors...',
-          value: query,
-          onChange: e => setQuery(e.target.value),
-          onFocus: () => query.trim().length >= 2 && setShowRes(true),
-          onKeyDown: e => { if (e.key === 'Enter' && query.trim()) { setShowRes(false); router.push('/?q=' + encodeURIComponent(query.trim())); } if (e.key === 'Escape') setShowRes(false); },
-          style: {
-            height: 32,
-            width: '100%',
-            paddingLeft: 36,
-            paddingRight: query ? 28 : 46,
-            borderRadius: 7,
-            fontSize: '0.78rem',
-            background: 'var(--bg)',
-            border: '1px solid var(--border2)',
-            color: 'var(--bright)',
-          },
-        }),
-        query
-          ? E('button', {
-              type: 'button',
-              onClick: () => {
-                setQuery('');
-                setShowRes(false);
-              },
-              style: {
-                position: 'absolute',
-                right: 8,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'none',
-                border: 'none',
-                color: 'var(--muted)',
-                fontSize: '0.95rem',
-                lineHeight: 1,
-              },
-            }, '\u00d7')
-          : E('kbd', {
-              style: {
-                position: 'absolute',
-                right: 9,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.64rem',
-                fontWeight: 700,
-                padding: '1px 5px',
-                borderRadius: 4,
-                background: 'var(--surface)',
-                border: '1px solid var(--border2)',
-                color: 'var(--muted)',
-                pointerEvents: 'none',
-              },
-            }, '\u2318K')
-      ),
-      showRes
-        ? E('div', {
-            className: 'tb-search-dropdown',
+          E('span', {
             style: {
-              position: 'absolute',
-              top: 'calc(100% + 6px)',
-              left: 0,
-              right: 0,
-              background: 'var(--surface)',
-              border: '1px solid var(--border2)',
-              borderRadius: 8,
-              boxShadow: '0 12px 28px rgba(0,0,0,0.28)',
-              zIndex: 200,
-              maxHeight: 360,
-              overflowY: 'auto',
+              fontFamily: 'var(--font-display)',
+              fontWeight: 900,
+              fontSize: '1.08rem',
+              color: '#ffffff',
+              lineHeight: 1,
+              letterSpacing: '-0.03em',
             },
-          },
-            results.length === 0
-              ? E('div', { style: { padding: '12px 14px', fontSize: '0.75rem', color: 'var(--muted)', textAlign: 'center' } }, 'No instant matches for "' + query.trim() + '" \u2014 press Enter to filter feed.')
-              : null,
-            results.map(a =>
-              E('a', {
-                key: a.id,
-                href: a.link,
-                target: '_blank',
-                rel: 'noopener noreferrer',
+          }, 'B')
+        ),
+        E('div', { style: { display: 'flex', flexDirection: 'column', gap: 2 } },
+          E('div', { className: 'bp-brand-title', style: { textShadow: 'none' } },
+            E('span', { className: 'bp-word-bazaar' }, 'Bazaar'),
+            E('span', { className: 'bp-word-pulse' }, 'Pulse')
+          ),
+          E('div', { className: 'bp-brand-sub' }, 'India \u00b7 Markets')
+        )
+      ),
+      E('div', { ref: searchRef, className: 'tb-search bp-center-spotlight' },
+        E('div', { style: { position: 'relative', display: 'flex', alignItems: 'center', width: '100%' } },
+          searchIcon,
+          E('input', {
+            type: 'text',
+            placeholder: 'Search headlines, $TICKER, sectors, RBI...',
+            value: query,
+            onChange: e => setQuery(e.target.value),
+            onFocus: () => query.trim().length >= 2 && setShowRes(true),
+            onKeyDown: e => {
+              if (e.key === 'Enter' && query.trim()) {
+                setShowRes(false);
+                if (query.trim().startsWith('$') && looksLikeTicker) {
+                  router.push('/stock-market?ticker=' + encodeURIComponent(cleanTickerCandidate));
+                } else {
+                  router.push('/?q=' + encodeURIComponent(query.trim()));
+                }
+              }
+              if (e.key === 'Escape') setShowRes(false);
+            },
+          }),
+          query
+            ? E('button', {
+                type: 'button',
                 onClick: () => {
-                  setShowRes(false);
                   setQuery('');
+                  setShowRes(false);
                 },
                 style: {
-                  display: 'block',
-                  padding: '10px 12px',
-                  borderBottom: '1px solid var(--border)',
-                  textDecoration: 'none',
+                  position: 'absolute',
+                  right: 10,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: '#ffffff',
+                  fontSize: '0.95rem',
+                  lineHeight: 1,
                 },
-                onMouseEnter: e => (e.currentTarget.style.background = 'var(--raised)'),
-                onMouseLeave: e => (e.currentTarget.style.background = 'transparent'),
+              }, '\u00d7')
+            : E('kbd', { className: 'bp-kbd-cap' }, '\u2318K')
+        ),
+        showRes
+          ? E('div', {
+              className: 'tb-search-dropdown',
+              style: {
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                left: 0,
+                right: 0,
+                background: 'var(--surface)',
+                border: '1px solid var(--border2)',
+                borderTop: '3px solid var(--blue)',
+                borderRadius: 11,
+                boxShadow: '0 18px 40px rgba(0,0,0,0.32)',
+                zIndex: 250,
+                maxHeight: 380,
+                overflowY: 'auto',
               },
-                E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 } },
-                  E('span', {
-                    style: {
-                      fontSize: '0.65rem',
-                      color: SEV_COL[a.severity] || 'var(--dim)',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
+            },
+              looksLikeTicker
+                ? E('button', {
+                    type: 'button',
+                    onClick: () => {
+                      setShowRes(false);
+                      setQuery('');
+                      router.push('/stock-market?ticker=' + encodeURIComponent(cleanTickerCandidate));
                     },
-                  }, a.severity),
-                  E('span', {
                     style: {
-                      fontSize: '0.65rem',
-                      color: 'var(--muted)',
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '10px 14px',
                       background: 'var(--raised)',
-                      padding: '1px 5px',
-                      borderRadius: 4,
+                      border: 'none',
+                      borderBottom: '1px solid var(--border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      color: 'var(--blue)',
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
                     },
-                  }, a.category),
-                  a.sentiment && a.sentiment !== 'NEUTRAL'
-                    ? E('span', {
-                        style: {
-                          fontSize: '0.65rem',
-                          color: a.sentiment === 'BULLISH' ? 'var(--green)' : 'var(--red)',
-                          fontWeight: 700,
-                        },
-                      }, a.sentiment === 'BULLISH' ? '\u25b2 BULL' : '\u25bc BEAR')
-                    : null,
-                  E('span', { style: { marginLeft: 'auto', fontSize: '0.65rem', color: 'var(--muted)' } }, a.source)
-                ),
-                E('div', { style: { fontSize: '0.78rem', color: 'var(--bright)', lineHeight: 1.4, fontWeight: 600 } }, a.title)
-              )
-            )
-          )
-        : null
-    ),
-E('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 } },
+                  },
+                    E('span', null, '\ud83d\udcc8 Open $' + cleanTickerCandidate + ' Stock Catalyst & Price Profile'),
+                    E('span', null, '\u2192')
+                  )
+                : null,
+              results.length === 0 && !looksLikeTicker
+                ? E('div', { style: { padding: '14px', fontSize: '0.76rem', color: 'var(--muted)', textAlign: 'center' } }, 'No instant matches for "' + query.trim() + '" \u2014 press Enter to filter feed.')
+                : null,
+              results.map(a =>
+                E('a', {
+                  key: a.id,
+                  href: a.link,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  onClick: () => {
+                    setShowRes(false);
+                    setQuery('');
+                  },
+                  style: {
+                    display: 'block',
+                    padding: '10px 14px',
+                    borderBottom: '1px solid var(--border)',
+                    textDecoration: 'none',
+                  },
+                  onMouseEnter: e => (e.currentTarget.style.background = 'var(--raised)'),
+                  onMouseLeave: e => (e.currentTarget.style.background = 'transparent'),
+                },
+                  E('div', { style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 } },
+                    E('span', {
+                      style: {
+                        fontSize: '0.64rem',
+                        color: SEV_COL[a.severity] || 'var(--dim)',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                      },
+                    }, a.severity),
 E('span', {
-className: 'tb-clock',
 style: {
-display: 'inline-flex',
-alignItems: 'center',
-gap: 5,
-padding: '0 6px',
-fontFamily: 'var(--font-mono)',
-fontSize: '0.73rem',
-fontVariantNumeric: 'tabular-nums',
+fontSize: '0.64rem',
+color: 'var(--muted)',
+background: 'var(--raised)',
+padding: '1px 6px',
+borderRadius: 4,
 },
+}, a.category),
+a.sentiment && a.sentiment !== 'NEUTRAL'
+? E('span', {
+style: {
+fontSize: '0.64rem',
+color: a.sentiment === 'BULLISH' ? 'var(--green)' : 'var(--red)',
+fontWeight: 800,
 },
-E('span', { style: { color: 'var(--muted)', fontWeight: 700 } }, 'IST'),
-E('span', { suppressHydrationWarning: true, style: { color: 'var(--bright)', fontWeight: 700 } }, time)
+}, a.sentiment === 'BULLISH' ? '\u25b2 BULL' : '\u25bc BEAR')
+: null,
+E('span', { style: { marginLeft: 'auto', fontSize: '0.64rem', color: 'var(--muted)' } }, a.source)
 ),
-E('span', {
-className: 'mkt-status',
-style: {
-display: 'inline-flex',
-alignItems: 'center',
-gap: 6,
-height: 28,
-padding: '0 10px',
-borderRadius: 999,
-background: status.open ? 'rgba(34,197,94,0.10)' : 'rgba(239,68,68,0.08)',
-border: status.open ? '1px solid rgba(34,197,94,0.28)' : '1px solid rgba(239,68,68,0.22)',
-color: status.open ? 'var(--green)' : 'var(--red)',
-fontFamily: 'var(--font-mono)',
-fontSize: '0.68rem',
-fontWeight: 700,
-},
-},
+E('div', { style: { fontSize: '0.79rem', color: 'var(--bright)', lineHeight: 1.4, fontWeight: 600 } }, a.title)
+)
+)
+)
+: null
+),
+E('div', { className: 'bp-right-controls' },
+E('div', { className: 'bp-clock-pill' },
+E('span', { style: { fontWeight: 700 } }, 'IST'),
+E('span', { suppressHydrationWarning: true, style: { fontWeight: 800 } }, time)
+),
+E('div', { className: 'mkt-status' },
 E('span', { className: 'status-dot ' + (status.open ? 'open' : 'closed') }),
 status.label
 ),
+E('div', { className: 'bp-seg-group' },
 E('button', {
 type: 'button',
-className: 'tb-btn',
+className: 'bp-seg-btn',
 onClick: onLangToggle,
-title: 'Switch Language',
-style: {
-height: 30,
-padding: '0 10px',
-borderRadius: 7,
-background: 'var(--bg)',
-border: '1px solid var(--border2)',
-fontSize: '0.73rem',
-fontWeight: 700,
-},
+title: 'Switch Language (English / Hindi)',
 }, lang === 'en' ? '\u0939\u093f\u0902' : 'EN'),
+E('span', { className: 'bp-seg-div' }),
 E('button', {
 type: 'button',
-className: 'tb-btn',
+className: 'bp-seg-btn',
 onClick: onThemeToggle,
-title: 'Toggle Theme',
-style: {
-height: 30,
-padding: '0 10px',
-borderRadius: 7,
-background: 'var(--bg)',
-border: '1px solid var(--border2)',
-display: 'inline-flex',
-alignItems: 'center',
-gap: 5,
-fontSize: '0.72rem',
-fontWeight: 700,
-},
-}, isDark ? sunIcon : moonIcon, isDark ? 'LIGHT' : 'DARK')
+title: 'Toggle Sovereign Dark / Alabaster Light Theme',
+}, isDark ? sunIcon : moonIcon, E('span', null, isDark ? 'LIGHT' : 'DARK'))
+)
+)
 )
 );
 }
