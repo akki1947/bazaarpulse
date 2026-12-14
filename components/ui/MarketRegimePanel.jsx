@@ -9,7 +9,7 @@ export default function MarketRegimePanel() {
     dedupingInterval: 15 * 60 * 1000,
   });
 
-  const { data: mktData, isLoading: mktLoading } = useSWR('/api/market?v=8', fetcher, {
+  const { data: mktData, isLoading: mktLoading } = useSWR('/api/market?v=9', fetcher, {
     revalidateOnFocus: false,
     dedupingInterval: 10 * 60 * 1000,
   });
@@ -62,7 +62,7 @@ export default function MarketRegimePanel() {
       E('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 } },
         E('div', null,
           E('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
-            E('span', { style: { fontFamily: 'var(--font-display)', fontSize: '0.96rem', fontWeight: 800, color: 'var(--bright)' } }, 'NIFTY 200 Market Regime & Internal Breadth'),
+            E('span', { style: { fontFamily: 'var(--font-display)', fontSize: '0.96rem', fontWeight: 800, color: 'var(--bright)' } }, 'NIFTY 200 Sector Pulse & Internal Breadth'),
             breadth
               ? E('span', {
                   style: {

@@ -165,7 +165,7 @@ function LayoutInner({ children, title, desc, cacheRef }) {
     E('footer', { className: 'site-footer bp-exec-footer' },
       E('div', { className: 'bp-footer-shell' },
         E('div', { className: 'bp-footer-rail-pad' },
-          E('span', { className: 'bp-footer-ver' }, 'BazaarPulse v3.36'),
+          E('span', { className: 'bp-footer-ver' }, 'BazaarPulse v3.37'),
           E('span', { className: 'bp-footer-sub' }, 'SOVEREIGN TERMINAL')
         ),
         E('div', { className: 'bp-footer-main' },

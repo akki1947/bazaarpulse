@@ -103,6 +103,12 @@ const YAHOO_ITEMS = [
 { sym: '^CNXENERGY', name: 'NIFTY Energy', type: 'sector'     },
 { sym: '^CNXREALTY', name: 'NIFTY Realty', type: 'sector'     },
 { sym: '^CNXPSUBANK',name: 'NIFTY PSU Bk', type: 'sector'     },
+  { sym: '^CNXMEDIA',  name: 'NIFTY Media',  type: 'sector'     },
+  { sym: '^CNXINFRA',  name: 'NIFTY Infra',  type: 'sector'     },
+  { sym: '^CNXCMDT',   name: 'NIFTY Cmdty',  type: 'sector'     },
+  { sym: '^CNXCPSE',   name: 'NIFTY CPSE',   type: 'sector'     },
+  { sym: '^CNXPSE',    name: 'NIFTY PSE',    type: 'sector'     },
+  { sym: '^CNXMNC',    name: 'NIFTY MNC',    type: 'sector'     },
 { sym: '^DJI',       name: 'Dow Jones',    type: 'global_idx' },
 { sym: '^GSPC',      name: 'S&P 500',      type: 'global_idx' },
 { sym: '^IXIC',      name: 'NASDAQ',       type: 'global_idx' },
@@ -118,7 +124,7 @@ const quotes = yahooResults
 .map(r => r.value)
 .concat(fxMetals, cryptoResults);
 const nifty = quotes.find(q => q.name === 'NIFTY 50') || { ret10d: 0, ret30d: 0 };
-const secs = quotes.filter(q => /^NIFTY\s+(Bank|IT|Auto|Pharma|FMCG|Metal|Energy|Realty|PSU Bk)$/i.test(String(q.name || '')));
+const secs = quotes.filter(q => /^NIFTY\s+(Bank|IT|Auto|Pharma|FMCG|Metal|Energy|Realty|PSU Bk|Media|Infra|Cmdty|CPSE|PSE|MNC)$/i.test(String(q.name || '')));
 const sectorRotation = secs.map(s => {
 const rs10 = Number(((s.ret10d || 0) - (nifty.ret10d || 0)).toFixed(2));
 const rs30 = Number(((s.ret30d || 0) - (nifty.ret30d || 0)).toFixed(2));
