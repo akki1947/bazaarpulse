@@ -5,7 +5,7 @@ const YF_HOSTS = [
 ];
 const yfUrl = (host, path) => 'https://' + host + path;
 let memCache = { data: null, ts: 0 };
-const MEM_TTL = 10 * 60 * 1000;
+const MEM_TTL = 5 * 60 * 1000;
 async function fetchYahooChart(item) {
 for (const host of YF_HOSTS) {
 try {

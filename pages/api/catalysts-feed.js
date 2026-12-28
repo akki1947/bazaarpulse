@@ -6,7 +6,7 @@ const GNEWS_HOST = ['news', 'google', 'com'].join('.');
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 let cache = { articles: null, ts: 0, ver: '8' };
-const TTL = 20 * 60 * 1000;
+const TTL = 5 * 60 * 1000;
 
 const STRICT_USFDA_RX = /\b(usfda|u\.s\.\s*fda|fda|form\s*483|\beir\b|establishment\s+inspection\s+report|anda|warning\s+letter|import\s+alert|cdsco)\b/i;
 const STRICT_RATINGS_RX = /\b(crisil|icra|care\s+ratings|india\s+ratings|ind-ra|acuite|brickwork|credit\s+rating|rating\s+upgrade|rating\s+downgrade|upgraded|downgraded|reaffirms|outlook\s+revised)\b/i;
@@ -46,7 +46,7 @@ function rssGet(pathWithQuery, timeoutMs = 5000) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'public, s-maxage=1200, stale-while-revalidate=2400');
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   const now = Date.now();

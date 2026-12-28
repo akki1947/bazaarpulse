@@ -1,8 +1,8 @@
-﻿import sourcesData from '../../data/sources.json';
+import sourcesData from '../../data/sources.json';
 const { safeFetch, pacedMap } = require('../../lib/safeFetch');
 
 let cache = { data: null, ts: 0 };
-const TTL = 60 * 60 * 1000;
+const TTL = 10 * 60 * 1000;
 const SL = String.fromCharCode(47);
 const PROTO = 'https:' + SL + SL;
 const W3 = ['w','w','w','.'].join('');
@@ -40,7 +40,7 @@ async function fetchIndiaVix() {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=7200');
+  res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1200');
   const now = Date.now();
   if (req.query.refresh !== '1' && cache.data && now - cache.ts < TTL) {
     return res.json({ ok: true, cached: true, ...cache.data });

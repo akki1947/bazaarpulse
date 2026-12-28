@@ -2,7 +2,7 @@ const { safeFetch } = require('../../lib/safeFetch');
 const seedTickers = require('../../data/nseBseTickers.json');
 
 let memCache = { data: null, ts: 0 };
-const MEM_TTL = 10 * 60 * 1000;
+const MEM_TTL = 5 * 60 * 1000;
 
 const GNEWS_SEARCH = 'https://' + ['news', 'google', 'com'].join('.') + '/rss/search?q=';
 const GNEWS_SUFFIX = '&hl=en-IN&gl=IN&ceid=IN:en';
@@ -182,7 +182,7 @@ async function fetchAllFlows() {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1200');
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
 
   const now = Date.now();
   if (req.query.refresh !== '1' && memCache.data && now - memCache.ts < MEM_TTL) {

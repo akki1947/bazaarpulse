@@ -1,16 +1,29 @@
 import { useEffect } from 'react';
+import { SWRConfig } from 'swr';
 import '../styles/globals.css';
 import Head from 'next/head';
+
+const globalFetcher = url => fetch(url).then(r => r.json());
 
 export default function App({ Component, pageProps }) {
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .then(reg => reg.update().catch(() => {}))
+        .catch(() => {});
     }
   }, []);
 
   return (
-    <>
+    <SWRConfig
+      value={{
+        fetcher: globalFetcher,
+        refreshInterval: 5 * 60 * 1000,
+        revalidateOnFocus: true,
+        revalidateOnReconnect: true,
+        dedupingInterval: 60 * 1000,
+      }}
+    >
       <Head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,6 +40,6 @@ export default function App({ Component, pageProps }) {
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <Component {...pageProps} />
-    </>
+    </SWRConfig>
   );
 }
