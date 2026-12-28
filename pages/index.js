@@ -191,8 +191,8 @@ export default function NewsPage({ initialFeed = null }) {
     setVisibleCount(PAGE_STEP);
   }, [sector, signalMode, timeWin, ticker, searchText, savedOnly]);
 
-  const { data: govtStreamData } = useSWR('/api/feed?stream=govt', fetcher, { revalidateOnFocus: false });
-  const { data, error, isLoading, isValidating, mutate } = useSWR('/api/feed', fetcher, {
+  const { data: govtStreamData } = useSWR('/api/feed?stream=govt&v=39', fetcher, { revalidateOnFocus: false, refreshInterval: 300000 });
+  const { data, error, isLoading, isValidating, mutate } = useSWR('/api/feed?v=39', fetcher, { refreshInterval: 300000,
     fallbackData: initialFeed || undefined,
     refreshInterval: 5 * 60 * 1000,
     revalidateOnFocus: false,

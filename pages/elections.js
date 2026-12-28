@@ -164,11 +164,11 @@ export default function ElectionsPage() {
 const [pillar, setPillar] = useState('ALL');
 const [subChip, setSubChip] = useState('ALL');
 const [fallbackArticles, setFallbackArticles] = useState(null);
-const { data, error, isLoading } = useSWR('/api/feed?stream=elections', fetcher, { revalidateOnFocus: false });
-const { data: mainData } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+const { data, error, isLoading } = useSWR('/api/feed?stream=elections&v=39', fetcher, { revalidateOnFocus: false, refreshInterval: 300000 });
+const { data: mainData } = useSWR('/api/feed?v=39', fetcher, { revalidateOnFocus: false, refreshInterval: 300000 });
 useEffect(() => {
 if (!isLoading && Array.isArray(data?.articles) && data.articles.length === 0 && !fallbackArticles) {
-fetch('/api/feed').then(r => r.json()).then(d => {
+fetch('/api/feed?v=39').then(r => r.json()).then(d => {
 if (Array.isArray(d?.articles) && d.articles.length > 0) setFallbackArticles(d.articles);
 }).catch(() => {});
 }

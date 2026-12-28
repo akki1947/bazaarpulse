@@ -84,8 +84,8 @@ export default function GovernmentPage() {
   const [pillar, setPillar] = useState('all');
   const [subChip, setSubChip] = useState('ALL');
 
-  const { data: govtData, isLoading: govtLoading } = useSWR('/api/feed?stream=govt', fetcher, { revalidateOnFocus: false });
-  const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed', fetcher, { revalidateOnFocus: false });
+  const { data: govtData, isLoading: govtLoading } = useSWR('/api/feed?stream=govt&v=39', fetcher, { revalidateOnFocus: false, refreshInterval: 300000 });
+  const { data: mainData, isLoading: mainLoading } = useSWR('/api/feed?v=39', fetcher, { revalidateOnFocus: false, refreshInterval: 300000 });
 
   const articles = useMemo(() => {
     const combined = [

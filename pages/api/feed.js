@@ -6,8 +6,8 @@ let cache = { articles: [], ts: 0 };
 const streamCache = new Map();
 const hostCooldown = new Map();
 
-const TTL = 45 * 60 * 1000;
-const STREAM_TTL = 30 * 60 * 1000;
+const TTL = 5 * 60 * 1000;
+const STREAM_TTL = 5 * 60 * 1000;
 const COOLDOWN_MS = 15 * 60 * 1000;
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -217,7 +217,7 @@ async function getStreamArticles(streamName, sourceList, fallbackRx = null) {
   return hit?.articles || [];
 }
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'public, s-maxage=2700, stale-while-revalidate=7200');
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   const now = Date.now();
