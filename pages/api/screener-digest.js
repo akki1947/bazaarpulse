@@ -241,7 +241,7 @@ Authorization: 'Bearer ' + resendKey,
 'Content-Type': 'application/json',
 },
 body: JSON.stringify({
-from: process.env.RESEND_FROM_EMAIL || 'BazaarPulse Brief onboarding@resend.dev',
+from: process.env.RESEND_FROM_EMAIL || ('BazaarPulse Brief ' + String.fromCharCode(60) + 'onboarding@resend.dev' + String.fromCharCode(62)),
 to: [reportEmail],
 subject,
 html,
